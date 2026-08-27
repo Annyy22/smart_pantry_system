@@ -1,0 +1,74 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'core/theme/app_theme.dart';
+import 'data/repositories/auth_repository.dart';
+import 'data/repositories/smart_pantry_repository.dart';
+import 'viewmodels/viewmodels.dart';
+import 'views/auth/auth_screen.dart';
+import 'views/shell/main_shell.dart';
+
+class SmartPantryApp extends StatelessWidget {
+  const SmartPantryApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final client = Supabase.instance.client;
+    return MultiProvider(
+      providers: [
+        Provider(create: (_) => AuthRepository(client)),
+        Provider(create: (_) => SmartPantryRepository(client)),
+        ChangeNotifierProvider(
+          create: (context) => AuthViewModel(context.read<AuthRepository>()),
+        ),
+      ],
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Smart Pantry',
+        theme: AppTheme.light,
+        home: const AuthGate(),
+      ),
+    );
+  }
+}
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<AuthState>(
+      stream: context.read<AuthRepository>().authChanges,
+      builder: (context, snapshot) {
+        final signedIn = Supabase.instance.client.auth.currentSession != null;
+        if (!signedIn) return const AuthScreen();
+        return MultiProvider(
+          providers: [
+            ChangeNotifierProvider(
+              create: (context) =>
+                  ProfileViewModel(context.read<SmartPantryRepository>())..load(),
+            ),
+            ChangeNotifierProvider(
+              create: (context) =>
+                  PantryViewModel(context.read<SmartPantryRepository>())..load(),
+            ),
+            ChangeNotifierProvider(
+              create: (context) =>
+                  ShoppingViewModel(context.read<SmartPantryRepository>())..load(),
+            ),
+            ChangeNotifierProvider(
+              create: (context) =>
+                  RecipeViewModel(context.read<SmartPantryRepository>())..load(),
+            ),
+            ChangeNotifierProvider(
+              create: (context) =>
+                  HealthViewModel(context.read<SmartPantryRepository>())..load(),
+            ),
+          ],
+          child: const MainShell(),
+        );
+      },
+    );
+  }
+}

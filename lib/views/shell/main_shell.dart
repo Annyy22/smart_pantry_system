@@ -1,0 +1,132 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/theme/app_theme.dart';
+import '../../viewmodels/viewmodels.dart';
+import '../health/health_screen.dart';
+import '../home/home_screen.dart';
+import '../pantry/pantry_screen.dart';
+import '../profile/profile_screen.dart';
+import '../recipes/recipes_screen.dart';
+import '../shopping/shopping_screen.dart';
+import '../widgets/common_widgets.dart';
+
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
+
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  int _index = 0;
+
+  static const _titles = ['Home', 'My Pantry', 'Cook & Explore', 'Shopping List', 'My Profile'];
+
+  Future<void> _refreshCurrent() async {
+    switch (_index) {
+      case 0:
+        await Future.wait([
+          context.read<PantryViewModel>().load(),
+          context.read<RecipeViewModel>().load(),
+          context.read<ShoppingViewModel>().load(),
+        ]);
+        return;
+      case 1:
+        await context.read<PantryViewModel>().load();
+        return;
+      case 2:
+        await context.read<RecipeViewModel>().load();
+        return;
+      case 3:
+        await context.read<ShoppingViewModel>().load();
+        return;
+      case 4:
+        await context.read<ProfileViewModel>().load();
+        return;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screens = [
+      HomeScreen(onNavigate: (index) => setState(() => _index = index)),
+      const PantryScreen(),
+      const RecipesScreen(),
+      const ShoppingScreen(),
+      const ProfileScreen(),
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const BrandMark(compact: true),
+            Text(_titles[_index], style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+          ],
+        ),
+        actions: [
+          IconButton(onPressed: _refreshCurrent, icon: const Icon(Icons.refresh)),
+          const SizedBox(width: 6),
+        ],
+      ),
+      drawer: Drawer(
+        child: SafeArea(
+          child: Column(
+            children: [
+              const Padding(padding: EdgeInsets.all(24), child: BrandMark()),
+              ...List.generate(_titles.length, (index) {
+                final icons = [
+                  Icons.home_outlined,
+                  Icons.kitchen_outlined,
+                  Icons.restaurant_menu,
+                  Icons.shopping_basket_outlined,
+                  Icons.person_outline,
+                ];
+                return ListTile(
+                  selected: _index == index,
+                  leading: Icon(icons[index]),
+                  title: Text(_titles[index]),
+                  onTap: () {
+                    Navigator.pop(context);
+                    setState(() => _index = index);
+                  },
+                );
+              }),
+              ListTile(
+                leading: const Icon(Icons.favorite_outline),
+                title: const Text('Health Dashboard'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const HealthScreen()));
+                },
+              ),
+              const Spacer(),
+              ListTile(
+                textColor: AppColors.red,
+                iconColor: AppColors.red,
+                leading: const Icon(Icons.logout),
+                title: const Text('Log out'),
+                onTap: () => context.read<AuthViewModel>().signOut(),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+      ),
+      body: IndexedStack(index: _index, children: screens),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (value) => setState(() => _index = value),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.kitchen_outlined), selectedIcon: Icon(Icons.kitchen), label: 'Pantry'),
+          NavigationDestination(icon: Icon(Icons.restaurant_menu), label: 'Recipes'),
+          NavigationDestination(icon: Icon(Icons.shopping_basket_outlined), selectedIcon: Icon(Icons.shopping_basket), label: 'Shop'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
+        ],
+      ),
+    );
+  }
+}
