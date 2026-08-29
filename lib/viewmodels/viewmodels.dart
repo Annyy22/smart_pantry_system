@@ -1,0 +1,420 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../data/models/models.dart';
+import '../data/repositories/auth_repository.dart';
+import '../data/repositories/smart_pantry_repository.dart';
+import '../data/services/recommendation_engine.dart';
+
+abstract class LoadableViewModel extends ChangeNotifier {
+  bool isLoading = false;
+  String? error;
+
+  Future<T?> guard<T>(Future<T> Function() action) async {
+    isLoading = true;
+    error = null;
+    notifyListeners();
+    try {
+      return await action();
+    } catch (exception) {
+      error = _friendlyError(exception);
+      return null;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> command(Future<void> Function() action) async {
+    isLoading = true;
+    error = null;
+    notifyListeners();
+    try {
+      await action();
+      return true;
+    } catch (exception) {
+      error = _friendlyError(exception);
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  String _friendlyError(Object exception) {
+    if (exception is AuthApiException) {
+      switch (exception.code) {
+        case 'over_email_send_rate_limit':
+          final seconds = RegExp(r'after (\d+) seconds')
+              .firstMatch(exception.message)
+              ?.group(1);
+          return seconds == null
+              ? 'Too many email requests. Please wait before trying again.'
+              : 'Please wait $seconds seconds before requesting another email.';
+        case 'invalid_credentials':
+          return 'Incorrect email address or password.';
+        case 'email_not_confirmed':
+          return 'Please confirm your email address before signing in.';
+        case 'user_already_exists':
+        case 'email_exists':
+          return 'An account with this email address already exists.';
+        case 'weak_password':
+          return 'Please use a stronger password with at least 8 characters.';
+        case 'signup_disabled':
+          return 'New account registration is currently unavailable.';
+        case 'email_address_invalid':
+          return 'Please enter a valid email address.';
+      }
+
+      return exception.message;
+    }
+
+    if (exception is AuthException) {
+      return exception.message;
+    }
+
+    return exception.toString().replaceFirst('Exception: ', '');
+  }
+}
+
+class AuthViewModel extends LoadableViewModel {
+  AuthViewModel(this._repository);
+  final AuthRepository _repository;
+
+  Future<bool> signIn(String email, String password) =>
+      command(() => _repository.signIn(email, password));
+
+  Future<bool> signUp(String name, String email, String password) => command(
+    () =>
+        _repository.signUp(email: email, password: password, displayName: name),
+  );
+
+  Future<bool> resetPassword(String email) =>
+      command(() => _repository.sendPasswordReset(email));
+
+  Future<bool> resendConfirmation(String email) =>
+      command(() => _repository.resendConfirmation(email));
+
+  Future<bool> updateRecoveredPassword(String newPassword) =>
+      command(() => _repository.updatePassword(newPassword));
+
+  Future<bool> changePassword(String currentPassword, String newPassword) =>
+      command(
+        () => _repository.changePassword(
+          currentPassword: currentPassword,
+          newPassword: newPassword,
+        ),
+      );
+
+  Future<void> signOut() => _repository.signOut();
+}
+
+class ProfileViewModel extends LoadableViewModel {
+  ProfileViewModel(this._repository);
+  final SmartPantryRepository _repository;
+  Profile? profile;
+
+  Future<void> load() async {
+    final loaded = await guard(_repository.getProfile);
+    if (loaded != null) profile = loaded;
+  }
+
+  Future<bool> save(Profile value) async {
+    final saved = await guard(() => _repository.saveProfile(value));
+    if (saved != null) profile = saved;
+    return saved != null;
+  }
+}
+
+class PantryViewModel extends LoadableViewModel {
+  PantryViewModel(this._repository);
+  final SmartPantryRepository _repository;
+  List<PantryItem> items = [];
+  String query = '';
+  String statusFilter = 'all';
+
+  List<PantryItem> get visibleItems => items.where((item) {
+    final matchesText = item.name.toLowerCase().contains(query.toLowerCase());
+    final matchesStatus =
+        statusFilter == 'all' ||
+        (statusFilter == 'fresh' && item.expiryStatus == ExpiryStatus.fresh) ||
+        (statusFilter == 'expiring' &&
+            item.expiryStatus == ExpiryStatus.expiringSoon) ||
+        (statusFilter == 'expired' &&
+            item.expiryStatus == ExpiryStatus.expired) ||
+        (statusFilter == 'low' && item.isLowStock);
+    return matchesText && matchesStatus;
+  }).toList();
+
+  int get freshCount =>
+      items.where((item) => item.expiryStatus == ExpiryStatus.fresh).length;
+  int get expiringCount => items
+      .where((item) => item.expiryStatus == ExpiryStatus.expiringSoon)
+      .length;
+  int get expiredCount =>
+      items.where((item) => item.expiryStatus == ExpiryStatus.expired).length;
+  int get lowStockCount => items.where((item) => item.isLowStock).length;
+
+  void search(String value) {
+    query = value;
+    notifyListeners();
+  }
+
+  void filter(String value) {
+    statusFilter = value;
+    notifyListeners();
+  }
+
+  Future<void> load() async {
+    final loaded = await guard(_repository.getPantryItems);
+    if (loaded != null) items = loaded;
+  }
+
+  Future<bool> save(PantryItem item, {required bool isNew}) async {
+    final succeeded = await command(
+      () => isNew
+          ? _repository.addPantryItem(item)
+          : _repository.updatePantryItem(item),
+    );
+    if (!succeeded) return false;
+    await load();
+    return true;
+  }
+
+  Future<void> delete(String id) async {
+    await command(() => _repository.deletePantryItem(id));
+    await load();
+  }
+
+  Future<String?> recognize(Uint8List bytes, String mimeType) =>
+      guard(() => _repository.recognizeIngredient(bytes, mimeType));
+}
+
+class ShoppingViewModel extends LoadableViewModel {
+  ShoppingViewModel(this._repository);
+  final SmartPantryRepository _repository;
+  List<ShoppingItem> items = [];
+
+  int get remaining => items.where((item) => !item.isPurchased).length;
+
+  Future<void> load() async {
+    final loaded = await guard(_repository.getShoppingItems);
+    if (loaded != null) items = loaded;
+  }
+
+  Future<bool> add(String name, double quantity, String unit) async {
+    final succeeded = await command(
+      () => _repository.addShoppingItem(
+        name: name,
+        quantity: quantity,
+        unit: unit,
+      ),
+    );
+    if (!succeeded) return false;
+    await load();
+    return true;
+  }
+
+  Future<bool> edit(ShoppingItem item) async {
+    final succeeded = await command(() => _repository.updateShoppingItem(item));
+    if (!succeeded) return false;
+    await load();
+    return true;
+  }
+
+  Future<void> toggle(ShoppingItem item) async {
+    await command(
+      () => _repository.updateShoppingItem(
+        ShoppingItem(
+          id: item.id,
+          name: item.name,
+          quantity: item.quantity,
+          unit: item.unit,
+          isPurchased: !item.isPurchased,
+          recipeId: item.recipeId,
+          source: item.source,
+          recipeTitle: item.recipeTitle,
+        ),
+      ),
+    );
+    await load();
+  }
+
+  Future<void> delete(String id) async {
+    await command(() => _repository.deleteShoppingItem(id));
+    await load();
+  }
+}
+
+class RecipeViewModel extends LoadableViewModel {
+  RecipeViewModel(this._repository, {RecommendationEngine? engine})
+    : _engine = engine ?? RecommendationEngine();
+  final SmartPantryRepository _repository;
+  final RecommendationEngine _engine;
+  List<Recipe> recipes = [];
+  Map<String, RecommendationInsight> insights = {};
+  WeatherSnapshot? weather;
+  String query = '';
+  String difficulty = 'all';
+  int maxMinutes = 0;
+
+  List<Recipe> get rankedRecipes {
+    final result = recipes
+        .where((recipe) => insights.containsKey(recipe.id))
+        .toList();
+    result.sort(
+      (a, b) =>
+          (insights[b.id]?.score ?? 0).compareTo(insights[a.id]?.score ?? 0),
+    );
+    return result;
+  }
+
+  List<Recipe> get visibleRecipes => rankedRecipes.where((recipe) {
+    final search = query.toLowerCase();
+    final matchesText =
+        recipe.title.toLowerCase().contains(search) ||
+        (recipe.cuisine?.toLowerCase().contains(search) ?? false) ||
+        recipe.ingredients.any(
+          (ingredient) => ingredient.name.toLowerCase().contains(search),
+        );
+    final matchesDifficulty =
+        difficulty == 'all' || recipe.difficulty == difficulty;
+    final matchesTime =
+        maxMinutes == 0 || recipe.prepTime + recipe.cookTime <= maxMinutes;
+    return matchesText && matchesDifficulty && matchesTime;
+  }).toList();
+
+  RecommendationInsight? insightFor(Recipe recipe) => insights[recipe.id];
+
+  void search(String value) {
+    query = value;
+    notifyListeners();
+  }
+
+  void setDifficulty(String value) {
+    difficulty = value;
+    notifyListeners();
+  }
+
+  void setMaxMinutes(int value) {
+    maxMinutes = value;
+    notifyListeners();
+  }
+
+  Future<void> load() async {
+    final loaded = await guard(() async {
+      final loadedRecipes = await _repository.getRecipes();
+      final profile = await _repository.getProfile();
+      final pantry = await _repository.getPantryItems();
+      final health = await _repository.getHealthRecords();
+      WeatherSnapshot? currentWeather;
+      try {
+        currentWeather = await _repository.refreshWeather();
+      } catch (_) {
+        currentWeather = await _repository.getLatestWeather();
+      }
+      final ranked = _engine.rank(
+        recipes: loadedRecipes,
+        pantry: pantry,
+        profile: profile,
+        healthRecords: health,
+        weather: currentWeather,
+      );
+      try {
+        await _repository.saveRecommendationInsights(ranked);
+      } catch (_) {
+        // Recommendations remain available locally if persistence is offline.
+      }
+      return (loadedRecipes, ranked, currentWeather);
+    });
+    if (loaded != null) {
+      recipes = loaded.$1;
+      insights = loaded.$2;
+      weather = loaded.$3;
+    }
+  }
+
+  Future<bool> confirmCooking(Recipe recipe, double servings) async {
+    final result = await guard(
+      () => _repository.confirmCooking(recipe.id, servings),
+    );
+    return result != null;
+  }
+
+  Future<int?> addMissingToShoppingList(Recipe recipe, double servings) =>
+      guard(() => _repository.generateRecipeShoppingList(recipe.id, servings));
+}
+
+class HealthViewModel extends LoadableViewModel {
+  HealthViewModel(this._repository);
+  final SmartPantryRepository _repository;
+  List<HealthRecord> records = [];
+
+  Future<void> load() async {
+    final loaded = await guard(_repository.getHealthRecords);
+    if (loaded != null) records = loaded;
+  }
+
+  Future<bool> add(String type, double value, String unit) async {
+    final succeeded = await command(
+      () => _repository.addHealthRecord(type: type, value: value, unit: unit),
+    );
+    if (!succeeded) return false;
+    await load();
+    return true;
+  }
+
+  Future<void> delete(String id) async {
+    await command(() => _repository.deleteHealthRecord(id));
+    await load();
+  }
+
+  Future<bool> setConnection(bool enabled) async {
+    if (!enabled) {
+      final ok = await command(_repository.disconnectHealthConnect);
+      if (ok) await load();
+      return ok;
+    }
+
+    final synced = await guard(_repository.connectAndSyncHealth);
+    if (synced == null) return false;
+    await load();
+    return true;
+  }
+
+  Future<bool> sync() async {
+    final synced = await guard(_repository.connectAndSyncHealth);
+    if (synced == null) return false;
+    await load();
+    return true;
+  }
+}
+
+class NotificationViewModel extends LoadableViewModel {
+  NotificationViewModel(this._repository);
+  final SmartPantryRepository _repository;
+  List<PantryNotification> notifications = [];
+
+  int get unreadCount =>
+      notifications.where((notification) => !notification.isRead).length;
+
+  Future<void> load({bool generate = true}) async {
+    final loaded = await guard(
+      () => _repository.getNotifications(generate: generate),
+    );
+    if (loaded != null) notifications = loaded;
+  }
+
+  Future<void> markRead(String id) async {
+    await command(() => _repository.markNotificationRead(id));
+    await load(generate: false);
+  }
+
+  Future<void> markAllRead() async {
+    await command(_repository.markAllNotificationsRead);
+    await load(generate: false);
+  }
+}

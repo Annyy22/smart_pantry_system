@@ -1,122 +1,108 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
-  runApp(const MyApp());
+import 'core/config/supabase_config.dart';
+import 'core/theme/app_theme.dart';
+import 'data/repositories/auth_repository.dart';
+import 'data/repositories/smart_pantry_repository.dart';
+import 'viewmodels/viewmodels.dart';
+import 'views/auth/auth_screen.dart';
+import 'views/shell/main_shell.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    // supabase_flutter 2.9.1 names this parameter `anonKey`, but it also
+    // accepts Supabase's newer `sb_publishable_...` client keys.
+    anonKey: SupabaseConfig.publishableKey,
+    authOptions: const FlutterAuthClientOptions(
+      authFlowType: AuthFlowType.pkce,
+    ),
+  );
+  runApp(const SmartPantryApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class SmartPantryApp extends StatelessWidget {
+  const SmartPantryApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+    final client = Supabase.instance.client;
+
+    return MultiProvider(
+      providers: [
+        Provider(create: (_) => AuthRepository(client)),
+        Provider(create: (_) => SmartPantryRepository(client)),
+        ChangeNotifierProvider(
+          create: (context) => AuthViewModel(context.read<AuthRepository>()),
+        ),
+      ],
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Smart Pantry',
+        theme: AppTheme.light,
+        home: const AuthGate(),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+    return StreamBuilder<AuthState>(
+      stream: context.read<AuthRepository>().authChanges,
+      builder: (context, snapshot) {
+        if (snapshot.data?.event == AuthChangeEvent.passwordRecovery) {
+          return const PasswordRecoveryScreen();
+        }
+
+        final signedIn = Supabase.instance.client.auth.currentSession != null;
+
+        if (!signedIn) {
+          return const AuthScreen();
+        }
+
+        return MultiProvider(
+          providers: [
+            ChangeNotifierProvider(
+              create: (context) =>
+                  ProfileViewModel(context.read<SmartPantryRepository>())
+                    ..load(),
+            ),
+            ChangeNotifierProvider(
+              create: (context) =>
+                  PantryViewModel(context.read<SmartPantryRepository>())
+                    ..load(),
+            ),
+            ChangeNotifierProvider(
+              create: (context) =>
+                  ShoppingViewModel(context.read<SmartPantryRepository>())
+                    ..load(),
+            ),
+            ChangeNotifierProvider(
+              create: (context) =>
+                  RecipeViewModel(context.read<SmartPantryRepository>())
+                    ..load(),
+            ),
+            ChangeNotifierProvider(
+              create: (context) =>
+                  HealthViewModel(context.read<SmartPantryRepository>())
+                    ..load(),
+            ),
+            ChangeNotifierProvider(
+              create: (context) =>
+                  NotificationViewModel(context.read<SmartPantryRepository>())
+                    ..load(),
             ),
           ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
+          child: const MainShell(),
+        );
+      },
     );
   }
 }
