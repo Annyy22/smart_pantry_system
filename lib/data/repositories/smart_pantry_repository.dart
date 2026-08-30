@@ -192,13 +192,44 @@ class SmartPantryRepository {
   }
 
   Future<List<ShoppingItem>> getShoppingItems() async {
-    final data = await _client
-        .from('shopping_list')
-        .select('*, recipes(title)')
+    final lists = await _client
+        .from('shopping_lists')
+        .select('id')
         .eq('user_id', _userId)
+        .order('created_at', ascending: false);
+    final listIds = lists.map((row) => row['id'] as String).toList();
+    if (listIds.isEmpty) return [];
+
+    final data = await _client
+        .from('shopping_list_items')
+        .select()
+        .inFilter('shopping_list_id', listIds)
         .order('is_purchased')
         .order('created_at', ascending: false);
     return data.map(ShoppingItem.fromJson).toList();
+  }
+
+  Future<String> ensureActiveShoppingList() async {
+    final existing = await _client
+        .from('shopping_lists')
+        .select('id')
+        .eq('user_id', _userId)
+        .eq('status', 'active')
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    if (existing != null) return existing['id'] as String;
+
+    final created = await _client
+        .from('shopping_lists')
+        .insert({
+          'user_id': _userId,
+          'name': 'My Shopping List',
+          'status': 'active',
+        })
+        .select('id')
+        .single();
+    return created['id'] as String;
   }
 
   Future<void> addShoppingItem({
@@ -207,17 +238,20 @@ class SmartPantryRepository {
     required String unit,
     String source = 'manual',
     String? recipeId,
-  }) => _client.from('shopping_list').insert({
-    'user_id': _userId,
-    'item_name': name.trim(),
-    'quantity': quantity,
-    'unit': unit.trim(),
-    'source': source,
-    'recipe_id': recipeId,
-  });
+  }) async {
+    final listId = await ensureActiveShoppingList();
+    await _client.from('shopping_list_items').insert({
+      'shopping_list_id': listId,
+      'ingredient_id': await _resolveIngredientId(name),
+      'item_name': name.trim(),
+      'quantity': quantity,
+      'unit': unit.trim(),
+      'source': source,
+    });
+  }
 
   Future<void> updateShoppingItem(ShoppingItem item) => _client
-      .from('shopping_list')
+      .from('shopping_list_items')
       .update({
         'item_name': item.name.trim(),
         'quantity': item.quantity,
@@ -228,35 +262,26 @@ class SmartPantryRepository {
             : null,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       })
-      .eq('id', item.id)
-      .eq('user_id', _userId);
+      .eq('id', item.id);
 
-  Future<void> deleteShoppingItem(String id) => _client
-      .from('shopping_list')
-      .delete()
-      .eq('id', id)
-      .eq('user_id', _userId);
+  Future<void> deleteShoppingItem(String id) =>
+      _client.from('shopping_list_items').delete().eq('id', id);
 
   Future<void> completeShoppingItems(List<String> ids) async {
     if (ids.isEmpty) return;
     await _client
-        .from('shopping_list')
+        .from('shopping_list_items')
         .update({
           'is_purchased': true,
           'purchased_at': DateTime.now().toUtc().toIso8601String(),
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         })
-        .eq('user_id', _userId)
         .inFilter('id', ids);
   }
 
   Future<void> deleteShoppingItems(List<String> ids) async {
     if (ids.isEmpty) return;
-    await _client
-        .from('shopping_list')
-        .delete()
-        .eq('user_id', _userId)
-        .inFilter('id', ids);
+    await _client.from('shopping_list_items').delete().inFilter('id', ids);
   }
 
   Future<List<Recipe>> getRecipes() async {
