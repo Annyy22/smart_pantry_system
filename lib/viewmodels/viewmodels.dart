@@ -252,6 +252,22 @@ class ShoppingViewModel extends LoadableViewModel {
     await command(() => _repository.deleteShoppingItem(id));
     await load();
   }
+
+  Future<bool> completeSelected(Iterable<String> ids) async {
+    final succeeded = await command(
+      () => _repository.completeShoppingItems(ids.toList()),
+    );
+    if (succeeded) await load();
+    return succeeded;
+  }
+
+  Future<bool> deleteSelected(Iterable<String> ids) async {
+    final succeeded = await command(
+      () => _repository.deleteShoppingItems(ids.toList()),
+    );
+    if (succeeded) await load();
+    return succeeded;
+  }
 }
 
 class RecipeViewModel extends LoadableViewModel {
