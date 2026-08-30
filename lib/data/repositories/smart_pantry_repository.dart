@@ -247,7 +247,8 @@ class SmartPantryRepository {
       )
     ''')
         .eq('is_active', true)
-        .order('title');
+        .order('title')
+        .limit(250);
     return data.map(Recipe.fromJson).toList();
   }
 
