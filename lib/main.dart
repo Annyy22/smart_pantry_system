@@ -8,6 +8,7 @@ import 'data/repositories/auth_repository.dart';
 import 'data/repositories/smart_pantry_repository.dart';
 import 'viewmodels/viewmodels.dart';
 import 'views/auth/auth_screen.dart';
+import 'views/profile/profile_setup_screen.dart';
 import 'views/shell/main_shell.dart';
 
 Future<void> main() async {
@@ -61,47 +62,115 @@ class AuthGate extends StatelessWidget {
           return const PasswordRecoveryScreen();
         }
 
-        // Bypassing login check as requested (hiding login/sign-in).
-        // To restore login, uncomment the following check:
-        // final signedIn = Supabase.instance.client.auth.currentSession != null;
-        // if (!signedIn) return const AuthScreen();
+        final signedIn =
+            Supabase.instance.client.auth.currentSession != null;
+        if (!signedIn) return const AuthScreen();
 
-        return MultiProvider(
-          providers: [
-            ChangeNotifierProvider(
-              create: (context) =>
-                  ProfileViewModel(context.read<SmartPantryRepository>())
-                    ..load(),
-            ),
-            ChangeNotifierProvider(
-              create: (context) =>
-                  PantryViewModel(context.read<SmartPantryRepository>())
-                    ..load(),
-            ),
-            ChangeNotifierProvider(
-              create: (context) =>
-                  ShoppingViewModel(context.read<SmartPantryRepository>())
-                    ..load(),
-            ),
-            ChangeNotifierProvider(
-              create: (context) =>
-                  RecipeViewModel(context.read<SmartPantryRepository>())
-                    ..load(),
-            ),
-            ChangeNotifierProvider(
-              create: (context) =>
-                  HealthViewModel(context.read<SmartPantryRepository>())
-                    ..load(),
-            ),
-            ChangeNotifierProvider(
-              create: (context) =>
-                  NotificationViewModel(context.read<SmartPantryRepository>())
-                    ..load(),
-            ),
-          ],
-          child: const MainShell(),
-        );
+        return const _SignedInGate();
       },
+    );
+  }
+}
+
+class _SignedInGate extends StatefulWidget {
+  const _SignedInGate();
+
+  @override
+  State<_SignedInGate> createState() => _SignedInGateState();
+}
+
+class _SignedInGateState extends State<_SignedInGate> {
+  Future<bool>? _onboardingComplete;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _onboardingComplete ??=
+        context.read<SmartPantryRepository>().isOnboardingComplete();
+  }
+
+  void _reloadOnboardingState() {
+    setState(() {
+      _onboardingComplete =
+          context.read<SmartPantryRepository>().isOnboardingComplete();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _onboardingComplete,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) {
+          return Scaffold(
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Unable to load your profile: ${snapshot.error}',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          );
+        }
+
+        if (snapshot.data != true) {
+          return ChangeNotifierProvider(
+            create: (context) =>
+                ProfileViewModel(context.read<SmartPantryRepository>())
+                  ..load(),
+            child: ProfileSetupScreen(
+              onCompleted: _reloadOnboardingState,
+            ),
+          );
+        }
+
+        return const _FeatureProviders();
+      },
+    );
+  }
+}
+
+class _FeatureProviders extends StatelessWidget {
+  const _FeatureProviders();
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (context) =>
+              ProfileViewModel(context.read<SmartPantryRepository>())..load(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              PantryViewModel(context.read<SmartPantryRepository>())..load(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              ShoppingViewModel(context.read<SmartPantryRepository>())..load(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              RecipeViewModel(context.read<SmartPantryRepository>())..load(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              HealthViewModel(context.read<SmartPantryRepository>())..load(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              NotificationViewModel(context.read<SmartPantryRepository>())
+                ..load(),
+        ),
+      ],
+      child: const MainShell(),
     );
   }
 }
