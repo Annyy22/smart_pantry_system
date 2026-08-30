@@ -7,8 +7,33 @@ import '../../viewmodels/viewmodels.dart';
 import '../pantry/pantry_screen.dart';
 import '../widgets/common_widgets.dart';
 
-class ShoppingScreen extends StatelessWidget {
+class ShoppingScreen extends StatefulWidget {
   const ShoppingScreen({super.key});
+
+  @override
+  State<ShoppingScreen> createState() => _ShoppingScreenState();
+}
+
+class _ShoppingScreenState extends State<ShoppingScreen> {
+  final Set<String> _selected = {};
+
+  void _toggleSelection(String id) {
+    setState(() {
+      _selected.contains(id) ? _selected.remove(id) : _selected.add(id);
+    });
+  }
+
+  void _selectAll(List<ShoppingItem> items) {
+    setState(() {
+      if (_selected.length == items.length) {
+        _selected.clear();
+      } else {
+        _selected
+          ..clear()
+          ..addAll(items.map((item) => item.id));
+      }
+    });
+  }
 
   Future<void> _openEditor(BuildContext context, [ShoppingItem? item]) async {
     final shopping = context.read<ShoppingViewModel>();
@@ -51,6 +76,8 @@ class ShoppingScreen extends StatelessWidget {
     final vm = context.watch<ShoppingViewModel>();
     final active = vm.items.where((item) => !item.isPurchased).toList();
     final purchased = vm.items.where((item) => item.isPurchased).toList();
+    _selected.removeWhere((id) => !vm.items.any((item) => item.id == id));
+    final selectionMode = _selected.isNotEmpty;
     return Stack(
       children: [
         RefreshIndicator(
@@ -97,8 +124,58 @@ class ShoppingScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 22),
-                    const SectionTitle('My Shopping List'),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        const Expanded(child: SectionTitle('My Shopping List')),
+                        TextButton.icon(
+                          onPressed: () => _selectAll(vm.items),
+                          icon: Icon(
+                            _selected.length == vm.items.length
+                                ? Icons.deselect
+                                : Icons.select_all,
+                          ),
+                          label: Text(
+                            _selected.length == vm.items.length
+                                ? 'Clear'
+                                : 'Select All',
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (selectionMode)
+                      Card(
+                        color: const Color(0xFFFFECDD),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${_selected.length} selected',
+                                  style: const TextStyle(fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                              TextButton.icon(
+                                onPressed: () async {
+                                  final ok = await vm.completeSelected(_selected);
+                                  if (ok && mounted) setState(_selected.clear);
+                                },
+                                icon: const Icon(Icons.done_all),
+                                label: const Text('Complete'),
+                              ),
+                              IconButton(
+                                tooltip: 'Delete selected',
+                                onPressed: () async {
+                                  final ok = await vm.deleteSelected(_selected);
+                                  if (ok && mounted) setState(_selected.clear);
+                                },
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 10),
                     ...active.map(
                       (item) => _ShoppingTile(
@@ -106,6 +183,9 @@ class ShoppingScreen extends StatelessWidget {
                         onToggle: () => vm.toggle(item),
                         onEdit: () => _openEditor(context, item),
                         onDelete: () => vm.delete(item.id),
+                        selected: _selected.contains(item.id),
+                        selectionMode: selectionMode,
+                        onSelect: () => _toggleSelection(item.id),
                       ),
                     ),
                     if (purchased.isNotEmpty) ...[
@@ -178,22 +258,35 @@ class _ShoppingTile extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     this.onMoveToPantry,
+    required this.selected,
+    required this.selectionMode,
+    required this.onSelect,
   });
   final ShoppingItem item;
   final VoidCallback onToggle;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback? onMoveToPantry;
+  final bool selected;
+  final bool selectionMode;
+  final VoidCallback onSelect;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 9),
     child: Card(
-      child: Padding(
+      color: selected ? const Color(0xFFFFF1E7) : null,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onLongPress: onSelect,
+        child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         child: Row(
           children: [
-            Checkbox(value: item.isPurchased, onChanged: (_) => onToggle()),
+            Checkbox(
+              value: selectionMode ? selected : item.isPurchased,
+              onChanged: (_) => selectionMode ? onSelect() : onToggle(),
+            ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,6 +329,7 @@ class _ShoppingTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     ),
   );
