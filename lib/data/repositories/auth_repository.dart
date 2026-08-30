@@ -25,25 +25,17 @@ class AuthRepository {
     required String password,
     required String displayName,
   }) async {
-    // We use Supabase Auth but handle user profile creation manually
-    // To prevent Supabase from sending emails, "Confirm Email" must be disabled 
-    // in Supabase Dashboard > Auth > Settings > Email Provider.
-    final response = await _client.auth.signUp(
+    // Supabase Auth creates auth.users, hashes the password and sends a
+    // unique confirmation email. The database trigger creates the profile.
+    await _client.auth.signUp(
       email: email.trim(),
       password: password,
+      emailRedirectTo: _emailRedirectTo,
       data: {
         'display_name': displayName.trim(),
+        'username': displayName.trim(),
       },
     );
-    
-    final user = response.user;
-    if (user != null) {
-      await _client.from('profiles').upsert({
-        'id': user.id,
-        'display_name': displayName.trim(),
-        'username': displayName.trim(),
-      });
-    }
   }
 
   Future<void> resendConfirmation(String email) async {
