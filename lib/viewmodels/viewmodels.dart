@@ -126,6 +126,12 @@ class ProfileViewModel extends LoadableViewModel {
     if (saved != null) profile = saved;
     return saved != null;
   }
+
+  Future<bool> completeOnboarding(Profile value) async {
+    final saved = await guard(() => _repository.completeOnboarding(value));
+    if (saved != null) profile = saved;
+    return saved != null;
+  }
 }
 
 class PantryViewModel extends LoadableViewModel {
