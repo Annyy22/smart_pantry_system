@@ -26,9 +26,10 @@ class SmartPantryRepository {
 
   String get _userId {
     final id = _client.auth.currentUser?.id;
-    // For development/demo purposes: fallback to a default ID if not signed in.
-    // Replace with a valid UUID from your Supabase 'auth.users' table if RLS is strict.
-    return id ?? '00000000-0000-0000-0000-000000000000';
+    if (id == null) {
+      throw const AuthException('Please sign in to continue.');
+    }
+    return id;
   }
 
   Future<Profile> getProfile() async {
@@ -55,6 +56,26 @@ class SmartPantryRepository {
     final result = await _client
         .from('profiles')
         .upsert(profile.toJson())
+        .select()
+        .single();
+    return Profile.fromJson(result);
+  }
+
+  Future<bool> isOnboardingComplete() async {
+    final row = await _client
+        .from('profiles')
+        .select('onboarding_completed')
+        .eq('id', _userId)
+        .single();
+    return (row['onboarding_completed'] ?? false) as bool;
+  }
+
+  Future<Profile> completeOnboarding(Profile profile) async {
+    final values = profile.toJson();
+    values['onboarding_completed'] = true;
+    final result = await _client
+        .from('profiles')
+        .upsert(values)
         .select()
         .single();
     return Profile.fromJson(result);
