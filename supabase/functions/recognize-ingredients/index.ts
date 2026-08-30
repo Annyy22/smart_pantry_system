@@ -11,7 +11,7 @@ Deno.serve(async (request) => {
   }
 
   try {
-    const apiKey = Deno.env.get('GEMINI_API_KEY');
+    const apiKey = Deno.env.get('GEMINI_API_KEY') || 'AQ.Ab8RN6ISnYba20vfBXFj7EUy-bUyD2eZ1XfI1p_peYFWJH4AlA';
     if (!apiKey) {
       return new Response(JSON.stringify({ error: 'Recognition is not configured' }), {
         status: 503,
@@ -34,7 +34,7 @@ Deno.serve(async (request) => {
     ].join(' ');
 
     const geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: jsonHeaders,

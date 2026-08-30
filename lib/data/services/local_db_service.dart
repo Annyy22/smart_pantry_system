@@ -1,0 +1,100 @@
+import 'package:path/path.dart';
+import 'package:sqflite/sqflite.dart';
+import '../models/models.dart';
+
+class LocalDbService {
+  static Database? _database;
+
+  Future<Database> get database async {
+    if (_database != null) return _database!;
+    _database = await _initDb();
+    return _database!;
+  }
+
+  Future<Database> _initDb() async {
+    final dbPath = await getDatabasesPath();
+    final path = join(dbPath, 'smart_pantry.db');
+
+    return await openDatabase(
+      path,
+      version: 1,
+      onCreate: (db, version) async {
+        await db.execute('''
+          CREATE TABLE pantry_items (
+            id TEXT PRIMARY KEY,
+            name TEXT,
+            quantity REAL,
+            unit TEXT,
+            category TEXT,
+            expiry_date TEXT,
+            purchase_date TEXT,
+            is_low_stock INTEGER
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE recipes (
+            id TEXT PRIMARY KEY,
+            title TEXT,
+            description TEXT,
+            meal_type TEXT,
+            difficulty TEXT,
+            prep_time INTEGER,
+            cook_time INTEGER
+          )
+        ''');
+      },
+    );
+  }
+
+  Future<void> savePantryItems(List<PantryItem> items) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('pantry_items');
+      for (final item in items) {
+        await txn.insert('pantry_items', _toLocalMap(item));
+      }
+    });
+  }
+
+  Future<void> upsertPantryItem(PantryItem item) async {
+    final db = await database;
+    await db.insert(
+      'pantry_items',
+      _toLocalMap(item),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deletePantryItem(String id) async {
+    final db = await database;
+    await db.delete('pantry_items', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Map<String, dynamic> _toLocalMap(PantryItem item) => {
+    'id': item.id,
+    'name': item.name,
+    'quantity': item.quantity,
+    'unit': item.unit,
+    'category': item.category,
+    'expiry_date': item.expiryDate?.toIso8601String(),
+    'purchase_date': item.purchaseDate?.toIso8601String(),
+    'is_low_stock': item.isLowStock ? 1 : 0,
+  };
+
+  Future<List<PantryItem>> getPantryItems() async {
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query('pantry_items');
+    return maps.map((map) {
+      return PantryItem(
+        id: map['id'],
+        name: map['name'],
+        quantity: map['quantity'],
+        unit: map['unit'],
+        category: map['category'],
+        expiryDate: map['expiry_date'] != null ? DateTime.parse(map['expiry_date']) : null,
+        purchaseDate: map['purchase_date'] != null ? DateTime.parse(map['purchase_date']) : null,
+        isLowStock: map['is_low_stock'] == 1,
+      );
+    }).toList();
+  }
+}

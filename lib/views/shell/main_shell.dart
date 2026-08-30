@@ -37,6 +37,8 @@ class _MainShellState extends State<MainShell> {
           context.read<RecipeViewModel>().load(),
           context.read<ShoppingViewModel>().load(),
           context.read<NotificationViewModel>().load(),
+          // Auto-sync health on home refresh if enabled
+          context.read<HealthViewModel>().sync(),
         ]);
         return;
       case 1:

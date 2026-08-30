@@ -3,26 +3,32 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/utils/unit_converter.dart';
 import '../models/models.dart';
 import '../services/health_connect_service.dart';
 import '../services/weather_service.dart';
+import '../services/local_db_service.dart';
 
 class SmartPantryRepository {
   SmartPantryRepository(
     this._client, {
     WeatherService? weatherService,
     HealthConnectService? healthConnectService,
+    LocalDbService? localDb,
   }) : _weatherService = weatherService ?? WeatherService(),
-       _healthConnectService = healthConnectService ?? HealthConnectService();
+       _healthConnectService = healthConnectService ?? HealthConnectService(),
+       _localDb = localDb ?? LocalDbService();
 
   final SupabaseClient _client;
   final WeatherService _weatherService;
   final HealthConnectService _healthConnectService;
+  final LocalDbService _localDb;
 
   String get _userId {
     final id = _client.auth.currentUser?.id;
-    if (id == null) throw const AuthException('Please sign in again.');
-    return id;
+    // For development/demo purposes: fallback to a default ID if not signed in.
+    // Replace with a valid UUID from your Supabase 'auth.users' table if RLS is strict.
+    return id ?? '00000000-0000-0000-0000-000000000000';
   }
 
   Future<Profile> getProfile() async {
@@ -72,51 +78,78 @@ class SmartPantryRepository {
   }
 
   Future<List<PantryItem>> getPantryItems() async {
-    final data = await _client
-        .from('pantry_items_with_status')
-        .select()
-        .eq('user_id', _userId)
-        .order('expiry_date', ascending: true, nullsFirst: false);
-    return data.map(PantryItem.fromJson).toList();
+    try {
+      final data = await _client
+          .from('pantry_items_with_status')
+          .select()
+          .eq('user_id', _userId)
+          .order('expiry_date', ascending: true, nullsFirst: false);
+      final items = data.map(PantryItem.fromJson).toList();
+      // Cache locally
+      await _localDb.savePantryItems(items);
+      return items;
+    } catch (e) {
+      // Fallback to local if offline or RLS blocks
+      return await _localDb.getPantryItems();
+    }
   }
 
   Future<void> addPantryItem(PantryItem item) async {
     final pantryId = await ensureDefaultPantry();
     final mutation = item.toMutation(_userId, pantryId)..remove('updated_at');
     mutation['ingredient_id'] ??= await _resolveIngredientId(item.name);
-    await _client.from('pantry_items').insert(mutation);
+    
+    try {
+      await _client.from('pantry_items').insert(mutation);
+    } finally {
+      // Always update local cache so UI reflects change immediately
+      await _localDb.upsertPantryItem(item);
+    }
   }
 
   Future<void> updatePantryItem(PantryItem item) async {
     final pantryId = item.pantryId ?? await ensureDefaultPantry();
     final mutation = item.toMutation(_userId, pantryId);
     mutation['ingredient_id'] ??= await _resolveIngredientId(item.name);
-    await _client
-        .from('pantry_items')
-        .update(mutation)
-        .eq('id', item.id)
-        .eq('user_id', _userId);
+    
+    try {
+      await _client
+          .from('pantry_items')
+          .update(mutation)
+          .eq('id', item.id)
+          .eq('user_id', _userId);
+    } finally {
+      await _localDb.upsertPantryItem(item);
+    }
   }
 
-  Future<void> deletePantryItem(String id) =>
-      _client.from('pantry_items').delete().eq('id', id).eq('user_id', _userId);
+  Future<void> deletePantryItem(String id) async {
+    try {
+      await _client.from('pantry_items').delete().eq('id', id).eq('user_id', _userId);
+    } finally {
+      await _localDb.deletePantryItem(id);
+    }
+  }
 
   Future<String?> _resolveIngredientId(String name) async {
+    final cleaned = name.trim().toLowerCase();
+    // 1. Exact match
     final exact = await _client
         .from('ingredients')
         .select('id')
-        .ilike('name', name.trim())
+        .ilike('name', cleaned)
         .limit(1)
         .maybeSingle();
     if (exact != null) return exact['id'] as String;
 
-    final alias = await _client
+    // 2. Fuzzy match (check if name is contained or plural/singular)
+    final fuzzy = await _client
         .from('ingredients')
-        .select('id')
-        .contains('aliases', [name.trim().toLowerCase()])
+        .select('id, name')
+        .or('name.ilike.%$cleaned%,aliases.cs.{"$cleaned"}')
         .limit(1)
         .maybeSingle();
-    return alias?['id'] as String?;
+    return fuzzy?['id'] as String?;
   }
 
   Future<String> recognizeIngredient(Uint8List bytes, String mimeType) async {

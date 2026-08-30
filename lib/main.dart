@@ -61,11 +61,10 @@ class AuthGate extends StatelessWidget {
           return const PasswordRecoveryScreen();
         }
 
-        final signedIn = Supabase.instance.client.auth.currentSession != null;
-
-        if (!signedIn) {
-          return const AuthScreen();
-        }
+        // Bypassing login check as requested (hiding login/sign-in).
+        // To restore login, uncomment the following check:
+        // final signedIn = Supabase.instance.client.auth.currentSession != null;
+        // if (!signedIn) return const AuthScreen();
 
         return MultiProvider(
           providers: [

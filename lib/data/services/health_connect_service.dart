@@ -62,59 +62,79 @@ class HealthConnectService {
       endTime: end,
     );
 
-    final values = <HealthDataType, List<double>>{};
-    for (final point in _health.removeDuplicates(points)) {
-      final value = point.value;
-      if (value is! NumericHealthValue) continue;
-      values
-          .putIfAbsent(point.type, () => [])
-          .add(value.numericValue.toDouble());
-    }
-
     final imports = <HealthImport>[];
-    void add(
-      HealthDataType healthType,
-      String recordType,
-      String unit,
-      double Function(List<double>) aggregate,
-    ) {
-      final source = values[healthType];
-      if (source == null || source.isEmpty) return;
-      imports.add(
-        HealthImport(
-          type: recordType,
-          value: aggregate(source),
-          unit: unit,
-          recordedAt: end.toUtc(),
-        ),
-      );
+    final cleanPoints = _health.removeDuplicates(points);
+
+    // Aggregate Steps (sum)
+    final steps = cleanPoints.where((p) => p.type == HealthDataType.STEPS);
+    if (steps.isNotEmpty) {
+      double total = 0;
+      for (final p in steps) {
+        final v = p.value;
+        if (v is NumericHealthValue) total += v.numericValue.toDouble();
+      }
+      imports.add(HealthImport(
+        type: 'steps',
+        value: total,
+        unit: 'steps',
+        recordedAt: end.toUtc(),
+      ));
     }
 
-    add(
-      HealthDataType.STEPS,
-      'steps',
-      'steps',
-      (source) => source.fold(0, (total, value) => total + value),
-    );
-    add(
-      HealthDataType.ACTIVE_ENERGY_BURNED,
-      'calories_burned',
-      'kcal',
-      (source) => source.fold(0, (total, value) => total + value),
-    );
-    add(
-      HealthDataType.HEART_RATE,
-      'heart_rate',
-      'bpm',
-      (source) =>
-          source.fold(0, (total, value) => total + value) / source.length,
-    );
-    add(
-      HealthDataType.SLEEP_ASLEEP,
-      'sleep',
-      'hours',
-      (source) => source.fold(0, (total, value) => total + value) / 60,
-    );
+    // Aggregate Calories (sum)
+    final calories = cleanPoints
+        .where((p) => p.type == HealthDataType.ACTIVE_ENERGY_BURNED);
+    if (calories.isNotEmpty) {
+      double total = 0;
+      for (final p in calories) {
+        final v = p.value;
+        if (v is NumericHealthValue) total += v.numericValue.toDouble();
+      }
+      imports.add(HealthImport(
+        type: 'calories_burned',
+        value: total,
+        unit: 'kcal',
+        recordedAt: end.toUtc(),
+      ));
+    }
+
+    // Aggregate Heart Rate (average)
+    final heartRate = cleanPoints.where((p) => p.type == HealthDataType.HEART_RATE);
+    if (heartRate.isNotEmpty) {
+      double sum = 0;
+      int count = 0;
+      for (final p in heartRate) {
+        final v = p.value;
+        if (v is NumericHealthValue) {
+          sum += v.numericValue.toDouble();
+          count++;
+        }
+      }
+      if (count > 0) {
+        imports.add(HealthImport(
+          type: 'heart_rate',
+          value: sum / count,
+          unit: 'bpm',
+          recordedAt: end.toUtc(),
+        ));
+      }
+    }
+
+    // Aggregate Sleep (total hours)
+    final sleep = cleanPoints.where((p) => p.type == HealthDataType.SLEEP_ASLEEP);
+    if (sleep.isNotEmpty) {
+      double totalMinutes = 0;
+      for (final p in sleep) {
+        // Sleep data points in Health Connect typically represent the interval
+        totalMinutes += p.dateTo.difference(p.dateFrom).inMinutes;
+      }
+      imports.add(HealthImport(
+        type: 'sleep',
+        value: totalMinutes / 60,
+        unit: 'hours',
+        recordedAt: end.toUtc(),
+      ));
+    }
 
     return imports;
   }

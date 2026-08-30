@@ -1,3 +1,4 @@
+import '../../core/utils/unit_converter.dart';
 import '../models/models.dart';
 
 class RecommendationEngine {
@@ -8,10 +9,22 @@ class RecommendationEngine {
     required List<HealthRecord> healthRecords,
     WeatherSnapshot? weather,
   }) {
-    final pantryByName = {
-      for (final item in pantry.where((item) => item.quantity > 0))
-        item.name.trim().toLowerCase(): item,
-    };
+    // Group pantry items by name and normalize quantities to base units
+    final pantryByName = <String, double>{};
+    final pantryExpiry = <String, ExpiryStatus>{};
+
+    for (final item in pantry) {
+      if (item.quantity <= 0) continue;
+      final name = item.name.trim().toLowerCase();
+      final baseQty = UnitConverter.toBase(item.quantity, item.unit);
+      
+      pantryByName[name] = (pantryByName[name] ?? 0) + baseQty;
+      
+      // If any item is expiring soon, mark the ingredient as expiring
+      if (item.expiryStatus == ExpiryStatus.expiringSoon) {
+        pantryExpiry[name] = ExpiryStatus.expiringSoon;
+      }
+    }
     final allergies = profile.allergies
         .map((value) => value.trim().toLowerCase())
         .where((value) => value.isNotEmpty)
@@ -42,10 +55,14 @@ class RecommendationEngine {
       var available = 0;
       var expiring = 0;
       for (final ingredient in recipe.ingredients) {
-        final item = pantryByName[ingredient.name.trim().toLowerCase()];
-        if (item == null) continue;
-        available++;
-        if (item.expiryStatus == ExpiryStatus.expiringSoon) expiring++;
+        final name = ingredient.name.trim().toLowerCase();
+        final pantryQty = pantryByName[name] ?? 0;
+        final requiredQty = UnitConverter.toBase(ingredient.quantity, ingredient.unit);
+
+        if (pantryQty >= requiredQty) {
+          available++;
+          if (pantryExpiry[name] == ExpiryStatus.expiringSoon) expiring++;
+        }
       }
 
       final required = recipe.ingredients.length;
@@ -87,7 +104,12 @@ class RecommendationEngine {
         score += 10;
         reasons.add('Provides higher protein');
       }
+      if (profile.healthGoal == 'low_fat' && tags.contains('low_fat')) {
+        score += 10;
+        reasons.add('Matches your low-fat dietary goal');
+      }
 
+      // Health Connect / Manual Activity Insights
       final recentSteps = healthRecords
           .where((record) => record.type == 'steps')
           .map((record) => record.value)
@@ -95,6 +117,24 @@ class RecommendationEngine {
       if (recentSteps >= 8000 && (recipe.protein ?? 0) >= 20) {
         score += 6;
         reasons.add('Protein support for an active day');
+      }
+
+      final recentBurn = healthRecords
+          .where((record) => record.type == 'calories_burned')
+          .map((record) => record.value)
+          .fold<double>(0, (best, value) => value > best ? value : best);
+      if (recentBurn >= 400 && recipe.calories != null && recipe.calories! > 600) {
+        score += 4;
+        reasons.add('Replenishing energy after high activity');
+      }
+
+      final recentSleep = healthRecords
+          .where((record) => record.type == 'sleep')
+          .map((record) => record.value)
+          .fold<double>(0, (best, value) => value > best ? value : best);
+      if (recentSleep > 0 && recentSleep < 6 && tags.contains('energizing')) {
+        score += 5;
+        reasons.add('Energizing choice after short sleep');
       }
 
       if (weather != null) {
