@@ -310,8 +310,24 @@ class RecipeViewModel extends LoadableViewModel {
   }
 
   Future<void> load() async {
-    final loaded = await guard(() async {
-      final loadedRecipes = await _repository.getRecipes();
+    // Load the shared recipe catalogue first. Personalization should enhance
+    // discovery, but a profile, health, or weather failure must never hide it.
+    final loadedRecipes = await guard(_repository.getRecipes);
+    if (loadedRecipes == null) return;
+
+    recipes = loadedRecipes;
+    insights = {
+      for (final recipe in loadedRecipes)
+        recipe.id: RecommendationInsight(
+          score: 0,
+          reasons: const ['Available in the recipe catalogue'],
+          availableIngredientCount: 0,
+          requiredIngredientCount: recipe.ingredients.length,
+        ),
+    };
+    notifyListeners();
+
+    try {
       final profile = await _repository.getProfile();
       final pantry = await _repository.getPantryItems();
       final health = await _repository.getHealthRecords();
@@ -328,17 +344,16 @@ class RecipeViewModel extends LoadableViewModel {
         healthRecords: health,
         weather: currentWeather,
       );
+      if (ranked.isNotEmpty) insights = ranked;
+      weather = currentWeather;
+      notifyListeners();
       try {
         await _repository.saveRecommendationInsights(ranked);
       } catch (_) {
         // Recommendations remain available locally if persistence is offline.
       }
-      return (loadedRecipes, ranked, currentWeather);
-    });
-    if (loaded != null) {
-      recipes = loaded.$1;
-      insights = loaded.$2;
-      weather = loaded.$3;
+    } catch (_) {
+      // The catalogue remains usable when optional personalization is offline.
     }
   }
 
