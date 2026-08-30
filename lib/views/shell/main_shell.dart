@@ -112,7 +112,42 @@ class _MainShellState extends State<MainShell> {
         child: SafeArea(
           child: Column(
             children: [
-              const Padding(padding: EdgeInsets.all(24), child: BrandMark()),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(24, 20, 24, 12),
+                child: Align(alignment: Alignment.centerLeft, child: BrandMark()),
+              ),
+              Consumer<ProfileViewModel>(
+                builder: (context, vm, _) {
+                  final profile = vm.profile;
+                  final name = profile?.displayName.trim();
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: const Color(0xFFFFECDD),
+                      foregroundColor: AppColors.primary,
+                      backgroundImage: profile?.avatarUrl == null
+                          ? null
+                          : NetworkImage(profile!.avatarUrl!),
+                      child: profile?.avatarUrl == null
+                          ? Text(
+                              (name == null || name.isEmpty ? 'S' : name[0])
+                                  .toUpperCase(),
+                              style: const TextStyle(fontWeight: FontWeight.w900),
+                            )
+                          : null,
+                    ),
+                    title: Text(
+                      name == null || name.isEmpty ? 'Smart Pantry User' : name,
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                    subtitle: const Text('Home Cook Enthusiast'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      setState(() => _index = 4);
+                    },
+                  );
+                },
+              ),
+              const Divider(),
               ...List.generate(_titles.length, (index) {
                 final icons = [
                   Icons.home_outlined,
@@ -132,14 +167,30 @@ class _MainShellState extends State<MainShell> {
                 );
               }),
               ListTile(
+                leading: const Icon(Icons.notifications_active_outlined),
+                title: const Text('Freshness Alerts'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showNotifications();
+                },
+              ),
+              ListTile(
                 leading: const Icon(Icons.favorite_outline),
-                title: const Text('Health Dashboard'),
+                title: const Text('Health Sync'),
                 onTap: () {
                   Navigator.pop(context);
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const HealthScreen()),
                   );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.settings_outlined),
+                title: const Text('Settings'),
+                onTap: () {
+                  Navigator.pop(context);
+                  setState(() => _index = 4);
                 },
               ),
               const Spacer(),
