@@ -11,25 +11,33 @@ class ShoppingScreen extends StatelessWidget {
   const ShoppingScreen({super.key});
 
   Future<void> _openEditor(BuildContext context, [ShoppingItem? item]) async {
+    final shopping = context.read<ShoppingViewModel>();
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _ShoppingItemEditor(item: item),
+      builder: (_) => ChangeNotifierProvider.value(
+        value: shopping,
+        child: _ShoppingItemEditor(item: item),
+      ),
     );
   }
 
   Future<void> _moveToPantry(BuildContext context, ShoppingItem item) async {
+    final pantry = context.read<PantryViewModel>();
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => PantryItemForm(
-        item: PantryItem(
-          id: 'new',
-          name: item.name,
-          quantity: item.quantity,
-          unit: item.unit,
-          source: 'shopping_list',
+      builder: (_) => ChangeNotifierProvider.value(
+        value: pantry,
+        child: PantryItemForm(
+          item: PantryItem(
+            id: 'new',
+            name: item.name,
+            quantity: item.quantity,
+            unit: item.unit,
+            source: 'shopping_list',
+          ),
         ),
       ),
     );
