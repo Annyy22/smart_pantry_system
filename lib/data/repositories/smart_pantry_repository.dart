@@ -237,6 +237,28 @@ class SmartPantryRepository {
       .eq('id', id)
       .eq('user_id', _userId);
 
+  Future<void> completeShoppingItems(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await _client
+        .from('shopping_list')
+        .update({
+          'is_purchased': true,
+          'purchased_at': DateTime.now().toUtc().toIso8601String(),
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('user_id', _userId)
+        .inFilter('id', ids);
+  }
+
+  Future<void> deleteShoppingItems(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await _client
+        .from('shopping_list')
+        .delete()
+        .eq('user_id', _userId)
+        .inFilter('id', ids);
+  }
+
   Future<List<Recipe>> getRecipes() async {
     final data = await _client
         .from('recipes')
