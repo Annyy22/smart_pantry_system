@@ -476,9 +476,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 initialValue: _spiceLevel,
                 decoration: const InputDecoration(labelText: 'Spice'),
                 items: const [
-                  DropdownMenuItem(value: 'low', child: Text('Low')),
+                  DropdownMenuItem(value: 'mild', child: Text('Mild')),
                   DropdownMenuItem(value: 'medium', child: Text('Medium')),
-                  DropdownMenuItem(value: 'high', child: Text('High')),
+                  DropdownMenuItem(value: 'hot', child: Text('Hot')),
                 ],
                 onChanged: (value) =>
                     setState(() => _spiceLevel = value ?? 'medium'),
