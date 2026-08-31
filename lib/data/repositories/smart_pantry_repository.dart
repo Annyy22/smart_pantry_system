@@ -106,49 +106,58 @@ class SmartPantryRepository {
           .eq('user_id', _userId)
           .order('expiry_date', ascending: true, nullsFirst: false);
       final items = data.map(PantryItem.fromJson).toList();
-      // Cache locally
       await _localDb.savePantryItems(items);
       return items;
-    } catch (e) {
-      // Fallback to local if offline or RLS blocks
-      return await _localDb.getPantryItems();
+    } catch (_) {
+      final cached = await _localDb.getPantryItems();
+      if (cached.isNotEmpty) return cached;
+      rethrow;
     }
   }
 
   Future<void> addPantryItem(PantryItem item) async {
     final pantryId = await ensureDefaultPantry();
     final mutation = item.toMutation(_userId, pantryId)..remove('updated_at');
-    mutation['ingredient_id'] ??= await _resolveIngredientId(item.name);
-    
-    try {
-      await _client.from('pantry_items').insert(mutation);
-    } finally {
-      // Always update local cache so UI reflects change immediately
-      await _localDb.upsertPantryItem(item);
-    }
+    mutation['ingredient_id'] ??= await _tryResolveIngredientId(item.name);
+
+    final created = await _client
+        .from('pantry_items')
+        .insert(mutation)
+        .select()
+        .single();
+    await _localDb.upsertPantryItem(PantryItem.fromJson(created));
   }
 
   Future<void> updatePantryItem(PantryItem item) async {
     final pantryId = item.pantryId ?? await ensureDefaultPantry();
     final mutation = item.toMutation(_userId, pantryId);
-    mutation['ingredient_id'] ??= await _resolveIngredientId(item.name);
-    
-    try {
-      await _client
-          .from('pantry_items')
-          .update(mutation)
-          .eq('id', item.id)
-          .eq('user_id', _userId);
-    } finally {
-      await _localDb.upsertPantryItem(item);
-    }
+    mutation['ingredient_id'] ??= await _tryResolveIngredientId(item.name);
+
+    final updated = await _client
+        .from('pantry_items')
+        .update(mutation)
+        .eq('id', item.id)
+        .eq('user_id', _userId)
+        .select()
+        .single();
+    await _localDb.upsertPantryItem(PantryItem.fromJson(updated));
   }
 
   Future<void> deletePantryItem(String id) async {
+    await _client
+        .from('pantry_items')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', _userId);
+    await _localDb.deletePantryItem(id);
+  }
+
+  Future<String?> _tryResolveIngredientId(String name) async {
     try {
-      await _client.from('pantry_items').delete().eq('id', id).eq('user_id', _userId);
-    } finally {
-      await _localDb.deletePantryItem(id);
+      return await _resolveIngredientId(name);
+    } catch (_) {
+      // Ingredient matching is optional; pantry_items.ingredient_id is nullable.
+      return null;
     }
   }
 
@@ -297,6 +306,20 @@ class SmartPantryRepository {
         .order('title')
         .limit(250);
     return data.map(Recipe.fromJson).toList();
+  }
+
+  Future<Recipe> getRecipeById(String id) async {
+    final data = await _client
+        .from('recipes')
+        .select('''
+      *, recipe_ingredients(
+        quantity, unit, preparation_note, is_optional,
+        ingredients(name)
+      )
+    ''')
+        .eq('id', id)
+        .single();
+    return Recipe.fromJson(data);
   }
 
   Future<void> saveRecommendationInsights(
