@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import '../models/models.dart';
 
 class LocalDbService {
   static Database? _database;
+  final Map<String, PantryItem> _webPantryItems = {};
 
   Future<Database> get database async {
     if (_database != null) return _database!;
@@ -47,6 +49,12 @@ class LocalDbService {
   }
 
   Future<void> savePantryItems(List<PantryItem> items) async {
+    if (kIsWeb) {
+      _webPantryItems
+        ..clear()
+        ..addEntries(items.map((item) => MapEntry(item.id, item)));
+      return;
+    }
     final db = await database;
     await db.transaction((txn) async {
       await txn.delete('pantry_items');
@@ -57,6 +65,10 @@ class LocalDbService {
   }
 
   Future<void> upsertPantryItem(PantryItem item) async {
+    if (kIsWeb) {
+      _webPantryItems[item.id] = item;
+      return;
+    }
     final db = await database;
     await db.insert(
       'pantry_items',
@@ -66,6 +78,10 @@ class LocalDbService {
   }
 
   Future<void> deletePantryItem(String id) async {
+    if (kIsWeb) {
+      _webPantryItems.remove(id);
+      return;
+    }
     final db = await database;
     await db.delete('pantry_items', where: 'id = ?', whereArgs: [id]);
   }
@@ -82,6 +98,7 @@ class LocalDbService {
   };
 
   Future<List<PantryItem>> getPantryItems() async {
+    if (kIsWeb) return _webPantryItems.values.toList();
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query('pantry_items');
     return maps.map((map) {
