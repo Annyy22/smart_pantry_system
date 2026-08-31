@@ -305,7 +305,10 @@ class SmartPantryRepository {
         .eq('is_active', true)
         .order('title')
         .limit(250);
-    return data.map(Recipe.fromJson).toList();
+    return data
+        .map(Recipe.fromJson)
+        .where((recipe) => recipe.instructions.isNotEmpty)
+        .toList();
   }
 
   Future<Recipe> getRecipeById(String id) async {
