@@ -33,7 +33,6 @@ class AuthRepository {
       emailRedirectTo: _emailRedirectTo,
       data: {
         'display_name': displayName.trim(),
-        'username': displayName.trim(),
       },
     );
   }
