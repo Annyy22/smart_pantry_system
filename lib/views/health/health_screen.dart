@@ -16,165 +16,242 @@ class HealthScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _setConnection(BuildContext context, bool enabled) async {
+    final vm = context.read<HealthViewModel>();
+    final ok = await vm.setConnection(enabled);
+    if (!context.mounted) return;
+    if (!ok) {
+      showError(context, vm.error);
+      return;
+    }
+    await context.read<ProfileViewModel>().load();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          enabled
+              ? 'Health Connect authorised and synchronised.'
+              : 'Health Connect disconnected.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<HealthViewModel>();
-    final profile = context.watch<ProfileViewModel>().profile;
+    final connected =
+        context.watch<ProfileViewModel>().profile?.healthConnectEnabled ??
+        false;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Health Dashboard')),
       body: RefreshIndicator(
-        onRefresh: vm.load,
+        onRefresh: connected
+            ? vm.load
+            : context.read<ProfileViewModel>().load,
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 100),
           children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        const CircleAvatar(
-                          radius: 28,
-                          backgroundColor: Color(0xFFE4F3E8),
-                          child: Icon(Icons.favorite, color: AppColors.green),
+            if (!connected)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 30),
+                  child: Column(
+                    children: [
+                      const CircleAvatar(
+                        radius: 42,
+                        backgroundColor: Color(0xFFE4F3E8),
+                        child: Icon(
+                          Icons.watch_outlined,
+                          size: 42,
+                          color: AppColors.green,
                         ),
-                        const SizedBox(width: 14),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Health Connect',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              Text(
-                                'Optional health-aware recommendations',
-                                style: TextStyle(
-                                  color: AppColors.muted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Switch(
-                          value: profile?.healthConnectEnabled ?? false,
-                          onChanged: (value) async {
-                            final ok = await vm.setConnection(value);
-                            if (!context.mounted) return;
-                            if (ok) {
-                              await context.read<ProfileViewModel>().load();
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    value
-                                        ? 'Health Connect authorised and synchronised.'
-                                        : 'Health Connect disconnected.',
-                                  ),
-                                ),
-                              );
-                            } else {
-                              showError(context, vm.error);
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'The app requests permission before reading steps, active calories, heart rate and sleep. Manual entry remains available when access is unavailable or denied.',
-                      style: TextStyle(color: AppColors.muted, height: 1.4),
-                    ),
-                    if (profile?.healthConnectEnabled == true) ...[
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        'Connect your smart watch',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Connect Health Connect to display your steps, burned calories and sleep data for tailored nutrition.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppColors.muted, height: 1.45),
+                      ),
+                      const SizedBox(height: 22),
+                      FilledButton.icon(
                         onPressed: vm.isLoading
                             ? null
-                            : () async {
-                                final ok = await vm.sync();
-                                if (!context.mounted) return;
-                                if (ok) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Health data synchronised.',
-                                      ),
-                                    ),
-                                  );
-                                } else {
-                                  showError(context, vm.error);
-                                }
-                              },
-                        icon: const Icon(Icons.sync),
-                        label: const Text('Sync last 24 hours'),
+                            : () => _setConnection(context, true),
+                        icon: const Icon(Icons.favorite_outline),
+                        label: Text(
+                          vm.isLoading
+                              ? 'Connecting…'
+                              : 'Connect Health Connect',
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Your permission is requested before any health data is read.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            const SectionTitle('Recent health data'),
-            const SizedBox(height: 10),
-            if (vm.records.isEmpty)
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'No health records yet. Add manual activity data to support health-aware recommendations.',
                   ),
                 ),
               )
-            else
-              ...vm.records.map(
-                (record) => Padding(
-                  padding: const EdgeInsets.only(bottom: 9),
-                  child: Card(
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.peach,
-                        child: Icon(
-                          _icon(record.type),
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      title: Text(
-                        _label(record.type),
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      subtitle: Text(
-                        '${record.recordedAt.day}/${record.recordedAt.month}/${record.recordedAt.year} • ${record.source}',
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
+            else ...[
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      const Row(
                         children: [
-                          Text(
-                            '${quantityLabel(record.value)} ${record.unit}',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          CircleAvatar(
+                            radius: 28,
+                            backgroundColor: Color(0xFFE4F3E8),
+                            child: Icon(
+                              Icons.favorite,
+                              color: AppColors.green,
+                            ),
                           ),
-                          IconButton(
-                            onPressed: () => vm.delete(record.id),
-                            icon: const Icon(Icons.delete_outline),
+                          SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Health Connect',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  'Live health data connected',
+                                  style: TextStyle(
+                                    color: AppColors.muted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: vm.isLoading
+                                  ? null
+                                  : () => _setConnection(context, false),
+                              icon: const Icon(Icons.link_off),
+                              label: const Text('Disconnect'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: vm.isLoading
+                                  ? null
+                                  : () async {
+                                      final ok = await vm.sync();
+                                      if (!context.mounted) return;
+                                      if (ok) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'Health data synchronised.',
+                                                ),
+                                              ),
+                                            );
+                                      } else {
+                                        showError(context, vm.error);
+                                      }
+                                    },
+                              icon: const Icon(Icons.sync),
+                              label: const Text('Sync'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const SectionTitle('Recent health data'),
+              const SizedBox(height: 10),
+              if (vm.records.isEmpty)
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'No health records yet. Sync your watch or add activity manually.',
+                    ),
+                  ),
+                )
+              else
+                ...vm.records.map(
+                  (record) => Padding(
+                    padding: const EdgeInsets.only(bottom: 9),
+                    child: Card(
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: AppColors.peach,
+                          child: Icon(
+                            _icon(record.type),
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        title: Text(
+                          _label(record.type),
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        subtitle: Text(
+                          '${record.recordedAt.day}/${record.recordedAt.month}/${record.recordedAt.year} • ${record.source}',
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${quantityLabel(record.value)} ${record.unit}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => vm.delete(record.id),
+                              icon: const Icon(Icons.delete_outline),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
+            ],
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _addRecord(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Add activity'),
-      ),
+      floatingActionButton: connected
+          ? FloatingActionButton.extended(
+              onPressed: () => _addRecord(context),
+              icon: const Icon(Icons.add),
+              label: const Text('Add activity'),
+            )
+          : null,
     );
   }
 
