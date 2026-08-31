@@ -298,26 +298,46 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                 ...recipe.instructions.indexed.map(
                   (entry) => Padding(
                     padding: const EdgeInsets.only(bottom: 14),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CircleAvatar(
-                          radius: 15,
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                          child: Text(
-                            '${entry.$1 + 1}',
-                            style: const TextStyle(fontSize: 12),
-                          ),
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CircleAvatar(
+                              radius: 17,
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              child: Text(
+                                '${entry.$1 + 1}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Step ${entry.$1 + 1}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    entry.$2,
+                                    style: const TextStyle(height: 1.5),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            entry.$2,
-                            style: const TextStyle(height: 1.45),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
