@@ -15,9 +15,29 @@ class RecipeDetailScreen extends StatefulWidget {
 }
 
 class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
-  late double _servings = widget.recipe.baseServings;
+  Recipe? _loadedRecipe;
+  late double _servings = _recipe.baseServings;
 
-  double get _scale => _servings / widget.recipe.baseServings;
+  Recipe get _recipe => _loadedRecipe ?? widget.recipe;
+  double get _scale =>
+      _recipe.baseServings <= 0 ? 1 : _servings / _recipe.baseServings;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadDetails());
+  }
+
+  Future<void> _loadDetails() async {
+    final detail = await context
+        .read<RecipeViewModel>()
+        .loadDetails(widget.recipe.id);
+    if (!mounted || detail == null) return;
+    setState(() {
+      _loadedRecipe = detail;
+      _servings = detail.baseServings;
+    });
+  }
 
   Future<void> _confirmCooking() async {
     final confirmed = await showDialog<bool>(
@@ -72,7 +92,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     );
     if (confirmed != true || !mounted) return;
     final vm = context.read<RecipeViewModel>();
-    final ok = await vm.confirmCooking(widget.recipe, _servings);
+    final ok = await vm.confirmCooking(_recipe, _servings);
     if (!mounted) return;
     if (ok) {
       await Future.wait([
@@ -94,7 +114,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
 
   Future<void> _addMissingToShoppingList() async {
     final vm = context.read<RecipeViewModel>();
-    final added = await vm.addMissingToShoppingList(widget.recipe, _servings);
+    final added = await vm.addMissingToShoppingList(_recipe, _servings);
     if (!mounted) return;
     if (added == null) {
       showError(context, vm.error);
@@ -115,12 +135,16 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final recipe = widget.recipe;
+    final recipe = _recipe;
     final loading = context.watch<RecipeViewModel>().isLoading;
     final insight = context.watch<RecipeViewModel>().insightFor(recipe);
     return Scaffold(
       appBar: AppBar(title: const Text('Recipe details')),
-      body: ListView(
+      body: Column(
+        children: [
+          if (loading) const LinearProgressIndicator(minHeight: 2),
+          Expanded(
+            child: ListView(
         padding: const EdgeInsets.only(bottom: 110),
         children: [
           Container(
@@ -130,13 +154,25 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                 colors: [Color(0xFFEFA77E), Color(0xFFFFE9DB)],
               ),
             ),
-            child: const Center(
-              child: Icon(
-                Icons.ramen_dining,
-                size: 105,
-                color: AppColors.primary,
-              ),
-            ),
+            child: recipe.imageUrl?.isNotEmpty == true
+                ? Image.network(
+                    recipe.imageUrl!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Center(
+                      child: Icon(
+                        Icons.ramen_dining,
+                        size: 105,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  )
+                : const Center(
+                    child: Icon(
+                      Icons.ramen_dining,
+                      size: 105,
+                      color: AppColors.primary,
+                    ),
+                  ),
           ),
           Padding(
             padding: const EdgeInsets.all(20),
@@ -285,6 +321,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
             ),
           ),
         ],
