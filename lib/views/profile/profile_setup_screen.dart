@@ -18,17 +18,46 @@ class ProfileSetupScreen extends StatefulWidget {
 class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final _pageController = PageController();
   final _name = TextEditingController();
-  final _allergies = TextEditingController();
+  final _customAllergies = TextEditingController();
   final _restrictions = TextEditingController();
+  final _favoriteFoods = TextEditingController();
+  final _dislikedFoods = TextEditingController();
+
+  final Set<String> _allergies = {};
+  final Set<String> _goals = {};
   final Set<String> _cuisines = {};
   final Set<String> _meals = {};
 
   bool _initialized = false;
   int _step = 0;
+  String _dietaryLifestyle = 'omnivore';
   String _healthGoal = 'maintenance';
+  String _spiceLevel = 'medium';
+  String _oilLevel = 'medium';
+  String _saltLevel = 'medium';
   int _maxPrepTime = 60;
+  int _servingPreference = 2;
   int _warningDays = 3;
+  bool _healthConnect = false;
+  bool _dailyMealReminders = true;
   bool _notifications = true;
+
+  static const _allergyOptions = {
+    'Dairy': Icons.water_drop_outlined,
+    'Peanuts': Icons.grass_outlined,
+    'Gluten': Icons.bakery_dining_outlined,
+    'Shellfish': Icons.set_meal_outlined,
+    'Eggs': Icons.egg_alt_outlined,
+    'None': Icons.block,
+  };
+
+  static const _goalOptions = {
+    'eat_healthier': ('Eat Healthier', Icons.nutrition_outlined),
+    'save_money': ('Save Money', Icons.savings_outlined),
+    'reduce_waste': ('Reduce Waste', Icons.eco_outlined),
+    'learn_to_cook': ('Learn to Cook', Icons.menu_book_outlined),
+    'save_time': ('Save Time', Icons.schedule_outlined),
+  };
 
   static const _cuisineOptions = [
     'Malaysian',
@@ -51,13 +80,29 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     if (_initialized) return;
     _initialized = true;
     _name.text = profile.displayName;
-    _allergies.text = profile.allergies.join(', ');
+    final known = _allergyOptions.keys.map((item) => item.toLowerCase()).toSet();
+    _allergies.addAll(
+      profile.allergies.where((item) => known.contains(item.toLowerCase())),
+    );
+    _customAllergies.text = profile.allergies
+        .where((item) => !known.contains(item.toLowerCase()))
+        .join(', ');
     _restrictions.text = profile.dietaryRestrictions.join(', ');
+    _favoriteFoods.text = profile.favoriteFoods.join(', ');
+    _dislikedFoods.text = profile.dislikedFoods.join(', ');
+    _dietaryLifestyle = profile.dietaryLifestyle;
+    _goals.addAll(profile.goals);
     _cuisines.addAll(profile.preferredCuisines);
     _meals.addAll(profile.preferredMealTypes);
     _healthGoal = profile.healthGoal;
+    _spiceLevel = profile.spiceLevel;
+    _oilLevel = profile.oilLevel;
+    _saltLevel = profile.saltLevel;
     _maxPrepTime = profile.maxPrepTime;
+    _servingPreference = profile.servingPreference.clamp(1, 6);
     _warningDays = profile.expiryWarningDays;
+    _healthConnect = profile.healthConnectEnabled;
+    _dailyMealReminders = profile.dailyMealReminders;
     _notifications = profile.notificationEnabled;
   }
 
@@ -66,6 +111,21 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       .map((value) => value.trim())
       .where((value) => value.isNotEmpty)
       .toList();
+
+  void _toggleAllergy(String value) {
+    setState(() {
+      if (value == 'None') {
+        _allergies
+          ..clear()
+          ..add('None');
+        return;
+      }
+      _allergies.remove('None');
+      _allergies.contains(value)
+          ? _allergies.remove(value)
+          : _allergies.add(value);
+    });
+  }
 
   void _next() {
     if (_step == 0 && _name.text.trim().length < 2) {
@@ -90,19 +150,32 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   }
 
   Future<void> _finish(Profile current) async {
-    final profile = Profile(
-      id: current.id,
+    final selectedAllergies = _allergies.contains('None')
+        ? <String>[]
+        : [
+            ..._allergies,
+            ..._asList(_customAllergies.text),
+          ];
+    final profile = current.copyWith(
       displayName: _name.text.trim(),
-      avatarUrl: current.avatarUrl,
-      allergies: _asList(_allergies.text),
+      favoriteFoods: _asList(_favoriteFoods.text),
+      dislikedFoods: _asList(_dislikedFoods.text),
+      allergies: selectedAllergies,
       dietaryRestrictions: _asList(_restrictions.text),
+      dietaryLifestyle: _dietaryLifestyle,
       preferredCuisines: _cuisines.toList(),
       preferredMealTypes: _meals.toList(),
+      goals: _goals.toList(),
       healthGoal: _healthGoal,
-      expiryWarningDays: _warningDays,
-      notificationEnabled: _notifications,
-      healthConnectEnabled: current.healthConnectEnabled,
+      spiceLevel: _spiceLevel,
+      oilLevel: _oilLevel,
+      saltLevel: _saltLevel,
       maxPrepTime: _maxPrepTime,
+      servingPreference: _servingPreference,
+      expiryWarningDays: _warningDays,
+      healthConnectEnabled: _healthConnect,
+      dailyMealReminders: _dailyMealReminders,
+      notificationEnabled: _notifications,
     );
     final vm = context.read<ProfileViewModel>();
     final completed = await vm.completeOnboarding(profile);
@@ -118,8 +191,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   void dispose() {
     _pageController.dispose();
     _name.dispose();
-    _allergies.dispose();
+    _customAllergies.dispose();
     _restrictions.dispose();
+    _favoriteFoods.dispose();
+    _dislikedFoods.dispose();
     super.dispose();
   }
 
@@ -142,17 +217,26 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     _initialize(profile);
 
     return Scaffold(
+      appBar: AppBar(
+        leading: _step == 0
+            ? null
+            : IconButton(
+                onPressed: vm.isLoading ? null : _back,
+                icon: const Icon(Icons.arrow_back),
+              ),
+        title: const BrandMark(compact: true),
+        automaticallyImplyLeading: false,
+      ),
       body: SafeArea(
+        top: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
+            constraints: const BoxConstraints(maxWidth: 620),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const BrandMark(),
-                  const SizedBox(height: 18),
                   Row(
                     children: List.generate(
                       3,
@@ -171,47 +255,72 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   Text(
                     'Step ${_step + 1} of 3',
                     textAlign: TextAlign.right,
                     style: const TextStyle(color: AppColors.muted),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Expanded(
                     child: PageView(
                       controller: _pageController,
                       physics: const NeverScrollableScrollPhysics(),
                       children: [
-                        _FoodProfileStep(
+                        _IdentityAndAllergiesStep(
                           name: _name,
                           allergies: _allergies,
+                          customAllergies: _customAllergies,
                           restrictions: _restrictions,
+                          favoriteFoods: _favoriteFoods,
+                          dislikedFoods: _dislikedFoods,
+                          dietaryLifestyle: _dietaryLifestyle,
+                          onAllergyTap: _toggleAllergy,
+                          onLifestyleChanged: (value) =>
+                              setState(() => _dietaryLifestyle = value),
                         ),
-                        _MealPreferencesStep(
+                        _GoalsAndCookingStep(
+                          goals: _goals,
                           cuisines: _cuisines,
                           meals: _meals,
-                          onChanged: () => setState(() {}),
-                        ),
-                        _LifestyleStep(
                           healthGoal: _healthGoal,
+                          spiceLevel: _spiceLevel,
+                          oilLevel: _oilLevel,
+                          saltLevel: _saltLevel,
                           maxPrepTime: _maxPrepTime,
-                          warningDays: _warningDays,
-                          notifications: _notifications,
-                          onGoalChanged: (value) =>
+                          onChanged: () => setState(() {}),
+                          onHealthGoalChanged: (value) =>
                               setState(() => _healthGoal = value),
+                          onSpiceChanged: (value) =>
+                              setState(() => _spiceLevel = value),
+                          onOilChanged: (value) =>
+                              setState(() => _oilLevel = value),
+                          onSaltChanged: (value) =>
+                              setState(() => _saltLevel = value),
                           onPrepTimeChanged: (value) =>
                               setState(() => _maxPrepTime = value),
-                          onWarningDaysChanged: (value) =>
-                              setState(() => _warningDays = value),
+                        ),
+                        _SyncAndPersonalizeStep(
+                          healthConnect: _healthConnect,
+                          servingPreference: _servingPreference,
+                          dailyMealReminders: _dailyMealReminders,
+                          notifications: _notifications,
+                          warningDays: _warningDays,
+                          onHealthConnectChanged: (value) =>
+                              setState(() => _healthConnect = value),
+                          onServingChanged: (value) =>
+                              setState(() => _servingPreference = value),
+                          onDailyRemindersChanged: (value) =>
+                              setState(() => _dailyMealReminders = value),
                           onNotificationsChanged: (value) =>
                               setState(() => _notifications = value),
+                          onWarningDaysChanged: (value) =>
+                              setState(() => _warningDays = value),
                         ),
                       ],
                     ),
                   ),
-                  if (vm.error != null) ...[
-                    const SizedBox(height: 8),
+                  if (vm.error != null)
                     Text(
                       vm.error!,
                       textAlign: TextAlign.center,
@@ -219,37 +328,35 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                         color: Theme.of(context).colorScheme.error,
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      if (_step > 0)
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: vm.isLoading ? null : _back,
-                            child: const Text('Back'),
-                          ),
-                        ),
-                      if (_step > 0) const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: FilledButton(
-                          onPressed: vm.isLoading
-                              ? null
-                              : _step == 2
-                                  ? () => _finish(profile)
-                                  : _next,
-                          child: Text(
-                            vm.isLoading
-                                ? 'Saving…'
-                                : _step == 2
-                                    ? 'Complete setup'
-                                    : 'Continue',
-                          ),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: vm.isLoading
+                        ? null
+                        : _step == 2
+                            ? () => _finish(profile)
+                            : _next,
+                    child: Text(
+                      vm.isLoading
+                          ? 'Saving…'
+                          : _step == 2
+                              ? 'Finish Setup'
+                              : 'Next',
+                    ),
                   ),
+                  if (_step < 2)
+                    TextButton(
+                      onPressed: vm.isLoading ? null : _next,
+                      child: const Text('Skip for now'),
+                    ),
+                  if (_step == 2)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 5),
+                      child: Text(
+                        'Changes can be made later in Profile settings.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppColors.muted, fontSize: 12),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -260,100 +367,254 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   }
 }
 
-class _FoodProfileStep extends StatelessWidget {
-  const _FoodProfileStep({
+class _IdentityAndAllergiesStep extends StatelessWidget {
+  const _IdentityAndAllergiesStep({
     required this.name,
     required this.allergies,
+    required this.customAllergies,
     required this.restrictions,
+    required this.favoriteFoods,
+    required this.dislikedFoods,
+    required this.dietaryLifestyle,
+    required this.onAllergyTap,
+    required this.onLifestyleChanged,
   });
 
   final TextEditingController name;
-  final TextEditingController allergies;
+  final Set<String> allergies;
+  final TextEditingController customAllergies;
   final TextEditingController restrictions;
+  final TextEditingController favoriteFoods;
+  final TextEditingController dislikedFoods;
+  final String dietaryLifestyle;
+  final ValueChanged<String> onAllergyTap;
+  final ValueChanged<String> onLifestyleChanged;
 
   @override
   Widget build(BuildContext context) => ListView(
         children: [
-          const Icon(Icons.person_heart_outlined,
-              size: 66, color: AppColors.primary),
-          const SizedBox(height: 12),
-          Text(
-            'Set up your food profile',
-            textAlign: TextAlign.center,
-            style: Theme.of(context)
-                .textTheme
-                .headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
           const Text(
-            'Tell Smart Pantry who you are and which ingredients should be avoided.',
+            'Tell us how you eat',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Personalize your pantry for a lifestyle tailored to you.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           TextField(
             controller: name,
-            decoration: const InputDecoration(labelText: 'Display name'),
+            decoration: const InputDecoration(
+              labelText: 'Display name',
+              prefixIcon: Icon(Icons.person_outline),
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Text('Food Allergies',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 10),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            childAspectRatio: 1.15,
+            mainAxisSpacing: 9,
+            crossAxisSpacing: 9,
+            children: _ProfileSetupScreenState._allergyOptions.entries
+                .map(
+                  (entry) => _SelectionCard(
+                    icon: entry.value,
+                    label: entry.key,
+                    selected: allergies.contains(entry.key),
+                    onTap: () => onAllergyTap(entry.key),
+                  ),
+                )
+                .toList(),
           ),
           const SizedBox(height: 14),
           TextField(
-            controller: allergies,
+            controller: customAllergies,
             decoration: const InputDecoration(
-              labelText: 'Food allergies',
-              helperText: 'Example: peanuts, shellfish, milk',
+              labelText: 'Other allergies',
+              helperText: 'Separate values with commas',
             ),
+          ),
+          const SizedBox(height: 20),
+          const Text('Dietary Identity',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 10),
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(
+                value: 'omnivore',
+                icon: Icon(Icons.restaurant),
+                label: Text('Omnivore'),
+              ),
+              ButtonSegment(
+                value: 'vegetarian',
+                icon: Icon(Icons.eco_outlined),
+                label: Text('Vegetarian'),
+              ),
+            ],
+            selected: {dietaryLifestyle},
+            onSelectionChanged: (values) =>
+                onLifestyleChanged(values.first),
           ),
           const SizedBox(height: 14),
           TextField(
             controller: restrictions,
             decoration: const InputDecoration(
-              labelText: 'Dietary lifestyle or restrictions',
-              helperText: 'Example: halal, vegetarian, gluten-free',
+              labelText: 'Other dietary restrictions',
+              helperText: 'Example: halal, vegan, gluten-free',
+            ),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: favoriteFoods,
+            decoration: const InputDecoration(
+              labelText: 'Favorite foods',
+              prefixIcon: Icon(Icons.favorite_border),
+            ),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: dislikedFoods,
+            decoration: const InputDecoration(
+              labelText: 'Foods you dislike',
+              prefixIcon: Icon(Icons.thumb_down_alt_outlined),
             ),
           ),
         ],
       );
 }
 
-class _MealPreferencesStep extends StatelessWidget {
-  const _MealPreferencesStep({
+class _GoalsAndCookingStep extends StatelessWidget {
+  const _GoalsAndCookingStep({
+    required this.goals,
     required this.cuisines,
     required this.meals,
+    required this.healthGoal,
+    required this.spiceLevel,
+    required this.oilLevel,
+    required this.saltLevel,
+    required this.maxPrepTime,
     required this.onChanged,
+    required this.onHealthGoalChanged,
+    required this.onSpiceChanged,
+    required this.onOilChanged,
+    required this.onSaltChanged,
+    required this.onPrepTimeChanged,
   });
 
+  final Set<String> goals;
   final Set<String> cuisines;
   final Set<String> meals;
+  final String healthGoal;
+  final String spiceLevel;
+  final String oilLevel;
+  final String saltLevel;
+  final int maxPrepTime;
   final VoidCallback onChanged;
+  final ValueChanged<String> onHealthGoalChanged;
+  final ValueChanged<String> onSpiceChanged;
+  final ValueChanged<String> onOilChanged;
+  final ValueChanged<String> onSaltChanged;
+  final ValueChanged<int> onPrepTimeChanged;
 
   @override
   Widget build(BuildContext context) => ListView(
         children: [
-          const Icon(Icons.restaurant_menu,
-              size: 66, color: AppColors.primary),
-          const SizedBox(height: 12),
-          Text(
-            'What do you enjoy eating?',
-            textAlign: TextAlign.center,
-            style: Theme.of(context)
-                .textTheme
-                .headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
           const Text(
-            'Your choices improve personalised recipe recommendations.',
+            'What are your goals?',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Select all that apply to customize your experience.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted),
           ),
-          const SizedBox(height: 26),
+          const SizedBox(height: 20),
+          ..._ProfileSetupScreenState._goalOptions.entries.map(
+            (entry) => Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: _GoalCard(
+                icon: entry.value.$2,
+                label: entry.value.$1,
+                selected: goals.contains(entry.key),
+                onTap: () {
+                  goals.contains(entry.key)
+                      ? goals.remove(entry.key)
+                      : goals.add(entry.key);
+                  onChanged();
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: healthGoal,
+            decoration: const InputDecoration(labelText: 'Primary health goal'),
+            items: const [
+              DropdownMenuItem(
+                  value: 'maintenance', child: Text('Maintain health')),
+              DropdownMenuItem(
+                  value: 'weight_loss', child: Text('Eat healthier')),
+              DropdownMenuItem(
+                  value: 'muscle_gain', child: Text('Gain muscle')),
+              DropdownMenuItem(
+                  value: 'low_fat', child: Text('Lower fat intake')),
+            ],
+            onChanged: (value) =>
+                onHealthGoalChanged(value ?? 'maintenance'),
+          ),
+          const SizedBox(height: 20),
+          const Text('Cooking Preferences',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 10),
+          _PreferenceLevel(
+            label: 'Spice',
+            value: spiceLevel,
+            icon: Icons.local_fire_department_outlined,
+            onChanged: onSpiceChanged,
+          ),
+          _PreferenceLevel(
+            label: 'Oil',
+            value: oilLevel,
+            icon: Icons.opacity_outlined,
+            onChanged: onOilChanged,
+          ),
+          _PreferenceLevel(
+            label: 'Salt',
+            value: saltLevel,
+            icon: Icons.grain_outlined,
+            onChanged: onSaltChanged,
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<int>(
+            initialValue: maxPrepTime,
+            decoration:
+                const InputDecoration(labelText: 'Maximum cooking time'),
+            items: const [
+              DropdownMenuItem(value: 20, child: Text('Up to 20 minutes')),
+              DropdownMenuItem(value: 30, child: Text('Up to 30 minutes')),
+              DropdownMenuItem(value: 45, child: Text('Up to 45 minutes')),
+              DropdownMenuItem(value: 60, child: Text('Up to 60 minutes')),
+              DropdownMenuItem(value: 90, child: Text('Up to 90 minutes')),
+            ],
+            onChanged: (value) => onPrepTimeChanged(value ?? 60),
+          ),
+          const SizedBox(height: 20),
           const Text('Preferred cuisines',
               style: TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 7,
+            runSpacing: 7,
             children: _ProfileSetupScreenState._cuisineOptions.map((value) {
               return FilterChip(
                 label: Text(value),
@@ -365,13 +626,13 @@ class _MealPreferencesStep extends StatelessWidget {
               );
             }).toList(),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 18),
           const Text('Preferred meal types',
               style: TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 7,
+            runSpacing: 7,
             children: _ProfileSetupScreenState._mealOptions.map((value) {
               return FilterChip(
                 label: Text(value[0].toUpperCase() + value.substring(1)),
@@ -387,93 +648,241 @@ class _MealPreferencesStep extends StatelessWidget {
       );
 }
 
-class _LifestyleStep extends StatelessWidget {
-  const _LifestyleStep({
-    required this.healthGoal,
-    required this.maxPrepTime,
-    required this.warningDays,
+class _SyncAndPersonalizeStep extends StatelessWidget {
+  const _SyncAndPersonalizeStep({
+    required this.healthConnect,
+    required this.servingPreference,
+    required this.dailyMealReminders,
     required this.notifications,
-    required this.onGoalChanged,
-    required this.onPrepTimeChanged,
-    required this.onWarningDaysChanged,
+    required this.warningDays,
+    required this.onHealthConnectChanged,
+    required this.onServingChanged,
+    required this.onDailyRemindersChanged,
     required this.onNotificationsChanged,
+    required this.onWarningDaysChanged,
   });
 
-  final String healthGoal;
-  final int maxPrepTime;
-  final int warningDays;
+  final bool healthConnect;
+  final int servingPreference;
+  final bool dailyMealReminders;
   final bool notifications;
-  final ValueChanged<String> onGoalChanged;
-  final ValueChanged<int> onPrepTimeChanged;
-  final ValueChanged<int> onWarningDaysChanged;
+  final int warningDays;
+  final ValueChanged<bool> onHealthConnectChanged;
+  final ValueChanged<int> onServingChanged;
+  final ValueChanged<bool> onDailyRemindersChanged;
   final ValueChanged<bool> onNotificationsChanged;
+  final ValueChanged<int> onWarningDaysChanged;
 
   @override
   Widget build(BuildContext context) => ListView(
         children: [
-          const Icon(Icons.tune, size: 66, color: AppColors.primary),
-          const SizedBox(height: 12),
-          Text(
-            'Personalise your Smart Pantry',
+          const Text(
+            'Sync & Personalize',
             textAlign: TextAlign.center,
-            style: Theme.of(context)
-                .textTheme
-                .headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 24),
-          DropdownButtonFormField<String>(
-            initialValue: healthGoal,
-            decoration: const InputDecoration(labelText: 'Health goal'),
-            items: const [
-              DropdownMenuItem(
-                  value: 'maintenance', child: Text('Maintain health')),
-              DropdownMenuItem(
-                  value: 'weight_loss', child: Text('Eat healthier')),
-              DropdownMenuItem(
-                  value: 'muscle_gain', child: Text('Gain muscle')),
-              DropdownMenuItem(
-                  value: 'low_fat', child: Text('Lower fat intake')),
-            ],
-            onChanged: (value) =>
-                onGoalChanged(value ?? 'maintenance'),
-          ),
-          const SizedBox(height: 14),
-          DropdownButtonFormField<int>(
-            initialValue: maxPrepTime,
-            decoration:
-                const InputDecoration(labelText: 'Maximum cooking time'),
-            items: const [
-              DropdownMenuItem(value: 20, child: Text('Up to 20 minutes')),
-              DropdownMenuItem(value: 30, child: Text('Up to 30 minutes')),
-              DropdownMenuItem(value: 45, child: Text('Up to 45 minutes')),
-              DropdownMenuItem(value: 60, child: Text('Up to 60 minutes')),
-              DropdownMenuItem(value: 90, child: Text('Up to 90 minutes')),
-            ],
-            onChanged: (value) => onPrepTimeChanged(value ?? 60),
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 18),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: notifications,
-            onChanged: onNotificationsChanged,
-            title: const Text('Expiry and low-stock notifications'),
-          ),
-          if (notifications)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Warn me before food expires'),
-              subtitle: Slider(
-                value: warningDays.toDouble(),
-                min: 1,
-                max: 14,
-                divisions: 13,
-                label: '$warningDays days',
-                onChanged: (value) =>
-                    onWarningDaysChanged(value.round()),
-              ),
-              trailing: Text('$warningDays days'),
+          Card(
+            child: SwitchListTile(
+              value: healthConnect,
+              onChanged: onHealthConnectChanged,
+              secondary: const Icon(Icons.favorite_outline,
+                  color: AppColors.primary),
+              title: const Text('Health Connect',
+                  style: TextStyle(fontWeight: FontWeight.w900)),
+              subtitle:
+                  const Text('Sync activity for tailored nutrition.'),
             ),
+          ),
+          const SizedBox(height: 18),
+          const Text('Household Size',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 5),
+          Center(
+            child: Text(
+              servingPreference == 6
+                  ? '6+ People'
+                  : '$servingPreference ${servingPreference == 1 ? 'Person' : 'People'}',
+              style: const TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900),
+            ),
+          ),
+          Slider(
+            value: servingPreference.toDouble(),
+            min: 1,
+            max: 6,
+            divisions: 5,
+            label: servingPreference == 6 ? '6+' : '$servingPreference',
+            onChanged: (value) => onServingChanged(value.round()),
+          ),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('1'),
+              Text('2'),
+              Text('3'),
+              Text('4'),
+              Text('5'),
+              Text('6+'),
+            ],
+          ),
+          const SizedBox(height: 22),
+          const Text('Notification Preferences',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  value: dailyMealReminders,
+                  onChanged: onDailyRemindersChanged,
+                  secondary: const Icon(Icons.restaurant_menu),
+                  title: const Text('Daily Meal Reminders'),
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  value: notifications,
+                  onChanged: onNotificationsChanged,
+                  secondary: const Icon(Icons.notifications_active_outlined),
+                  title: const Text('Expiring Item Alerts'),
+                ),
+                if (notifications)
+                  ListTile(
+                    title: const Text('Warn me before food expires'),
+                    subtitle: Slider(
+                      value: warningDays.toDouble(),
+                      min: 1,
+                      max: 14,
+                      divisions: 13,
+                      label: '$warningDays days',
+                      onChanged: (value) =>
+                          onWarningDaysChanged(value.round()),
+                    ),
+                    trailing: Text('$warningDays days'),
+                  ),
+              ],
+            ),
+          ),
         ],
+      );
+}
+
+class _SelectionCard extends StatelessWidget {
+  const _SelectionCard({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        color: selected ? const Color(0xFFFFE7D6) : null,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: selected ? AppColors.primary : const Color(0xFFE8DED7),
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon,
+                  color: selected ? AppColors.primary : AppColors.muted),
+              const SizedBox(height: 6),
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
+            ],
+          ),
+        ),
+      );
+}
+
+class _GoalCard extends StatelessWidget {
+  const _GoalCard({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        color: selected ? const Color(0xFFE3F2E8) : null,
+        child: ListTile(
+          onTap: onTap,
+          leading: CircleAvatar(
+            backgroundColor: Colors.white,
+            foregroundColor: selected ? AppColors.green : AppColors.primary,
+            child: Icon(icon),
+          ),
+          title: Text(label,
+              style: const TextStyle(fontWeight: FontWeight.w800)),
+          trailing: Icon(
+            selected ? Icons.check_circle : Icons.radio_button_unchecked,
+            color: selected ? AppColors.green : AppColors.muted,
+          ),
+        ),
+      );
+}
+
+class _PreferenceLevel extends StatelessWidget {
+  const _PreferenceLevel({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.onChanged,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 78,
+              child: Row(
+                children: [
+                  Icon(icon, size: 19, color: AppColors.primary),
+                  const SizedBox(width: 6),
+                  Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'low', label: Text('Low')),
+                  ButtonSegment(value: 'medium', label: Text('Medium')),
+                  ButtonSegment(value: 'high', label: Text('High')),
+                ],
+                selected: {value},
+                onSelectionChanged: (values) => onChanged(values.first),
+                showSelectedIcon: false,
+              ),
+            ),
+          ],
+        ),
       );
 }
