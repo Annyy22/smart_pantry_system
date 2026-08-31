@@ -16,7 +16,7 @@ class RecipeDetailScreen extends StatefulWidget {
 
 class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   Recipe? _loadedRecipe;
-  late double _servings = _recipe.baseServings;
+  late double _servings;
 
   Recipe get _recipe => _loadedRecipe ?? widget.recipe;
   double get _scale =>
@@ -25,6 +25,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _servings = widget.recipe.baseServings;
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadDetails());
   }
 
