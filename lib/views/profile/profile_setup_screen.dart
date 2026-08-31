@@ -580,18 +580,33 @@ class _GoalsAndCookingStep extends StatelessWidget {
             label: 'Spice',
             value: spiceLevel,
             icon: Icons.local_fire_department_outlined,
+            options: const {
+              'mild': 'Mild',
+              'medium': 'Medium',
+              'hot': 'Hot',
+            },
             onChanged: onSpiceChanged,
           ),
           _PreferenceLevel(
             label: 'Oil',
             value: oilLevel,
             icon: Icons.opacity_outlined,
+            options: const {
+              'low': 'Low',
+              'medium': 'Medium',
+              'high': 'High',
+            },
             onChanged: onOilChanged,
           ),
           _PreferenceLevel(
             label: 'Salt',
             value: saltLevel,
             icon: Icons.grain,
+            options: const {
+              'low': 'Low',
+              'medium': 'Medium',
+              'high': 'High',
+            },
             onChanged: onSaltChanged,
           ),
           const SizedBox(height: 10),
@@ -847,12 +862,14 @@ class _PreferenceLevel extends StatelessWidget {
     required this.label,
     required this.value,
     required this.icon,
+    required this.options,
     required this.onChanged,
   });
 
   final String label;
   final String value;
   final IconData icon;
+  final Map<String, String> options;
   final ValueChanged<String> onChanged;
 
   @override
@@ -872,10 +889,12 @@ class _PreferenceLevel extends StatelessWidget {
             ),
             Expanded(
               child: SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'low', label: Text('Low')),
-                  ButtonSegment(value: 'medium', label: Text('Medium')),
-                  ButtonSegment(value: 'high', label: Text('High')),
+                segments: [
+                  for (final entry in options.entries)
+                    ButtonSegment(
+                      value: entry.key,
+                      label: Text(entry.value),
+                    ),
                 ],
                 selected: {value},
                 onSelectionChanged: (values) => onChanged(values.first),
