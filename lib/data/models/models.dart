@@ -86,8 +86,14 @@ class Profile {
       healthConnectEnabled:
           (json['health_connect_enabled'] ?? false) as bool,
       maxPrepTime: (json['max_prep_time'] ?? 60) as int,
-      servingPreference:
-          int.tryParse((json['serving_preference'] ?? '2').toString()) ?? 2,
+      servingPreference: switch (
+          (json['serving_preference'] ?? '2').toString()) {
+        '1' => 1,
+        '2' => 2,
+        '3-4' => 4,
+        '5+' => 6,
+        _ => 2,
+      },
       preferences: preferences,
     );
   }
@@ -164,7 +170,13 @@ class Profile {
     'notification_enabled': notificationEnabled,
     'health_connect_enabled': healthConnectEnabled,
     'max_prep_time': maxPrepTime,
-    'serving_preference': servingPreference.toString(),
+    'serving_preference': servingPreference <= 1
+        ? '1'
+        : servingPreference == 2
+            ? '2'
+            : servingPreference <= 4
+                ? '3-4'
+                : '5+',
     'preferences': {
       ...preferences,
       'goals': goals,
