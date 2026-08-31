@@ -7,63 +7,169 @@ class Profile {
     required this.id,
     this.displayName = '',
     this.avatarUrl,
+    this.favoriteFoods = const [],
+    this.dislikedFoods = const [],
     this.allergies = const [],
     this.dietaryRestrictions = const [],
+    this.dietaryLifestyle = 'omnivore',
     this.preferredCuisines = const [],
     this.preferredMealTypes = const [],
+    this.goals = const [],
     this.healthGoal = 'maintenance',
+    this.spiceLevel = 'medium',
+    this.oilLevel = 'medium',
+    this.saltLevel = 'medium',
     this.expiryWarningDays = 3,
     this.notificationEnabled = true,
+    this.dailyMealReminders = true,
     this.healthConnectEnabled = false,
     this.maxPrepTime = 60,
+    this.servingPreference = 2,
+    this.preferences = const {},
   });
 
   final String id;
   final String displayName;
   final String? avatarUrl;
+  final List<String> favoriteFoods;
+  final List<String> dislikedFoods;
   final List<String> allergies;
   final List<String> dietaryRestrictions;
+  final String dietaryLifestyle;
   final List<String> preferredCuisines;
   final List<String> preferredMealTypes;
+  final List<String> goals;
   final String healthGoal;
+  final String spiceLevel;
+  final String oilLevel;
+  final String saltLevel;
   final int expiryWarningDays;
   final bool notificationEnabled;
+  final bool dailyMealReminders;
   final bool healthConnectEnabled;
   final int maxPrepTime;
+  final int servingPreference;
+  final Map<String, dynamic> preferences;
 
-  factory Profile.fromJson(Map<String, dynamic> json) => Profile(
-    id: json['id'] as String,
-    displayName: (json['display_name'] ?? json['username'] ?? '') as String,
-    avatarUrl: json['avatar_url'] as String?,
-    allergies: List<String>.from(json['allergies'] ?? const []),
-    dietaryRestrictions: List<String>.from(
-      json['dietary_restrictions'] ?? const [],
-    ),
-    preferredCuisines: List<String>.from(
-      json['preferred_cuisines'] ?? const [],
-    ),
-    preferredMealTypes: List<String>.from(
-      json['preferred_meal_types'] ?? const [],
-    ),
-    healthGoal: (json['health_goal'] ?? 'maintenance') as String,
-    expiryWarningDays: (json['expiry_warning_days'] ?? 3) as int,
-    notificationEnabled: (json['notification_enabled'] ?? true) as bool,
-    healthConnectEnabled: (json['health_connect_enabled'] ?? false) as bool,
-    maxPrepTime: (json['max_prep_time'] ?? 60) as int,
-  );
+  factory Profile.fromJson(Map<String, dynamic> json) {
+    final rawPreferences = json['preferences'];
+    final preferences = rawPreferences is Map
+        ? Map<String, dynamic>.from(rawPreferences)
+        : <String, dynamic>{};
+    return Profile(
+      id: json['id'] as String,
+      displayName: (json['display_name'] ?? json['username'] ?? '') as String,
+      avatarUrl: json['avatar_url'] as String?,
+      favoriteFoods: List<String>.from(json['favorite_foods'] ?? const []),
+      dislikedFoods: List<String>.from(json['disliked_foods'] ?? const []),
+      allergies: List<String>.from(json['allergies'] ?? const []),
+      dietaryRestrictions: List<String>.from(
+        json['dietary_restrictions'] ?? const [],
+      ),
+      dietaryLifestyle:
+          (json['dietary_lifestyle'] ?? 'omnivore') as String,
+      preferredCuisines: List<String>.from(
+        json['preferred_cuisines'] ?? const [],
+      ),
+      preferredMealTypes: List<String>.from(
+        json['preferred_meal_types'] ?? const [],
+      ),
+      goals: List<String>.from(preferences['goals'] ?? const []),
+      healthGoal: (json['health_goal'] ?? 'maintenance') as String,
+      spiceLevel: (json['spice_level'] ?? 'medium') as String,
+      oilLevel: (json['oil_level'] ?? 'medium') as String,
+      saltLevel: (json['salt_level'] ?? 'medium') as String,
+      expiryWarningDays: (json['expiry_warning_days'] ?? 3) as int,
+      notificationEnabled: (json['notification_enabled'] ?? true) as bool,
+      dailyMealReminders:
+          (preferences['daily_meal_reminders'] ?? true) as bool,
+      healthConnectEnabled:
+          (json['health_connect_enabled'] ?? false) as bool,
+      maxPrepTime: (json['max_prep_time'] ?? 60) as int,
+      servingPreference:
+          int.tryParse((json['serving_preference'] ?? '2').toString()) ?? 2,
+      preferences: preferences,
+    );
+  }
+
+  Profile copyWith({
+    String? displayName,
+    String? avatarUrl,
+    List<String>? favoriteFoods,
+    List<String>? dislikedFoods,
+    List<String>? allergies,
+    List<String>? dietaryRestrictions,
+    String? dietaryLifestyle,
+    List<String>? preferredCuisines,
+    List<String>? preferredMealTypes,
+    List<String>? goals,
+    String? healthGoal,
+    String? spiceLevel,
+    String? oilLevel,
+    String? saltLevel,
+    int? expiryWarningDays,
+    bool? notificationEnabled,
+    bool? dailyMealReminders,
+    bool? healthConnectEnabled,
+    int? maxPrepTime,
+    int? servingPreference,
+    Map<String, dynamic>? preferences,
+  }) =>
+      Profile(
+        id: id,
+        displayName: displayName ?? this.displayName,
+        avatarUrl: avatarUrl ?? this.avatarUrl,
+        favoriteFoods: favoriteFoods ?? this.favoriteFoods,
+        dislikedFoods: dislikedFoods ?? this.dislikedFoods,
+        allergies: allergies ?? this.allergies,
+        dietaryRestrictions:
+            dietaryRestrictions ?? this.dietaryRestrictions,
+        dietaryLifestyle: dietaryLifestyle ?? this.dietaryLifestyle,
+        preferredCuisines: preferredCuisines ?? this.preferredCuisines,
+        preferredMealTypes:
+            preferredMealTypes ?? this.preferredMealTypes,
+        goals: goals ?? this.goals,
+        healthGoal: healthGoal ?? this.healthGoal,
+        spiceLevel: spiceLevel ?? this.spiceLevel,
+        oilLevel: oilLevel ?? this.oilLevel,
+        saltLevel: saltLevel ?? this.saltLevel,
+        expiryWarningDays: expiryWarningDays ?? this.expiryWarningDays,
+        notificationEnabled:
+            notificationEnabled ?? this.notificationEnabled,
+        dailyMealReminders:
+            dailyMealReminders ?? this.dailyMealReminders,
+        healthConnectEnabled:
+            healthConnectEnabled ?? this.healthConnectEnabled,
+        maxPrepTime: maxPrepTime ?? this.maxPrepTime,
+        servingPreference:
+            servingPreference ?? this.servingPreference,
+        preferences: preferences ?? this.preferences,
+      );
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'display_name': displayName,
+    'favorite_foods': favoriteFoods,
+    'disliked_foods': dislikedFoods,
     'allergies': allergies,
     'dietary_restrictions': dietaryRestrictions,
+    'dietary_lifestyle': dietaryLifestyle,
     'preferred_cuisines': preferredCuisines,
     'preferred_meal_types': preferredMealTypes,
     'health_goal': healthGoal,
+    'spice_level': spiceLevel,
+    'oil_level': oilLevel,
+    'salt_level': saltLevel,
     'expiry_warning_days': expiryWarningDays,
     'notification_enabled': notificationEnabled,
     'health_connect_enabled': healthConnectEnabled,
     'max_prep_time': maxPrepTime,
+    'serving_preference': servingPreference.toString(),
+    'preferences': {
+      ...preferences,
+      'goals': goals,
+      'daily_meal_reminders': dailyMealReminders,
+    },
     'updated_at': DateTime.now().toUtc().toIso8601String(),
   };
 }
