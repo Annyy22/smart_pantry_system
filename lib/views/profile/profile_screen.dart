@@ -263,6 +263,67 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         const SizedBox(height: 20),
+        const SectionTitle('Health Dashboard'),
+        const SizedBox(height: 10),
+        Card(
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: const Color(0xFFE3F2E8),
+              foregroundColor: AppColors.green,
+              child: Icon(
+                profile.healthConnectEnabled
+                    ? Icons.favorite
+                    : Icons.favorite_outline,
+              ),
+            ),
+            title: Text(
+              profile.healthConnectEnabled
+                  ? 'Live health data connected'
+                  : 'Health Connect is not connected',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            subtitle: const Text(
+              'Steps, burned calories and sleep support tailored nutrition.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const HealthScreen()),
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        const SectionTitle('Nutritional Identity'),
+        const SizedBox(height: 10),
+        _IdentitySummary(
+          icon: Icons.restaurant,
+          title: 'Dietary Preference',
+          value: profile.dietaryLifestyle,
+          detail: profile.dietaryRestrictions.isEmpty
+              ? 'Standard varied diet'
+              : profile.dietaryRestrictions.join(', '),
+        ),
+        _IdentitySummary(
+          icon: Icons.warning_amber_outlined,
+          title: 'Food Allergies',
+          value: profile.allergies.isEmpty
+              ? 'None'
+              : profile.allergies.join(', '),
+          detail: profile.allergies.isEmpty
+              ? 'No documented triggers'
+              : 'Avoid these ingredients in recommendations',
+        ),
+        _IdentitySummary(
+          icon: Icons.track_changes,
+          title: 'Health Goals',
+          value: profile.healthGoal.replaceAll('_', ' '),
+          detail: profile.goals.isEmpty
+              ? 'Consistency focus'
+              : profile.goals
+                  .map((goal) => goal.replaceAll('_', ' '))
+                  .join(', '),
+        ),
+        const SizedBox(height: 20),
         const SectionTitle('Personal information'),
         const SizedBox(height: 10),
         TextField(
@@ -284,7 +345,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
           controller: _restrictions,
           decoration: const InputDecoration(
             labelText: 'Dietary restrictions',
-            helperText: 'Example: vegetarian, halal',
+            helperText: 'Example: halal, vegan, gluten-free',
+          ),
+        ),
+        const SizedBox(height: 12),
+        SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(
+              value: 'omnivore',
+              icon: Icon(Icons.restaurant),
+              label: Text('Omnivore'),
+            ),
+            ButtonSegment(
+              value: 'vegetarian',
+              icon: Icon(Icons.eco_outlined),
+              label: Text('Vegetarian'),
+            ),
+          ],
+          selected: {_dietaryLifestyle},
+          onSelectionChanged: (values) =>
+              setState(() => _dietaryLifestyle = values.first),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _favoriteFoods,
+          decoration: const InputDecoration(
+            labelText: 'Favorite foods',
+            helperText: 'Separate values with commas',
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _dislikedFoods,
+          decoration: const InputDecoration(
+            labelText: 'Foods you dislike',
+            helperText: 'Separate values with commas',
           ),
         ),
         const SizedBox(height: 16),
@@ -349,9 +444,77 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   .toList(),
           onChanged: (value) => setState(() => _goal = value ?? 'maintenance'),
         ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: const {
+            'eat_healthier': 'Eat Healthier',
+            'save_money': 'Save Money',
+            'reduce_waste': 'Reduce Waste',
+            'learn_to_cook': 'Learn to Cook',
+            'save_time': 'Save Time',
+          }.entries.map((entry) {
+            return FilterChip(
+              label: Text(entry.value),
+              selected: _goals.contains(entry.key),
+              onSelected: (selected) => setState(
+                () => selected
+                    ? _goals.add(entry.key)
+                    : _goals.remove(entry.key),
+              ),
+            );
+          }).toList(),
+        ),
         const SizedBox(height: 20),
         const SectionTitle('Cooking preferences'),
         const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                initialValue: _spiceLevel,
+                decoration: const InputDecoration(labelText: 'Spice'),
+                items: const [
+                  DropdownMenuItem(value: 'low', child: Text('Low')),
+                  DropdownMenuItem(value: 'medium', child: Text('Medium')),
+                  DropdownMenuItem(value: 'high', child: Text('High')),
+                ],
+                onChanged: (value) =>
+                    setState(() => _spiceLevel = value ?? 'medium'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                initialValue: _oilLevel,
+                decoration: const InputDecoration(labelText: 'Oil'),
+                items: const [
+                  DropdownMenuItem(value: 'low', child: Text('Low')),
+                  DropdownMenuItem(value: 'medium', child: Text('Medium')),
+                  DropdownMenuItem(value: 'high', child: Text('High')),
+                ],
+                onChanged: (value) =>
+                    setState(() => _oilLevel = value ?? 'medium'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                initialValue: _saltLevel,
+                decoration: const InputDecoration(labelText: 'Salt'),
+                items: const [
+                  DropdownMenuItem(value: 'low', child: Text('Low')),
+                  DropdownMenuItem(value: 'medium', child: Text('Medium')),
+                  DropdownMenuItem(value: 'high', child: Text('High')),
+                ],
+                onChanged: (value) =>
+                    setState(() => _saltLevel = value ?? 'medium'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         DropdownButtonFormField<int>(
           initialValue: _maxPrepTime,
           decoration: const InputDecoration(labelText: 'Maximum total time'),
@@ -364,12 +527,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
           onChanged: (value) => setState(() => _maxPrepTime = value ?? 60),
         ),
+        const SizedBox(height: 14),
+        Text(
+          _servingPreference == 6
+              ? 'Household size: 6+ people'
+              : 'Household size: $_servingPreference ${_servingPreference == 1 ? 'person' : 'people'}',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        Slider(
+          value: _servingPreference.toDouble(),
+          min: 1,
+          max: 6,
+          divisions: 5,
+          label: _servingPreference == 6 ? '6+' : '$_servingPreference',
+          onChanged: (value) =>
+              setState(() => _servingPreference = value.round()),
+        ),
         const SizedBox(height: 20),
         const SectionTitle('Notification preferences'),
         const SizedBox(height: 10),
         Card(
           child: Column(
             children: [
+              SwitchListTile(
+                value: _healthConnect,
+                onChanged: (value) =>
+                    setState(() => _healthConnect = value),
+                title: const Text('Health Connect'),
+                subtitle: const Text('Sync activity for tailored nutrition'),
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                value: _dailyMealReminders,
+                onChanged: (value) =>
+                    setState(() => _dailyMealReminders = value),
+                title: const Text('Daily meal reminders'),
+              ),
+              const Divider(height: 1),
               SwitchListTile(
                 value: _notifications,
                 onChanged: (value) => setState(() => _notifications = value),
@@ -397,15 +591,65 @@ class _ProfileScreenState extends State<ProfileScreen> {
           icon: const Icon(Icons.save_outlined),
           label: Text(vm.isLoading ? 'Saving…' : 'Save profile'),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 22),
+        const SectionTitle('Account Settings'),
+        const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: context.watch<AuthViewModel>().isLoading
               ? null
               : _changePassword,
-          icon: const Icon(Icons.password_outlined),
-          label: const Text('Change account password'),
+          icon: const Icon(Icons.security_outlined),
+          label: const Text('Privacy & Security'),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(foregroundColor: AppColors.red),
+          onPressed: () => context.read<AuthViewModel>().signOut(),
+          icon: const Icon(Icons.logout),
+          label: const Text('Log Out'),
         ),
       ],
     );
   }
+}
+
+
+class _IdentitySummary extends StatelessWidget {
+  const _IdentitySummary({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.detail,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: ListTile(
+          leading: CircleAvatar(
+            backgroundColor: const Color(0xFFFFECDD),
+            foregroundColor: AppColors.primary,
+            child: Icon(icon),
+          ),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
+          trailing: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 130),
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ),
+      );
 }
