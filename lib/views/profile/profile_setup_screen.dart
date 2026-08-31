@@ -52,7 +52,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   };
 
   static const _goalOptions = {
-    'eat_healthier': ('Eat Healthier', Icons.nutrition_outlined),
+    'eat_healthier': ('Eat Healthier', Icons.favorite_outline),
     'save_money': ('Save Money', Icons.savings_outlined),
     'reduce_waste': ('Reduce Waste', Icons.eco_outlined),
     'learn_to_cook': ('Learn to Cook', Icons.menu_book_outlined),
@@ -99,7 +99,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     _oilLevel = profile.oilLevel;
     _saltLevel = profile.saltLevel;
     _maxPrepTime = profile.maxPrepTime;
-    _servingPreference = profile.servingPreference.clamp(1, 6);
+    _servingPreference = profile.servingPreference.clamp(1, 6).toInt();
     _warningDays = profile.expiryWarningDays;
     _healthConnect = profile.healthConnectEnabled;
     _dailyMealReminders = profile.dailyMealReminders;
@@ -591,7 +591,7 @@ class _GoalsAndCookingStep extends StatelessWidget {
           _PreferenceLevel(
             label: 'Salt',
             value: saltLevel,
-            icon: Icons.grain_outlined,
+            icon: Icons.grain,
             onChanged: onSaltChanged,
           ),
           const SizedBox(height: 10),
