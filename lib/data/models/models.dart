@@ -374,7 +374,7 @@ class Recipe {
     id: json['id'] as String,
     title: json['title'] as String,
     description: (json['description'] ?? '') as String,
-    instructions: List<String>.from(json['instructions'] ?? const []),
+    instructions: _instructionSteps(json),
     ingredients: _ingredientsFromJson(json),
     mealType: (json['meal_type'] ?? 'dinner') as String,
     difficulty: (json['difficulty'] ?? 'easy') as String,
@@ -391,6 +391,27 @@ class Recipe {
     allergenTags: List<String>.from(json['allergen_tags'] ?? const []),
     weatherTags: List<String>.from(json['weather_tags'] ?? const []),
   );
+
+  static List<String> _instructionSteps(Map<String, dynamic> json) {
+    final raw = List<String>.from(json['instructions'] ?? const [])
+        .map((step) => step.trim())
+        .where((step) => step.isNotEmpty)
+        .toList();
+    if (raw.length != 1) return raw;
+
+    final sentences = RegExp(r'[^.!?]+(?:[.!?]+|$)')
+        .allMatches(raw.first)
+        .map((match) => match.group(0)!.trim())
+        .where((sentence) => sentence.isNotEmpty)
+        .toList();
+    if (sentences.length <= 3) return sentences;
+
+    return List.generate(3, (index) {
+      final start = sentences.length * index ~/ 3;
+      final end = sentences.length * (index + 1) ~/ 3;
+      return sentences.sublist(start, end).join(' ');
+    }).where((step) => step.isNotEmpty).toList();
+  }
 
   static List<RecipeIngredient> _ingredientsFromJson(
     Map<String, dynamic> json,
