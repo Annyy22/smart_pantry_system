@@ -9,6 +9,35 @@ import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
 import 'recipe_detail_screen.dart';
 
+Widget _withRecipeProviders(BuildContext context, Widget child) {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider.value(
+        value: context.read<RecipeViewModel>(),
+      ),
+      ChangeNotifierProvider.value(
+        value: context.read<PantryViewModel>(),
+      ),
+      ChangeNotifierProvider.value(
+        value: context.read<ShoppingViewModel>(),
+      ),
+    ],
+    child: child,
+  );
+}
+
+Future<void> _openRecipeDetails(BuildContext context, Recipe recipe) {
+  return Navigator.push<void>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => _withRecipeProviders(
+        context,
+        RecipeDetailScreen(recipe: recipe),
+      ),
+    ),
+  );
+}
+
 class RecipesScreen extends StatefulWidget {
   const RecipesScreen({super.key});
 
@@ -203,7 +232,12 @@ class _RecipesScreenState extends State<RecipesScreen> {
                                           : () => Navigator.push(
                                                 context,
                                                 MaterialPageRoute(
-                                                  builder: (_) => _SurpriseRecipeScreen(recipes: recipes),
+                                                  builder: (_) => _withRecipeProviders(
+                                                    context,
+                                                    _SurpriseRecipeScreen(
+                                                      recipes: recipes,
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                     ),
@@ -220,7 +254,12 @@ class _RecipesScreenState extends State<RecipesScreen> {
                                           : () => Navigator.push(
                                                 context,
                                                 MaterialPageRoute(
-                                                  builder: (_) => CookByIngredientScreen(recipes: vm.recipes),
+                                                  builder: (_) => _withRecipeProviders(
+                                                    context,
+                                                    CookByIngredientScreen(
+                                                      recipes: vm.recipes,
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                     ),
@@ -347,10 +386,7 @@ class _RecipeTile extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipe: recipe)),
-        ),
+        onTap: () => _openRecipeDetails(context, recipe),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -565,7 +601,8 @@ class _SurpriseRecipeScreenState extends State<_SurpriseRecipeScreen> {
               ),
               if (_revealed != null)
                 TextButton(
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipe: _revealed!))),
+                  onPressed: () =>
+                      _openRecipeDetails(context, _revealed!),
                   child: const Text('View recipe'),
                 ),
             ],
@@ -674,7 +711,12 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
                       ? null
                       : () => Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => _IngredientResultsScreen(recipes: _matches)),
+                            MaterialPageRoute(
+                              builder: (_) => _withRecipeProviders(
+                                context,
+                                _IngredientResultsScreen(recipes: _matches),
+                              ),
+                            ),
                           ),
                   child: Text('See ${_matches.length} Recipes Found'),
                 ),
