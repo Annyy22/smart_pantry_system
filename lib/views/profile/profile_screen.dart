@@ -18,13 +18,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _name = TextEditingController();
   final _allergies = TextEditingController();
   final _restrictions = TextEditingController();
+  final _favoriteFoods = TextEditingController();
+  final _dislikedFoods = TextEditingController();
   bool _initialized = false;
   String _goal = 'maintenance';
+  String _dietaryLifestyle = 'omnivore';
+  String _spiceLevel = 'medium';
+  String _oilLevel = 'medium';
+  String _saltLevel = 'medium';
+  int _servingPreference = 2;
+  bool _dailyMealReminders = true;
+  bool _healthConnect = false;
   int _warningDays = 3;
   bool _notifications = true;
   int _maxPrepTime = 60;
   final Set<String> _cuisines = {};
   final Set<String> _meals = {};
+  final Set<String> _goals = {};
 
   void _initialize(Profile profile) {
     if (_initialized) return;
@@ -32,12 +42,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _name.text = profile.displayName;
     _allergies.text = profile.allergies.join(', ');
     _restrictions.text = profile.dietaryRestrictions.join(', ');
+    _favoriteFoods.text = profile.favoriteFoods.join(', ');
+    _dislikedFoods.text = profile.dislikedFoods.join(', ');
     _goal = profile.healthGoal;
+    _dietaryLifestyle = profile.dietaryLifestyle;
+    _spiceLevel = profile.spiceLevel;
+    _oilLevel = profile.oilLevel;
+    _saltLevel = profile.saltLevel;
+    _servingPreference = profile.servingPreference.clamp(1, 6).toInt();
+    _dailyMealReminders = profile.dailyMealReminders;
+    _healthConnect = profile.healthConnectEnabled;
     _warningDays = profile.expiryWarningDays;
     _notifications = profile.notificationEnabled;
     _maxPrepTime = profile.maxPrepTime;
     _cuisines.addAll(profile.preferredCuisines);
     _meals.addAll(profile.preferredMealTypes);
+    _goals.addAll(profile.goals);
   }
 
   List<String> _list(String value) => value
@@ -47,19 +67,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
       .toList();
 
   Future<void> _save(Profile current) async {
-    final value = Profile(
-      id: current.id,
+    final value = current.copyWith(
       displayName: _name.text.trim(),
-      avatarUrl: current.avatarUrl,
+      favoriteFoods: _list(_favoriteFoods.text),
+      dislikedFoods: _list(_dislikedFoods.text),
       allergies: _list(_allergies.text),
       dietaryRestrictions: _list(_restrictions.text),
+      dietaryLifestyle: _dietaryLifestyle,
       preferredCuisines: _cuisines.toList(),
       preferredMealTypes: _meals.toList(),
+      goals: _goals.toList(),
       healthGoal: _goal,
+      spiceLevel: _spiceLevel,
+      oilLevel: _oilLevel,
+      saltLevel: _saltLevel,
       expiryWarningDays: _warningDays,
       notificationEnabled: _notifications,
-      healthConnectEnabled: current.healthConnectEnabled,
+      dailyMealReminders: _dailyMealReminders,
+      healthConnectEnabled: _healthConnect,
       maxPrepTime: _maxPrepTime,
+      servingPreference: _servingPreference,
     );
     final vm = context.read<ProfileViewModel>();
     final ok = await vm.save(value);
@@ -159,6 +186,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _name.dispose();
     _allergies.dispose();
     _restrictions.dispose();
+    _favoriteFoods.dispose();
+    _dislikedFoods.dispose();
     super.dispose();
   }
 
