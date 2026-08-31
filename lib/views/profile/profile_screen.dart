@@ -7,6 +7,23 @@ import '../../viewmodels/viewmodels.dart';
 import '../health/health_screen.dart';
 import '../widgets/common_widgets.dart';
 
+Future<void> _openHealthDashboard(BuildContext context) {
+  final health = context.read<HealthViewModel>();
+  final profile = context.read<ProfileViewModel>();
+  return Navigator.push<void>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: health),
+          ChangeNotifierProvider.value(value: profile),
+        ],
+        child: const HealthScreen(),
+      ),
+    ),
+  );
+}
+
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -263,12 +280,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     IconButton.filledTonal(
                       tooltip: 'Health dashboard',
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const HealthScreen(),
-                        ),
-                      ),
+                      onPressed: () => _openHealthDashboard(context),
                       icon: const Icon(Icons.favorite_outline),
                     ),
                     const SizedBox(width: 8),
@@ -312,10 +324,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               'Steps, burned calories and sleep support tailored nutrition.',
             ),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const HealthScreen()),
-            ),
+            onTap: () => _openHealthDashboard(context),
           ),
         ),
         const SizedBox(height: 20),
