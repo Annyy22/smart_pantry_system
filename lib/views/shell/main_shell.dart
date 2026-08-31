@@ -21,49 +21,35 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
 
-  static const _titles = [
-    'Home',
-    'My Pantry',
-    'Cook & Explore',
-    'Shopping List',
-    'My Profile',
-  ];
-
-  Future<void> _refreshCurrent() async {
-    switch (_index) {
-      case 0:
-        await Future.wait([
-          context.read<PantryViewModel>().load(),
-          context.read<RecipeViewModel>().load(),
-          context.read<ShoppingViewModel>().load(),
-          context.read<NotificationViewModel>().load(),
-          // Auto-sync health on home refresh if enabled
-          context.read<HealthViewModel>().sync(),
-        ]);
-        return;
-      case 1:
-        await context.read<PantryViewModel>().load();
-        return;
-      case 2:
-        await context.read<RecipeViewModel>().load();
-        return;
-      case 3:
-        await context.read<ShoppingViewModel>().load();
-        return;
-      case 4:
-        await context.read<ProfileViewModel>().load();
-        return;
-    }
-  }
-
   Future<void> _showNotifications() async {
-    await context.read<NotificationViewModel>().load();
+    final notifications = context.read<NotificationViewModel>();
+    await notifications.load();
     if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) => const _NotificationSheet(),
+      builder: (_) => ChangeNotifierProvider.value(
+        value: notifications,
+        child: const _NotificationSheet(),
+      ),
+    );
+  }
+
+  Future<void> _openHealthSync() async {
+    final health = context.read<HealthViewModel>();
+    final profile = context.read<ProfileViewModel>();
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: health),
+            ChangeNotifierProvider.value(value: profile),
+          ],
+          child: const HealthScreen(),
+        ),
+      ),
     );
   }
 
@@ -78,16 +64,7 @@ class _MainShellState extends State<MainShell> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const BrandMark(compact: true),
-            Text(
-              _titles[_index],
-              style: const TextStyle(fontSize: 11, color: AppColors.muted),
-            ),
-          ],
-        ),
+        title: const BrandMark(compact: true),
         actions: [
           Consumer<NotificationViewModel>(
             builder: (context, notifications, _) => IconButton(
@@ -102,8 +79,9 @@ class _MainShellState extends State<MainShell> {
             ),
           ),
           IconButton(
-            onPressed: _refreshCurrent,
-            icon: const Icon(Icons.refresh),
+            tooltip: 'Shopping list',
+            onPressed: () => setState(() => _index = 3),
+            icon: const Icon(Icons.shopping_cart_outlined),
           ),
           const SizedBox(width: 6),
         ],
@@ -112,60 +90,73 @@ class _MainShellState extends State<MainShell> {
         child: SafeArea(
           child: Column(
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(24, 20, 24, 12),
-                child: Align(alignment: Alignment.centerLeft, child: BrandMark()),
-              ),
               Consumer<ProfileViewModel>(
                 builder: (context, vm, _) {
                   final profile = vm.profile;
                   final name = profile?.displayName.trim();
-                  return ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: const Color(0xFFFFECDD),
-                      foregroundColor: AppColors.primary,
-                      backgroundImage: profile?.avatarUrl == null
-                          ? null
-                          : NetworkImage(profile!.avatarUrl!),
-                      child: profile?.avatarUrl == null
-                          ? Text(
-                              (name == null || name.isEmpty ? 'S' : name[0])
-                                  .toUpperCase(),
-                              style: const TextStyle(fontWeight: FontWeight.w900),
-                            )
-                          : null,
+                  final displayName =
+                      name == null || name.isEmpty ? 'Smart Pantry User' : name;
+                  return Container(
+                    width: double.infinity,
+                    color: AppColors.primary,
+                    padding: const EdgeInsets.fromLTRB(20, 24, 12, 22),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 30,
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppColors.primary,
+                          backgroundImage: profile?.avatarUrl == null
+                              ? null
+                              : NetworkImage(profile!.avatarUrl!),
+                          child: profile?.avatarUrl == null
+                              ? Text(
+                                  displayName[0].toUpperCase(),
+                                  style: const TextStyle(
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                displayName,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const Text(
+                                'Home Cook Enthusiast',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Edit profile',
+                          color: Colors.white,
+                          onPressed: () {
+                            Navigator.pop(context);
+                            setState(() => _index = 4);
+                          },
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                      ],
                     ),
-                    title: Text(
-                      name == null || name.isEmpty ? 'Smart Pantry User' : name,
-                      style: const TextStyle(fontWeight: FontWeight.w900),
-                    ),
-                    subtitle: const Text('Home Cook Enthusiast'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      setState(() => _index = 4);
-                    },
                   );
                 },
               ),
-              const Divider(),
-              ...List.generate(_titles.length, (index) {
-                final icons = [
-                  Icons.home_outlined,
-                  Icons.kitchen_outlined,
-                  Icons.restaurant_menu,
-                  Icons.shopping_basket_outlined,
-                  Icons.person_outline,
-                ];
-                return ListTile(
-                  selected: _index == index,
-                  leading: Icon(icons[index]),
-                  title: Text(_titles[index]),
-                  onTap: () {
-                    Navigator.pop(context);
-                    setState(() => _index = index);
-                  },
-                );
-              }),
+              const SizedBox(height: 14),
               ListTile(
                 leading: const Icon(Icons.notifications_active_outlined),
                 title: const Text('Freshness Alerts'),
@@ -175,14 +166,11 @@ class _MainShellState extends State<MainShell> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.favorite_outline),
+                leading: const Icon(Icons.health_and_safety_outlined),
                 title: const Text('Health Sync'),
                 onTap: () {
                   Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const HealthScreen()),
-                  );
+                  _openHealthSync();
                 },
               ),
               ListTile(
@@ -194,11 +182,12 @@ class _MainShellState extends State<MainShell> {
                 },
               ),
               const Spacer(),
+              const Divider(height: 1),
               ListTile(
                 textColor: AppColors.red,
                 iconColor: AppColors.red,
                 leading: const Icon(Icons.logout),
-                title: const Text('Log out'),
+                title: const Text('Logout'),
                 onTap: () => context.read<AuthViewModel>().signOut(),
               ),
               const SizedBox(height: 16),
@@ -228,12 +217,12 @@ class _MainShellState extends State<MainShell> {
           NavigationDestination(
             icon: Icon(Icons.shopping_basket_outlined),
             selectedIcon: Icon(Icons.shopping_basket),
-            label: 'Shop',
+            label: 'List',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
-            label: 'Profile',
+            label: 'Me',
           ),
         ],
       ),
