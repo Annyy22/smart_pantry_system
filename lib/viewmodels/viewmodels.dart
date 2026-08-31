@@ -373,6 +373,9 @@ class RecipeViewModel extends LoadableViewModel {
     }
   }
 
+  Future<Recipe?> loadDetails(String recipeId) =>
+      guard(() => _repository.getRecipeById(recipeId));
+
   Future<bool> confirmCooking(Recipe recipe, double servings) async {
     final result = await guard(
       () => _repository.confirmCooking(recipe.id, servings),
