@@ -11,11 +11,15 @@ class PantryScreen extends StatelessWidget {
   const PantryScreen({super.key});
 
   Future<void> _openForm(BuildContext context, [PantryItem? item]) async {
+    final pantry = context.read<PantryViewModel>();
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => PantryItemForm(item: item),
+      builder: (_) => ChangeNotifierProvider.value(
+        value: pantry,
+        child: PantryItemForm(item: item),
+      ),
     );
     if (saved == true && context.mounted) {
       ScaffoldMessenger.of(context)
