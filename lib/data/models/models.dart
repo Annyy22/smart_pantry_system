@@ -375,9 +375,7 @@ class Recipe {
     title: json['title'] as String,
     description: (json['description'] ?? '') as String,
     instructions: List<String>.from(json['instructions'] ?? const []),
-    ingredients: ((json['recipe_ingredients'] ?? const []) as List)
-        .map((item) => RecipeIngredient.fromJson(item as Map<String, dynamic>))
-        .toList(),
+    ingredients: _ingredientsFromJson(json),
     mealType: (json['meal_type'] ?? 'dinner') as String,
     difficulty: (json['difficulty'] ?? 'easy') as String,
     prepTime: (json['prep_time'] ?? 0) as int,
@@ -393,6 +391,24 @@ class Recipe {
     allergenTags: List<String>.from(json['allergen_tags'] ?? const []),
     weatherTags: List<String>.from(json['weather_tags'] ?? const []),
   );
+
+  static List<RecipeIngredient> _ingredientsFromJson(
+    Map<String, dynamic> json,
+  ) {
+    final result = ((json['recipe_ingredients'] ?? const []) as List)
+        .map((item) => RecipeIngredient.fromJson(item as Map<String, dynamic>))
+        .toList();
+    final known = result.map((item) => item.name.trim().toLowerCase()).toSet();
+
+    // Imported recipes also retain the complete source ingredient list.
+    // Add any names that were not linked to the ingredient catalogue.
+    for (final raw in (json['ingredients'] ?? const []) as List) {
+      final name = raw.toString().trim();
+      if (name.isEmpty || !known.add(name.toLowerCase())) continue;
+      result.add(RecipeIngredient(name: name, quantity: 1, unit: ''));
+    }
+    return result;
+  }
 }
 
 class WeatherSnapshot {
