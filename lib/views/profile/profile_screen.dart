@@ -21,6 +21,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _favoriteFoods = TextEditingController();
   final _dislikedFoods = TextEditingController();
   bool _initialized = false;
+  bool _editing = false;
   String _goal = 'maintenance';
   String _dietaryLifestyle = 'omnivore';
   String _spiceLevel = 'medium';
@@ -36,8 +37,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final Set<String> _meals = {};
   final Set<String> _goals = {};
 
-  void _initialize(Profile profile) {
-    if (_initialized) return;
+  void _initialize(Profile profile, {bool force = false}) {
+    if (_initialized && !force) return;
     _initialized = true;
     _name.text = profile.displayName;
     _allergies.text = profile.allergies.join(', ');
@@ -55,9 +56,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _warningDays = profile.expiryWarningDays;
     _notifications = profile.notificationEnabled;
     _maxPrepTime = profile.maxPrepTime;
-    _cuisines.addAll(profile.preferredCuisines);
-    _meals.addAll(profile.preferredMealTypes);
-    _goals.addAll(profile.goals);
+    _cuisines
+      ..clear()
+      ..addAll(profile.preferredCuisines);
+    _meals
+      ..clear()
+      ..addAll(profile.preferredMealTypes);
+    _goals
+      ..clear()
+      ..addAll(profile.goals);
   }
 
   List<String> _list(String value) => value
@@ -92,6 +99,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final ok = await vm.save(value);
     if (!mounted) return;
     if (ok) {
+      setState(() => _editing = false);
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Profile updated.')));
     } else {
@@ -250,13 +258,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ],
                   ),
                 ),
-                IconButton.filledTonal(
-                  tooltip: 'Health dashboard',
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const HealthScreen()),
-                  ),
-                  icon: const Icon(Icons.favorite_outline),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton.filledTonal(
+                      tooltip: 'Health dashboard',
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const HealthScreen(),
+                        ),
+                      ),
+                      icon: const Icon(Icons.favorite_outline),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      tooltip: _editing ? 'Cancel editing' : 'Edit profile',
+                      onPressed: () {
+                        if (_editing) {
+                          _initialize(profile, force: true);
+                        }
+                        setState(() => _editing = !_editing);
+                      },
+                      icon: Icon(_editing ? Icons.close : Icons.edit_outlined),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -323,8 +349,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   .map((goal) => goal.replaceAll('_', ' '))
                   .join(', '),
         ),
-        const SizedBox(height: 20),
-        const SectionTitle('Personal information'),
+        if (_editing) ...[
+          const SizedBox(height: 20),
+          const SectionTitle('Edit Profile'),
+          const SizedBox(height: 6),
+          const Text(
+            'Update your personal, dietary and cooking preferences.',
+            style: TextStyle(color: AppColors.muted),
+          ),
+          const SizedBox(height: 20),
+          const SectionTitle('Personal information'),
         const SizedBox(height: 10),
         TextField(
           controller: _name,
@@ -591,6 +625,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           icon: const Icon(Icons.save_outlined),
           label: Text(vm.isLoading ? 'Saving…' : 'Save profile'),
         ),
+        ],
         const SizedBox(height: 22),
         const SectionTitle('Account Settings'),
         const SizedBox(height: 10),
