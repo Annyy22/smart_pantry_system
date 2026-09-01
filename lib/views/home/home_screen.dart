@@ -68,8 +68,8 @@ class HomeScreen extends StatelessWidget {
                 const Icon(Icons.light_mode, color: AppColors.amber),
                 const SizedBox(width: 6),
                 Text(
-                  '\${recipes.weather!.condition}, '
-                  '\${recipes.weather!.temperatureC.toStringAsFixed(0)}°C',
+                  '${recipes.weather!.condition}, '
+                  '${recipes.weather!.temperatureC.toStringAsFixed(0)}°C',
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
               ] else
@@ -87,7 +87,7 @@ class HomeScreen extends StatelessWidget {
                       .map(
                         (word) => word.isEmpty
                             ? word
-                            : '\${word[0].toUpperCase()}\${word.substring(1)}',
+                            : '${word[0].toUpperCase()}${word.substring(1)}',
                       )
                       .join(' '),
                 ),
@@ -103,7 +103,7 @@ class HomeScreen extends StatelessWidget {
                 child: _HealthGoal(
                   icon: Icons.local_fire_department,
                   label: 'Calories',
-                  value: '\${quantityLabel(calories)}/2,200',
+                  value: '${quantityLabel(calories)}/2,200',
                   color: AppColors.primary,
                 ),
               ),
@@ -121,7 +121,7 @@ class HomeScreen extends StatelessWidget {
                 child: _HealthGoal(
                   icon: Icons.directions_walk,
                   label: 'Steps',
-                  value: '\${quantityLabel(steps)}/10,000',
+                  value: '${quantityLabel(steps)}/10,000',
                   color: AppColors.amber,
                 ),
               ),
@@ -159,8 +159,8 @@ class HomeScreen extends StatelessWidget {
                       final time = hours == null
                           ? 'Soon'
                           : hours < 24
-                          ? '\${hours.clamp(0, 23)} Hours'
-                          : '\${(hours / 24).ceil()} Day\${hours >= 48 ? 's' : ''} Left';
+                          ? '${hours.clamp(0, 23)} Hours'
+                          : '${(hours / 24).ceil()} Day${hours >= 48 ? 's' : ''} Left';
                       return SizedBox(
                         width: 150,
                         child: Card(
@@ -387,7 +387,7 @@ class _RecipeCard extends StatelessWidget {
                         color: AppColors.primary,
                       ),
                       Text(
-                        ' \${recipe.prepTime + recipe.cookTime} mins',
+                        ' ${recipe.prepTime + recipe.cookTime} mins',
                         style: const TextStyle(fontSize: 12),
                       ),
                     ],
