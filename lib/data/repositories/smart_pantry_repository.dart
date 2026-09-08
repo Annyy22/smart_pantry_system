@@ -156,14 +156,13 @@ class SmartPantryRepository {
     try {
       return await _resolveIngredientId(name);
     } catch (_) {
-      // Ingredient matching is optional; pantry_items.ingredient_id is nullable.
       return null;
     }
   }
 
   Future<String?> _resolveIngredientId(String name) async {
     final cleaned = name.trim().toLowerCase();
-    // 1. Exact match
+    if (cleaned.isEmpty) return null;
     final exact = await _client
         .from('ingredients')
         .select('id')
@@ -172,7 +171,6 @@ class SmartPantryRepository {
         .maybeSingle();
     if (exact != null) return exact['id'] as String;
 
-    // 2. Fuzzy match (check if name is contained or plural/singular)
     final fuzzy = await _client
         .from('ingredients')
         .select('id, name')
@@ -249,13 +247,15 @@ class SmartPantryRepository {
     String? recipeId,
   }) async {
     final listId = await ensureActiveShoppingList();
+    final ingredientId = await _tryResolveIngredientId(name);
     await _client.from('shopping_list_items').insert({
       'shopping_list_id': listId,
-      'ingredient_id': await _resolveIngredientId(name),
+      'ingredient_id': ingredientId,
       'item_name': name.trim(),
       'quantity': quantity,
       'unit': unit.trim(),
       'source': source,
+      if (recipeId != null) 'recipe_id': recipeId,
     });
   }
 
