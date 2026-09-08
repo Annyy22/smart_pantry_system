@@ -23,7 +23,9 @@ class _MainShellState extends State<MainShell> {
 
   Future<void> _showNotifications() async {
     final notifications = context.read<NotificationViewModel>();
-    await notifications.load();
+    // Opening the sheet only reads the existing notifications. It does not
+    // regenerate expiry notifications every time the bell is tapped.
+    await notifications.load(generate: false);
     if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
@@ -241,7 +243,7 @@ class _NotificationSheet extends StatelessWidget {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 12, 10),
+            padding: const EdgeInsets.fromLTRB(20, 18, 8, 10),
             child: Row(
               children: [
                 const Expanded(
@@ -249,6 +251,19 @@ class _NotificationSheet extends StatelessWidget {
                     'Pantry notifications',
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Check for new alerts',
+                  onPressed: vm.isLoading
+                      ? null
+                      : () => vm.load(generate: true),
+                  icon: vm.isLoading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.refresh),
                 ),
                 TextButton(
                   onPressed: vm.unreadCount == 0 ? null : vm.markAllRead,
@@ -266,7 +281,7 @@ class _NotificationSheet extends StatelessWidget {
                 ? const EmptyState(
                     icon: Icons.notifications_none,
                     title: 'No notifications',
-                    message: 'Expiry and low-stock alerts will appear here.',
+                    message: 'Tap refresh once to check expiry and low-stock alerts.',
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
