@@ -75,6 +75,18 @@ abstract class LoadableViewModel extends ChangeNotifier {
       return exception.message;
     }
 
+    if (exception is PostgrestException) {
+      if (exception.code == '42703' &&
+          exception.message.contains('shopping_list_items.recipe_id')) {
+        return 'The shopping-list database is missing the recipe link column. Apply the latest Smart Pantry database migration and try again.';
+      }
+      if (exception.code == '42P01' &&
+          exception.message.contains('cooking_history')) {
+        return 'Cooking history is not installed in the database yet. Apply the latest Smart Pantry database migration and try again.';
+      }
+      return exception.message;
+    }
+
     return exception.toString().replaceFirst('Exception: ', '');
   }
 }
@@ -385,6 +397,17 @@ class RecipeViewModel extends LoadableViewModel {
 
   Future<int?> addMissingToShoppingList(Recipe recipe, double servings) =>
       guard(() => _repository.generateRecipeShoppingList(recipe.id, servings));
+}
+
+class CookingHistoryViewModel extends LoadableViewModel {
+  CookingHistoryViewModel(this._repository);
+  final SmartPantryRepository _repository;
+  List<CookingHistoryEntry> entries = [];
+
+  Future<void> load() async {
+    final loaded = await guard(_repository.getCookingHistory);
+    if (loaded != null) entries = loaded;
+  }
 }
 
 class HealthViewModel extends LoadableViewModel {
