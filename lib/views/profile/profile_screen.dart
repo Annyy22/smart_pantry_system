@@ -6,6 +6,16 @@ import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../health/health_screen.dart';
 import '../widgets/common_widgets.dart';
+import 'cooking_history_screen.dart';
+
+Future<void> _openCookingHistory(BuildContext context) async {
+  await context.read<CookingHistoryViewModel>().load();
+  if (!context.mounted) return;
+  await Navigator.push<void>(
+    context,
+    MaterialPageRoute(builder: (_) => const CookingHistoryScreen()),
+  );
+}
 
 Future<void> _openHealthDashboard(BuildContext context) {
   final health = context.read<HealthViewModel>();
@@ -325,6 +335,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _openHealthDashboard(context),
+          ),
+        ),
+        const SizedBox(height: 20),
+        const SectionTitle('Cooking'),
+        const SizedBox(height: 10),
+        Consumer<CookingHistoryViewModel>(
+          builder: (context, history, _) => Card(
+            child: ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: AppColors.peach,
+                foregroundColor: AppColors.primary,
+                child: Icon(Icons.history),
+              ),
+              title: const Text(
+                'Cooking History',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              subtitle: Text(
+                history.entries.isEmpty
+                    ? 'Your confirmed cooked recipes will appear here.'
+                    : '${history.entries.length} cooked recipe record${history.entries.length == 1 ? '' : 's'}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _openCookingHistory(context),
+            ),
           ),
         ),
         const SizedBox(height: 20),
