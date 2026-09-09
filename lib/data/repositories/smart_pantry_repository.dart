@@ -207,13 +207,27 @@ class SmartPantryRepository {
     final listIds = lists.map((row) => row['id'] as String).toList();
     if (listIds.isEmpty) return [];
 
-    final data = await _client
-        .from('shopping_list_items')
-        .select()
-        .inFilter('shopping_list_id', listIds)
-        .order('is_purchased')
-        .order('created_at', ascending: false);
-    return data.map(ShoppingItem.fromJson).toList();
+    try {
+      final data = await _client
+          .from('shopping_list_items')
+          .select('*, recipes(title)')
+          .inFilter('shopping_list_id', listIds)
+          .order('is_purchased')
+          .order('created_at', ascending: false);
+      return data.map(ShoppingItem.fromJson).toList();
+    } on PostgrestException catch (error) {
+      // Older databases may not have recipe_id/the recipe FK yet. The list
+      // must still remain usable for manual items while the migration is
+      // being applied.
+      if (error.code != '42703' && error.code != 'PGRST200') rethrow;
+      final data = await _client
+          .from('shopping_list_items')
+          .select()
+          .inFilter('shopping_list_id', listIds)
+          .order('is_purchased')
+          .order('created_at', ascending: false);
+      return data.map(ShoppingItem.fromJson).toList();
+    }
   }
 
   Future<String> ensureActiveShoppingList() async {
@@ -368,6 +382,27 @@ class SmartPantryRepository {
       params: {'p_recipe_id': recipeId, 'p_servings': servings},
     );
     return (result as num).toInt();
+  }
+
+  Future<List<CookingHistoryEntry>> getCookingHistory() async {
+    try {
+      final data = await _client
+          .from('cooking_history')
+          .select('*, recipes(title, image_url)')
+          .eq('user_id', _userId)
+          .order('confirmed_at', ascending: false)
+          .limit(100);
+      return data.map(CookingHistoryEntry.fromJson).toList();
+    } on PostgrestException catch (error) {
+      // Keep the profile usable on a database that has not received the
+      // cooking-history migration yet.
+      if (error.code == '42P01' ||
+          error.code == '42703' ||
+          error.code == 'PGRST200') {
+        return [];
+      }
+      rethrow;
+    }
   }
 
   Future<List<HealthRecord>> getHealthRecords() async {
