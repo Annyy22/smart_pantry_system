@@ -377,11 +377,84 @@ class SmartPantryRepository {
     String recipeId,
     double servings,
   ) async {
-    final result = await _client.rpc(
-      'generate_recipe_shopping_list',
-      params: {'p_recipe_id': recipeId, 'p_servings': servings},
-    );
-    return (result as num).toInt();
+    try {
+      final result = await _client.rpc(
+        'generate_recipe_shopping_list',
+        params: {'p_recipe_id': recipeId, 'p_servings': servings},
+      );
+      return (result as num).toInt();
+    } on PostgrestException catch (error) {
+      if (error.code == '42703' &&
+          error.message.contains('shopping_list_items.recipe_id')) {
+        return _generateRecipeShoppingListWithoutRecipeColumn(
+          recipeId,
+          servings,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  Future<int> _generateRecipeShoppingListWithoutRecipeColumn(
+    String recipeId,
+    double servings,
+  ) async {
+    final recipe = await getRecipeById(recipeId);
+    final pantry = await getPantryItems();
+    final shopping = await getShoppingItems();
+    final factor = recipe.baseServings <= 0 ? 1 : servings / recipe.baseServings;
+    var count = 0;
+
+    for (final ingredient in recipe.ingredients) {
+      final normalizedName = ingredient.name.trim().toLowerCase();
+      final normalizedUnit = ingredient.unit.trim().toLowerCase();
+      final required = ingredient.quantity * factor;
+      final available = pantry
+          .where(
+            (item) =>
+                item.name.trim().toLowerCase() == normalizedName &&
+                item.unit.trim().toLowerCase() == normalizedUnit,
+          )
+          .fold<double>(0, (sum, item) => sum + item.quantity);
+      final missing = (required - available).clamp(0, double.infinity).toDouble();
+
+      ShoppingItem? existing;
+      for (final item in shopping) {
+        if (!item.isPurchased &&
+            item.source == 'recipe' &&
+            item.name.trim().toLowerCase() == normalizedName) {
+          existing = item;
+          break;
+        }
+      }
+
+      if (missing > 0) {
+        count += 1;
+        if (existing == null) {
+          await addShoppingItem(
+            name: ingredient.name,
+            quantity: missing,
+            unit: ingredient.unit,
+            source: 'recipe',
+          );
+        } else {
+          await updateShoppingItem(
+            ShoppingItem(
+              id: existing.id,
+              name: ingredient.name,
+              quantity: missing,
+              unit: ingredient.unit,
+              isPurchased: false,
+              source: 'recipe',
+            ),
+          );
+        }
+      } else if (existing != null) {
+        await deleteShoppingItem(existing.id);
+      }
+    }
+
+    return count;
   }
 
   Future<List<CookingHistoryEntry>> getCookingHistory() async {
