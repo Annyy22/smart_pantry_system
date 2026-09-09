@@ -167,7 +167,7 @@ class _FeatureProviders extends StatelessWidget {
         ChangeNotifierProvider(
           create: (context) =>
               NotificationViewModel(context.read<SmartPantryRepository>())
-                ..load(),
+                ..load(generate: false),
         ),
       ],
       child: const MainShell(),
