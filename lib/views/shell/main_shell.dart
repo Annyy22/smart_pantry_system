@@ -45,7 +45,12 @@ class _MainShellState extends State<MainShell> {
     if (!mounted) return;
     await Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => const CookingHistoryScreen()),
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: history,
+          child: const CookingHistoryScreen(),
+        ),
+      ),
     );
   }
 
