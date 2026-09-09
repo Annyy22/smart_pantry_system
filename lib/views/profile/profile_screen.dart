@@ -9,11 +9,17 @@ import '../widgets/common_widgets.dart';
 import 'cooking_history_screen.dart';
 
 Future<void> _openCookingHistory(BuildContext context) async {
-  await context.read<CookingHistoryViewModel>().load();
+  final history = context.read<CookingHistoryViewModel>();
+  await history.load();
   if (!context.mounted) return;
   await Navigator.push<void>(
     context,
-    MaterialPageRoute(builder: (_) => const CookingHistoryScreen()),
+    MaterialPageRoute(
+      builder: (_) => ChangeNotifierProvider.value(
+        value: history,
+        child: const CookingHistoryScreen(),
+      ),
+    ),
   );
 }
 
