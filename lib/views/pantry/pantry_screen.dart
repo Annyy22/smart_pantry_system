@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/ingredient_thumbnail.dart';
 
 class PantryScreen extends StatelessWidget {
   const PantryScreen({super.key});
@@ -22,8 +23,9 @@ class PantryScreen extends StatelessWidget {
       ),
     );
     if (saved == true && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Pantry item saved.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pantry item saved.')),
+      );
     }
   }
 
@@ -57,10 +59,7 @@ class PantryScreen extends StatelessWidget {
       ),
     );
     if (source == null) return;
-    final image = await ImagePicker().pickImage(
-      source: source,
-      imageQuality: 80,
-    );
+    final image = await ImagePicker().pickImage(source: source, imageQuality: 80);
     if (image == null || !context.mounted) return;
     final vm = context.read<PantryViewModel>();
     final recognized = await vm.recognize(
@@ -113,25 +112,22 @@ class PantryScreen extends StatelessWidget {
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
-                      children:
-                          {
-                                'all': 'All ${vm.items.length}',
-                                'fresh': 'Fresh ${vm.freshCount}',
-                                'expiring': 'Expiring ${vm.expiringCount}',
-                                'expired': 'Expired ${vm.expiredCount}',
-                                'low': 'Low ${vm.lowStockCount}',
-                              }.entries
-                              .map(
-                                (entry) => Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: ChoiceChip(
-                                    label: Text(entry.value),
-                                    selected: vm.statusFilter == entry.key,
-                                    onSelected: (_) => vm.filter(entry.key),
-                                  ),
-                                ),
-                              )
-                              .toList(),
+                      children: {
+                        'all': 'All ${vm.items.length}',
+                        'fresh': 'Fresh ${vm.freshCount}',
+                        'expiring': 'Expiring ${vm.expiringCount}',
+                        'expired': 'Expired ${vm.expiredCount}',
+                        'low': 'Low ${vm.lowStockCount}',
+                      }.entries.map(
+                        (entry) => Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(entry.value),
+                            selected: vm.statusFilter == entry.key,
+                            onSelected: (_) => vm.filter(entry.key),
+                          ),
+                        ),
+                      ).toList(),
                     ),
                   ),
                 ],
@@ -141,55 +137,58 @@ class PantryScreen extends StatelessWidget {
               child: vm.isLoading && vm.items.isEmpty
                   ? const Center(child: CircularProgressIndicator())
                   : vm.visibleItems.isEmpty
-                  ? EmptyState(
-                      icon: Icons.kitchen_outlined,
-                      title: 'Your pantry is empty',
-                      message: 'Add ingredients manually or scan a food image.',
-                      action: FilledButton.icon(
-                        onPressed: () => _openForm(context),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Add first item'),
-                      ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: vm.load,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 110),
-                        itemCount: vm.visibleItems.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (context, index) {
-                          final item = vm.visibleItems[index];
-                          return _PantryTile(
-                            item: item,
-                            onTap: () => _openForm(context, item),
-                            onDelete: () async {
-                              final confirmed = await showDialog<bool>(
-                                context: context,
-                                builder: (context) => AlertDialog(
-                                  title: const Text('Remove item?'),
-                                  content: Text(
-                                    '${item.name} will be removed from your pantry.',
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(context, false),
-                                      child: const Text('Cancel'),
+                      ? EmptyState(
+                          icon: Icons.kitchen_outlined,
+                          title: 'Your pantry is empty',
+                          message: 'Add ingredients manually or scan a food image.',
+                          action: FilledButton.icon(
+                            onPressed: () => _openForm(context),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Add first item'),
+                          ),
+                        )
+                      : RefreshIndicator(
+                          onRefresh: vm.load,
+                          child: ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(18, 8, 18, 110),
+                            itemCount: vm.visibleItems.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 10),
+                            itemBuilder: (context, index) {
+                              final item = vm.visibleItems[index];
+                              return _PantryTile(
+                                item: item,
+                                onTap: () => _openForm(context, item),
+                                onDelete: () async {
+                                  final confirmed = await showDialog<bool>(
+                                    context: context,
+                                    builder: (context) => AlertDialog(
+                                      title: const Text('Remove item?'),
+                                      content: Text(
+                                        '${item.name} will be removed from your pantry.',
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(context, false),
+                                          child: const Text('Cancel'),
+                                        ),
+                                        FilledButton(
+                                          onPressed: () =>
+                                              Navigator.pop(context, true),
+                                          child: const Text('Remove'),
+                                        ),
+                                      ],
                                     ),
-                                    FilledButton(
-                                      onPressed: () =>
-                                          Navigator.pop(context, true),
-                                      child: const Text('Remove'),
-                                    ),
-                                  ],
-                                ),
+                                  );
+                                  if (confirmed == true) {
+                                    await vm.delete(item.id);
+                                  }
+                                },
                               );
-                              if (confirmed == true) await vm.delete(item.id);
                             },
-                          );
-                        },
-                      ),
-                    ),
+                          ),
+                        ),
             ),
           ],
         ),
@@ -227,25 +226,18 @@ class _PantryTile extends StatelessWidget {
     required this.onTap,
     required this.onDelete,
   });
+
   final PantryItem item;
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final (label, color, icon) = switch (item.expiryStatus) {
-      ExpiryStatus.fresh => ('Fresh', AppColors.green, Icons.eco),
-      ExpiryStatus.expiringSoon => (
-        'Expiring soon',
-        AppColors.amber,
-        Icons.schedule,
-      ),
-      ExpiryStatus.expired => ('Expired', AppColors.red, Icons.warning_amber),
-      ExpiryStatus.unknown => (
-        'No expiry',
-        AppColors.muted,
-        Icons.help_outline,
-      ),
+    final (label, color) = switch (item.expiryStatus) {
+      ExpiryStatus.fresh => ('Fresh', AppColors.green),
+      ExpiryStatus.expiringSoon => ('Expiring soon', AppColors.amber),
+      ExpiryStatus.expired => ('Expired', AppColors.red),
+      ExpiryStatus.unknown => ('No expiry', AppColors.muted),
     };
     return Card(
       child: InkWell(
@@ -255,11 +247,7 @@ class _PantryTile extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: color.withValues(alpha: .12),
-                child: Icon(icon, color: color),
-              ),
+              IngredientThumbnail(name: item.name, size: 58, borderRadius: 18),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -305,6 +293,7 @@ class _PantryTile extends StatelessWidget {
                 ),
               ),
               IconButton(
+                tooltip: 'Remove',
                 onPressed: onDelete,
                 icon: const Icon(Icons.delete_outline),
               ),
@@ -447,8 +436,9 @@ class _PantryItemFormState extends State<PantryItemForm> {
                   Expanded(
                     child: Text(
                       _isNew ? 'Add pantry item' : 'Edit pantry item',
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                     ),
                   ),
                   IconButton(
@@ -480,9 +470,7 @@ class _PantryItemFormState extends State<PantryItemForm> {
               const SizedBox(height: 14),
               TextFormField(
                 controller: _name,
-                decoration: const InputDecoration(
-                  labelText: 'Ingredient name *',
-                ),
+                decoration: const InputDecoration(labelText: 'Ingredient name *'),
                 validator: (v) => v?.trim().isEmpty == true ? 'Required' : null,
               ),
               const SizedBox(height: 12),
@@ -494,9 +482,7 @@ class _PantryItemFormState extends State<PantryItemForm> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(
-                        labelText: 'Quantity *',
-                      ),
+                      decoration: const InputDecoration(labelText: 'Quantity *'),
                       validator: (v) => (double.tryParse(v ?? '') ?? -1) < 0
                           ? 'Invalid'
                           : null,
@@ -519,8 +505,10 @@ class _PantryItemFormState extends State<PantryItemForm> {
                 decoration: const InputDecoration(labelText: 'Category'),
                 items: _categories
                     .map(
-                      (value) =>
-                          DropdownMenuItem(value: value, child: Text(value)),
+                      (value) => DropdownMenuItem(
+                        value: value,
+                        child: Text(value),
+                      ),
                     )
                     .toList(),
                 onChanged: (value) =>
@@ -529,52 +517,59 @@ class _PantryItemFormState extends State<PantryItemForm> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _brand,
-                decoration: const InputDecoration(
-                  labelText: 'Brand (optional)',
-                ),
+                decoration: const InputDecoration(labelText: 'Brand'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _threshold,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'Low-stock threshold'),
+                validator: (v) => (double.tryParse(v ?? '') ?? -1) < 0
+                    ? 'Invalid'
+                    : null,
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
-                    child: _DateField(
-                      label: 'Purchase date',
-                      date: _purchaseDate,
-                      onTap: () => _chooseDate(false),
+                    child: OutlinedButton.icon(
+                      onPressed: () => _chooseDate(false),
+                      icon: const Icon(Icons.shopping_bag_outlined),
+                      label: Text(
+                        _purchaseDate == null
+                            ? 'Purchase date'
+                            : 'Bought ${_purchaseDate!.day}/${_purchaseDate!.month}/${_purchaseDate!.year}',
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: _DateField(
-                      label: 'Expiry date',
-                      date: _expiryDate,
-                      onTap: () => _chooseDate(true),
+                    child: OutlinedButton.icon(
+                      onPressed: () => _chooseDate(true),
+                      icon: const Icon(Icons.event_outlined),
+                      label: Text(
+                        _expiryDate == null
+                            ? 'Expiry date'
+                            : 'Expires ${_expiryDate!.day}/${_expiryDate!.month}/${_expiryDate!.year}',
+                      ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
               TextFormField(
-                controller: _threshold,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(
-                  labelText: 'Low-stock threshold',
-                ),
-                validator: (v) =>
-                    (double.tryParse(v ?? '') ?? -1) < 0 ? 'Invalid' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
                 controller: _remark,
-                maxLines: 2,
-                decoration: const InputDecoration(labelText: 'Notes'),
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: 'Remark'),
               ),
               const SizedBox(height: 20),
-              FilledButton(
-                onPressed: loading ? null : _save,
-                child: Text(loading ? 'Saving…' : 'Save item'),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: loading ? null : _save,
+                  icon: const Icon(Icons.save_outlined),
+                  label: Text(loading ? 'Saving…' : 'Save ingredient'),
+                ),
               ),
             ],
           ),
@@ -582,30 +577,4 @@ class _PantryItemFormState extends State<PantryItemForm> {
       ),
     );
   }
-}
-
-class _DateField extends StatelessWidget {
-  const _DateField({
-    required this.label,
-    required this.date,
-    required this.onTap,
-  });
-  final String label;
-  final DateTime? date;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(18),
-    child: InputDecorator(
-      decoration: InputDecoration(
-        labelText: label,
-        suffixIcon: const Icon(Icons.calendar_month_outlined),
-      ),
-      child: Text(
-        date == null ? 'Not set' : '${date!.day}/${date!.month}/${date!.year}',
-      ),
-    ),
-  );
 }
