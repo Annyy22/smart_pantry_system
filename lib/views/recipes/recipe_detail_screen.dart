@@ -164,8 +164,16 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       await Future.wait([
         context.read<PantryViewModel>().load(),
         context.read<ShoppingViewModel>().load(),
-        context.read<CookingHistoryViewModel>().load(),
       ]);
+
+      // Cooking history is supplementary to the recipe detail route. A missing
+      // provider must never prevent the user from viewing or confirming a recipe.
+      try {
+        await context.read<CookingHistoryViewModel>().load();
+      } catch (_) {
+        // The history screen reloads itself when opened.
+      }
+
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
