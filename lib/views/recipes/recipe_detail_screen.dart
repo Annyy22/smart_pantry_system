@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
+import 'cooking_guide_screen.dart';
 
 class RecipeDetailScreen extends StatefulWidget {
   const RecipeDetailScreen({required this.recipe, super.key});
@@ -163,6 +164,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       await Future.wait([
         context.read<PantryViewModel>().load(),
         context.read<ShoppingViewModel>().load(),
+        context.read<CookingHistoryViewModel>().load(),
       ]);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -376,7 +378,24 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      const SectionTitle('Instructions'),
+                      Row(
+                        children: [
+                          const Expanded(child: SectionTitle('Instructions')),
+                          FilledButton.tonalIcon(
+                            onPressed: recipe.instructions.isEmpty
+                                ? null
+                                : () => Navigator.push<void>(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            CookingGuideScreen(recipe: recipe),
+                                      ),
+                                    ),
+                            icon: const Icon(Icons.animation),
+                            label: const Text('Animated Guide'),
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 10),
                       ...recipe.instructions.indexed.map(
                         (entry) => Padding(
