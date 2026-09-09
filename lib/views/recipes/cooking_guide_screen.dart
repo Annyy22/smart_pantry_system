@@ -204,6 +204,9 @@ class CookingActionDetector {
     }
     if (text.contains('fry') ||
         text.contains('sear') ||
+        text.contains('sauté') ||
+        text.contains('saute') ||
+        text.contains('grill') ||
         text.contains('pan') ||
         text.contains('brown')) {
       return CookingAction.fry;
@@ -212,19 +215,24 @@ class CookingActionDetector {
         text.contains('slice') ||
         text.contains('dice') ||
         text.contains('cut') ||
-        text.contains('mince')) {
+        text.contains('mince') ||
+        text.contains('peel')) {
       return CookingAction.chop;
     }
     if (text.contains('mix') ||
         text.contains('stir') ||
         text.contains('whisk') ||
+        text.contains('blend') ||
+        text.contains('knead') ||
+        text.contains('marinate') ||
         text.contains('combine')) {
       return CookingAction.mix;
     }
     if (text.contains('pour') ||
         text.contains('add water') ||
         text.contains('add oil') ||
-        text.contains('drizzle')) {
+        text.contains('drizzle') ||
+        text.contains('drain')) {
       return CookingAction.pour;
     }
     if (text.contains('boil') ||
@@ -234,6 +242,8 @@ class CookingActionDetector {
     }
     if (text.contains('bake') ||
         text.contains('roast') ||
+        text.contains('toast') ||
+        text.contains('microwave') ||
         text.contains('oven')) {
       return CookingAction.bake;
     }
@@ -245,6 +255,9 @@ class CookingActionDetector {
         text.contains('plate') ||
         text.contains('garnish')) {
       return CookingAction.serve;
+    }
+    if (text.contains('cook') || text.contains('heat')) {
+      return CookingAction.fry;
     }
     return CookingAction.prepare;
   }
@@ -282,28 +295,40 @@ class CookingActionPainter extends CustomPainter {
     switch (action) {
       case CookingAction.crackEgg:
         _paintCrackEgg(canvas, size, center);
+        break;
       case CookingAction.season:
         _paintSeason(canvas, size, center);
+        break;
       case CookingAction.fry:
         _paintFry(canvas, size, center);
+        break;
       case CookingAction.chop:
         _paintChop(canvas, size, center);
+        break;
       case CookingAction.mix:
         _paintMix(canvas, size, center);
+        break;
       case CookingAction.pour:
         _paintPour(canvas, size, center);
+        break;
       case CookingAction.boil:
         _paintBoil(canvas, size, center);
+        break;
       case CookingAction.bake:
         _paintBake(canvas, size, center);
+        break;
       case CookingAction.steam:
         _paintSteam(canvas, size, center);
+        break;
       case CookingAction.wash:
         _paintWash(canvas, size, center);
+        break;
       case CookingAction.serve:
         _paintServe(canvas, size, center);
+        break;
       case CookingAction.prepare:
         _paintPrepare(canvas, size, center);
+        break;
     }
   }
 
