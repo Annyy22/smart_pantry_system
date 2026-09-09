@@ -31,9 +31,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   }
 
   Future<void> _loadDetails() async {
-    final detail = await context
-        .read<RecipeViewModel>()
-        .loadDetails(widget.recipe.id);
+    final detail = await context.read<RecipeViewModel>().loadDetails(widget.recipe.id);
     if (!mounted || detail == null) return;
     setState(() {
       _loadedRecipe = detail;
@@ -46,9 +44,11 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     final buffer = StringBuffer()
       ..writeln(recipe.title)
       ..writeln()
-      ..writeln(recipe.description.isEmpty
-          ? 'Shared from Smart Pantry.'
-          : recipe.description)
+      ..writeln(
+        recipe.description.isEmpty
+            ? 'Shared from Smart Pantry.'
+            : recipe.description,
+      )
       ..writeln()
       ..writeln('Servings: ${_servings.toInt()}')
       ..writeln('Time: ${recipe.prepTime + recipe.cookTime} min')
@@ -81,59 +81,83 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   }
 
   Future<void> _confirmCooking() async {
-    final confirmed = await showDialog<bool>(
+    // Keep the dialog's portion selector inside the dialog state. Updating the
+    // page State alone does not rebuild an already-open dialog route.
+    var selectedServings = _servings < 1 ? 1.0 : _servings;
+    final confirmedServings = await showDialog<double>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirm Portion Size'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Pantry ingredients are deducted only after you confirm cooking.',
-            ),
-            const SizedBox(height: 18),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton.filledTonal(
-                  onPressed: _servings <= 1
-                      ? null
-                      : () => setState(() => _servings--),
-                  icon: const Icon(Icons.remove),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Confirm Portion Size'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Choose how many servings you cooked. Pantry quantities will be deducted using this portion size.',
+              ),
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF2EA),
+                  borderRadius: BorderRadius.circular(18),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 22),
-                  child: Text(
-                    '${_servings.toInt()} servings',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton.filledTonal(
+                      onPressed: selectedServings <= 1
+                          ? null
+                          : () => setDialogState(() => selectedServings -= 1),
+                      icon: const Icon(Icons.remove),
                     ),
-                  ),
+                    SizedBox(
+                      width: 112,
+                      child: Column(
+                        children: [
+                          Text(
+                            '${selectedServings.toInt()}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 28,
+                            ),
+                          ),
+                          Text(
+                            selectedServings == 1 ? 'serving' : 'servings',
+                            style: const TextStyle(color: AppColors.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton.filledTonal(
+                      onPressed: () =>
+                          setDialogState(() => selectedServings += 1),
+                      icon: const Icon(Icons.add),
+                    ),
+                  ],
                 ),
-                IconButton.filledTonal(
-                  onPressed: () => setState(() => _servings++),
-                  icon: const Icon(Icons.add),
-                ),
-              ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Not yet'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, selectedServings),
+              child: const Text('I cooked this'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Not yet'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('I cooked this'),
-          ),
-        ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+
+    if (confirmedServings == null || !mounted) return;
+    setState(() => _servings = confirmedServings);
+
     final vm = context.read<RecipeViewModel>();
-    final ok = await vm.confirmCooking(_recipe, _servings);
+    final ok = await vm.confirmCooking(_recipe, confirmedServings);
     if (!mounted) return;
     if (ok) {
       await Future.wait([
@@ -142,9 +166,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       ]);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Cooking confirmed. Pantry quantities and shortages were updated.',
+            'Cooking confirmed for ${confirmedServings.toInt()} ${confirmedServings == 1 ? 'serving' : 'servings'}. Pantry quantities and shortages were updated.',
           ),
         ),
       );
@@ -231,8 +255,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                     children: [
                       Text(
                         recipe.title,
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(fontWeight: FontWeight.w800),
+                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -249,9 +274,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                         children: [
                           Chip(
                             avatar: const Icon(Icons.schedule, size: 18),
-                            label: Text(
-                              '${recipe.prepTime + recipe.cookTime} min',
-                            ),
+                            label: Text('${recipe.prepTime + recipe.cookTime} min'),
                           ),
                           Chip(
                             avatar: const Icon(
@@ -274,10 +297,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             ),
                           if (recipe.protein != null)
                             Chip(
-                              avatar: const Icon(
-                                Icons.fitness_center,
-                                size: 18,
-                              ),
+                              avatar: const Icon(Icons.fitness_center, size: 18),
                               label: Text(
                                 '${quantityLabel(recipe.protein! * _scale)} g protein',
                               ),
@@ -301,9 +321,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                                ...insight.reasons.map(
-                                  (reason) => Text('• $reason'),
-                                ),
+                                ...insight.reasons.map((reason) => Text('• $reason')),
                               ],
                             ),
                           ),
@@ -323,9 +341,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             child: Text(
                               '${_servings.toInt()}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
+                              style: const TextStyle(fontWeight: FontWeight.w800),
                             ),
                           ),
                           IconButton.filledTonal(
@@ -347,15 +363,11 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             ),
                             title: Text(
                               ingredient.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                             trailing: Text(
                               '${quantityLabel(ingredient.quantity * _scale)} ${ingredient.unit}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
+                              style: const TextStyle(fontWeight: FontWeight.w800),
                             ),
                             subtitle: ingredient.note == null
                                 ? null
@@ -389,8 +401,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                   const SizedBox(width: 14),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           'Step ${entry.$1 + 1}',
