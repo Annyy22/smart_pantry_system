@@ -6,6 +6,7 @@ import '../../viewmodels/viewmodels.dart';
 import '../health/health_screen.dart';
 import '../home/home_screen.dart';
 import '../pantry/pantry_screen.dart';
+import '../profile/cooking_history_screen.dart';
 import '../profile/profile_screen.dart';
 import '../recipes/recipes_screen.dart';
 import '../shopping/shopping_screen.dart';
@@ -35,6 +36,16 @@ class _MainShellState extends State<MainShell> {
         value: notifications,
         child: const _NotificationSheet(),
       ),
+    );
+  }
+
+  Future<void> _openCookingHistory() async {
+    final history = context.read<CookingHistoryViewModel>();
+    await history.load();
+    if (!mounted) return;
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => const CookingHistoryScreen()),
     );
   }
 
@@ -165,6 +176,14 @@ class _MainShellState extends State<MainShell> {
                 onTap: () {
                   Navigator.pop(context);
                   _showNotifications();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.history),
+                title: const Text('Cooking History'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _openCookingHistory();
                 },
               ),
               ListTile(
