@@ -15,6 +15,7 @@ class HomeScreen extends StatelessWidget {
     final recipeVm = context.read<RecipeViewModel>();
     final pantryVm = context.read<PantryViewModel>();
     final shoppingVm = context.read<ShoppingViewModel>();
+    final cookingHistoryVm = context.read<CookingHistoryViewModel>();
     return Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -23,6 +24,7 @@ class HomeScreen extends StatelessWidget {
             ChangeNotifierProvider.value(value: recipeVm),
             ChangeNotifierProvider.value(value: pantryVm),
             ChangeNotifierProvider.value(value: shoppingVm),
+            ChangeNotifierProvider.value(value: cookingHistoryVm),
           ],
           child: RecipeDetailScreen(recipe: recipe),
         ),
