@@ -37,7 +37,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
   void _goTo(int index) {
     if (widget.recipe.instructions.isEmpty) return;
     setState(() {
-      _step = index.clamp(0, widget.recipe.instructions.length - 1);
+      _step = index.clamp(0, widget.recipe.instructions.length - 1).toInt();
     });
     _controller
       ..reset()
