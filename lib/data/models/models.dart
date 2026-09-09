@@ -306,6 +306,44 @@ class ShoppingItem {
   );
 }
 
+class CookingHistoryEntry {
+  const CookingHistoryEntry({
+    required this.id,
+    required this.recipeId,
+    required this.recipeTitle,
+    required this.selectedServings,
+    required this.status,
+    required this.confirmedAt,
+    this.recipeImageUrl,
+    this.deductionApplied = false,
+  });
+
+  final String id;
+  final String recipeId;
+  final String recipeTitle;
+  final String? recipeImageUrl;
+  final double selectedServings;
+  final String status;
+  final DateTime confirmedAt;
+  final bool deductionApplied;
+
+  factory CookingHistoryEntry.fromJson(Map<String, dynamic> json) {
+    final recipe = json['recipes'] as Map<String, dynamic>?;
+    return CookingHistoryEntry(
+      id: json['id'] as String,
+      recipeId: (json['recipe_id'] ?? '') as String,
+      recipeTitle: (recipe?['title'] ?? 'Cooked recipe') as String,
+      recipeImageUrl: recipe?['image_url'] as String?,
+      selectedServings: _double(json['selected_servings'] ?? 1),
+      status: (json['status'] ?? 'confirmed') as String,
+      confirmedAt: DateTime.parse(
+        (json['confirmed_at'] ?? json['created_at']) as String,
+      ),
+      deductionApplied: (json['deduction_applied'] ?? false) as bool,
+    );
+  }
+}
+
 class RecipeIngredient {
   const RecipeIngredient({
     required this.name,
