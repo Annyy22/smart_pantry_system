@@ -3,11 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../viewmodels/viewmodels.dart';
-import '../health/health_screen.dart';
 import '../home/home_screen.dart';
 import '../pantry/pantry_screen.dart';
-import '../profile/cooking_history_screen.dart';
-import '../profile/profile_screen.dart';
+import '../profile/me_screen.dart';
 import '../recipes/recipes_screen.dart';
 import '../shopping/shopping_screen.dart';
 import '../widgets/common_widgets.dart';
@@ -19,13 +17,36 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _index = 0;
+  DateTime? _lastResumeRefresh;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    final now = DateTime.now();
+    if (_lastResumeRefresh != null &&
+        now.difference(_lastResumeRefresh!) < const Duration(seconds: 15)) {
+      return;
+    }
+    _lastResumeRefresh = now;
+    context.read<RecipeViewModel>().refreshRecommendations();
+  }
 
   Future<void> _showNotifications() async {
     final notifications = context.read<NotificationViewModel>();
-    // Opening the sheet only reads the existing notifications. It does not
-    // regenerate expiry notifications every time the bell is tapped.
     await notifications.load(generate: false);
     if (!mounted) return;
     await showModalBottomSheet<void>(
@@ -39,38 +60,6 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Future<void> _openCookingHistory() async {
-    final history = context.read<CookingHistoryViewModel>();
-    await history.load();
-    if (!mounted) return;
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ChangeNotifierProvider.value(
-          value: history,
-          child: const CookingHistoryScreen(),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openHealthSync() async {
-    final health = context.read<HealthViewModel>();
-    final profile = context.read<ProfileViewModel>();
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => MultiProvider(
-          providers: [
-            ChangeNotifierProvider.value(value: health),
-            ChangeNotifierProvider.value(value: profile),
-          ],
-          child: const HealthScreen(),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final screens = [
@@ -78,7 +67,7 @@ class _MainShellState extends State<MainShell> {
       const PantryScreen(),
       const RecipesScreen(),
       const ShoppingScreen(),
-      const ProfileScreen(),
+      const MeScreen(),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -101,125 +90,38 @@ class _MainShellState extends State<MainShell> {
             onPressed: () => setState(() => _index = 3),
             icon: const Icon(Icons.shopping_cart_outlined),
           ),
-          const SizedBox(width: 6),
-        ],
-      ),
-      drawer: Drawer(
-        child: SafeArea(
-          child: Column(
-            children: [
-              Consumer<ProfileViewModel>(
-                builder: (context, vm, _) {
-                  final profile = vm.profile;
-                  final name = profile?.displayName.trim();
-                  final displayName =
-                      name == null || name.isEmpty ? 'Smart Pantry User' : name;
-                  return Container(
-                    width: double.infinity,
-                    color: AppColors.primary,
-                    padding: const EdgeInsets.fromLTRB(20, 24, 12, 22),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 30,
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.primary,
-                          backgroundImage: profile?.avatarUrl == null
-                              ? null
-                              : NetworkImage(profile!.avatarUrl!),
-                          child: profile?.avatarUrl == null
-                              ? Text(
-                                  displayName[0].toUpperCase(),
-                                  style: const TextStyle(
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                )
-                              : null,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                displayName,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                              const Text(
-                                'Home Cook Enthusiast',
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Edit profile',
-                          color: Colors.white,
-                          onPressed: () {
-                            Navigator.pop(context);
-                            setState(() => _index = 4);
-                          },
-                          icon: const Icon(Icons.edit_outlined),
-                        ),
-                      ],
+          Consumer<ProfileViewModel>(
+            builder: (context, vm, _) {
+              final profile = vm.profile;
+              final name = profile?.displayName.trim();
+              final fallback = name == null || name.isEmpty ? 'S' : name[0].toUpperCase();
+              return Padding(
+                padding: const EdgeInsets.only(left: 2, right: 10),
+                child: Tooltip(
+                  message: 'Me',
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => setState(() => _index = 4),
+                    child: CircleAvatar(
+                      radius: 17,
+                      backgroundColor: AppColors.peach,
+                      foregroundColor: AppColors.primary,
+                      backgroundImage: profile?.avatarUrl?.trim().isNotEmpty == true
+                          ? NetworkImage(profile!.avatarUrl!)
+                          : null,
+                      child: profile?.avatarUrl?.trim().isNotEmpty == true
+                          ? null
+                          : Text(
+                              fallback,
+                              style: const TextStyle(fontWeight: FontWeight.w900),
+                            ),
                     ),
-                  );
-                },
-              ),
-              const SizedBox(height: 14),
-              ListTile(
-                leading: const Icon(Icons.notifications_active_outlined),
-                title: const Text('Freshness Alerts'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _showNotifications();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.history),
-                title: const Text('Cooking History'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _openCookingHistory();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.health_and_safety_outlined),
-                title: const Text('Health Sync'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _openHealthSync();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.settings_outlined),
-                title: const Text('Settings'),
-                onTap: () {
-                  Navigator.pop(context);
-                  setState(() => _index = 4);
-                },
-              ),
-              const Spacer(),
-              const Divider(height: 1),
-              ListTile(
-                textColor: AppColors.red,
-                iconColor: AppColors.red,
-                leading: const Icon(Icons.logout),
-                title: const Text('Logout'),
-                onTap: () => context.read<AuthViewModel>().signOut(),
-              ),
-              const SizedBox(height: 16),
-            ],
+                  ),
+                ),
+              );
+            },
           ),
-        ),
+        ],
       ),
       body: IndexedStack(index: _index, children: screens),
       bottomNavigationBar: NavigationBar(
