@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -49,7 +50,76 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
     );
   }
 
+  Future<DateTime?> _chooseDateTime(BuildContext context, DateTime initial) async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 3650)),
+    );
+    if (date == null || !context.mounted) return null;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+      helpText: 'Choose purchase time',
+    );
+    if (time == null) return null;
+    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
+  }
+
+  Future<DateTime?> _confirmPurchaseTime(BuildContext context) async {
+    final now = DateTime.now();
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Purchase date & time'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Smart Pantry will use the current date and time for this purchase. Do you want to change it?',
+            ),
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF2EA),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                DateFormat('d MMM yyyy, h:mm a').format(now),
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, 'cancel'),
+            child: const Text('Cancel'),
+          ),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(dialogContext, 'change'),
+            child: const Text('Change date/time'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, 'current'),
+            child: const Text('Use current'),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || choice == 'cancel') return null;
+    if (choice == 'current') return now;
+    return _chooseDateTime(context, now);
+  }
+
   Future<void> _moveToPantry(BuildContext context, ShoppingItem item) async {
+    final purchaseTime = await _confirmPurchaseTime(context);
+    if (purchaseTime == null || !context.mounted) return;
+
     final pantry = context.read<PantryViewModel>();
     final saved = await showModalBottomSheet<bool>(
       context: context,
@@ -63,13 +133,22 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
             name: item.name,
             quantity: item.quantity,
             unit: item.unit,
+            purchaseDate: purchaseTime,
             source: 'shopping_list',
           ),
+          confirmBeforeSave: true,
+          reviewMessage:
+              'This item came from your shopping list. The purchase date and time are prefilled; change anything before adding it to Pantry.',
         ),
       ),
     );
     if (saved == true && context.mounted) {
       await context.read<ShoppingViewModel>().delete(item.id);
+      if (!context.mounted) return;
+      context.read<RecipeViewModel>().refreshRecommendations();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${item.name} was added to Pantry.')),
+      );
     }
   }
 
@@ -142,27 +221,19 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                           Card(
                             color: const Color(0xFFFFECDD),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               child: Row(
                                 children: [
                                   Expanded(
                                     child: Text(
                                       '${_selected.length} selected',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                      ),
+                                      style: const TextStyle(fontWeight: FontWeight.w800),
                                     ),
                                   ),
                                   TextButton.icon(
                                     onPressed: () async {
-                                      final ok =
-                                          await vm.completeSelected(_selected);
-                                      if (ok && mounted) {
-                                        setState(_selected.clear);
-                                      }
+                                      final ok = await vm.completeSelected(_selected);
+                                      if (ok && mounted) setState(_selected.clear);
                                     },
                                     icon: const Icon(Icons.done_all),
                                     label: const Text('Complete'),
@@ -171,9 +242,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                                     tooltip: 'Delete selected',
                                     onPressed: () async {
                                       final ok = await vm.deleteSelected(_selected);
-                                      if (ok && mounted) {
-                                        setState(_selected.clear);
-                                      }
+                                      if (ok && mounted) setState(_selected.clear);
                                     },
                                     icon: const Icon(Icons.delete_outline),
                                   ),
@@ -196,6 +265,11 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                         if (purchased.isNotEmpty) ...[
                           const SizedBox(height: 22),
                           const SectionTitle('Purchased'),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Move purchased items to Pantry when you bring them home.',
+                            style: TextStyle(color: AppColors.muted, fontSize: 11),
+                          ),
                           const SizedBox(height: 10),
                           ...purchased.map(
                             (item) => _ShoppingTile(
@@ -263,19 +337,13 @@ class _ShoppingEmptyState extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'Items you add manually and ingredients missing from recipes will appear here.',
+                  'Items you add manually and ingredients missing from recipes will appear here. Purchases made outside this list can still be added directly from Pantry.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.muted,
-                    height: 1.45,
-                  ),
+                  style: TextStyle(color: AppColors.muted, height: 1.45),
                 ),
                 const SizedBox(height: 18),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFF2EA),
                     borderRadius: BorderRadius.circular(14),
@@ -283,11 +351,7 @@ class _ShoppingEmptyState extends StatelessWidget {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.lightbulb_outline,
-                        size: 18,
-                        color: AppColors.primary,
-                      ),
+                      Icon(Icons.lightbulb_outline, size: 18, color: AppColors.primary),
                       SizedBox(width: 8),
                       Flexible(
                         child: Text(
@@ -306,12 +370,7 @@ class _ShoppingEmptyState extends StatelessWidget {
 }
 
 class _Summary extends StatelessWidget {
-  const _Summary({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
+  const _Summary({required this.label, required this.value, required this.color});
   final String label;
   final int value;
   final Color color;
@@ -326,10 +385,7 @@ class _Summary extends StatelessWidget {
                 backgroundColor: color.withValues(alpha: .13),
                 child: Text(
                   '$value',
-                  style: TextStyle(
-                    color: color,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: TextStyle(color: color, fontWeight: FontWeight.w800),
                 ),
               ),
               const SizedBox(width: 12),
@@ -387,19 +443,19 @@ class _ShoppingTile extends StatelessWidget {
                           item.name,
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
-                            decoration: item.isPurchased
-                                ? TextDecoration.lineThrough
-                                : null,
+                            decoration: item.isPurchased ? TextDecoration.lineThrough : null,
                           ),
                         ),
                         const SizedBox(height: 3),
                         Text(
                           '${quantityLabel(item.quantity)} ${item.unit} • ${item.recipeTitle ?? item.source}',
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 12,
-                          ),
+                          style: const TextStyle(color: AppColors.muted, fontSize: 12),
                         ),
+                        if (item.purchasedAt != null)
+                          Text(
+                            'Purchased ${DateFormat('d MMM, h:mm a').format(item.purchasedAt!.toLocal())}',
+                            style: const TextStyle(color: AppColors.muted, fontSize: 10),
+                          ),
                       ],
                     ),
                   ),
@@ -433,7 +489,6 @@ class _ShoppingTile extends StatelessWidget {
 
 class _ShoppingItemEditor extends StatefulWidget {
   const _ShoppingItemEditor({this.item});
-
   final ShoppingItem? item;
 
   @override
@@ -475,6 +530,7 @@ class _ShoppingItemEditorState extends State<_ShoppingItemEditor> {
               recipeId: widget.item!.recipeId,
               source: widget.item!.source,
               recipeTitle: widget.item!.recipeTitle,
+              purchasedAt: widget.item!.purchasedAt,
             ),
           );
     if (!mounted) return;
@@ -500,9 +556,7 @@ class _ShoppingItemEditorState extends State<_ShoppingItemEditor> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                widget.item == null
-                    ? 'Add shopping item'
-                    : 'Edit shopping item',
+                widget.item == null ? 'Add shopping item' : 'Edit shopping item',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -519,9 +573,7 @@ class _ShoppingItemEditorState extends State<_ShoppingItemEditor> {
                   Expanded(
                     child: TextFormField(
                       controller: _quantity,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(labelText: 'Quantity'),
                       validator: (v) => (double.tryParse(v ?? '') ?? 0) <= 0
                           ? 'Invalid'
@@ -533,17 +585,13 @@ class _ShoppingItemEditorState extends State<_ShoppingItemEditor> {
                     child: TextFormField(
                       controller: _unit,
                       decoration: const InputDecoration(labelText: 'Unit'),
-                      validator: (v) =>
-                          v?.trim().isEmpty == true ? 'Required' : null,
+                      validator: (v) => v?.trim().isEmpty == true ? 'Required' : null,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 18),
-              FilledButton(
-                onPressed: _save,
-                child: const Text('Save item'),
-              ),
+              FilledButton(onPressed: _save, child: const Text('Save item')),
             ],
           ),
         ),
