@@ -2,6 +2,11 @@ enum ExpiryStatus { fresh, expiringSoon, expired, unknown }
 
 double _double(dynamic value) => value == null ? 0 : (value as num).toDouble();
 
+DateTime? _date(dynamic value) {
+  if (value == null) return null;
+  return DateTime.tryParse(value.toString());
+}
+
 class Profile {
   const Profile({
     required this.id,
@@ -233,12 +238,8 @@ class PantryItem {
       name: json['name'] as String,
       quantity: _double(json['quantity']),
       unit: (json['unit'] ?? '') as String,
-      purchaseDate: json['purchase_date'] == null
-          ? null
-          : DateTime.parse(json['purchase_date'] as String),
-      expiryDate: json['expiry_date'] == null
-          ? null
-          : DateTime.parse(json['expiry_date'] as String),
+      purchaseDate: _date(json['purchased_at'] ?? json['purchase_date']),
+      expiryDate: _date(json['expires_at'] ?? json['expiry_date']),
       category: (json['category'] ?? 'other') as String,
       brand: json['brand'] as String?,
       remark: json['remark'] as String?,
@@ -262,7 +263,9 @@ class PantryItem {
     'quantity': quantity,
     'unit': unit.trim(),
     'purchase_date': purchaseDate?.toIso8601String().split('T').first,
+    'purchased_at': purchaseDate?.toUtc().toIso8601String(),
     'expiry_date': expiryDate?.toIso8601String().split('T').first,
+    'expires_at': expiryDate?.toUtc().toIso8601String(),
     'category': category,
     'brand': brand?.trim().isEmpty == true ? null : brand?.trim(),
     'remark': remark?.trim().isEmpty == true ? null : remark?.trim(),
@@ -282,6 +285,7 @@ class ShoppingItem {
     this.recipeId,
     this.source = 'manual',
     this.recipeTitle,
+    this.purchasedAt,
   });
 
   final String id;
@@ -292,6 +296,7 @@ class ShoppingItem {
   final String? recipeId;
   final String source;
   final String? recipeTitle;
+  final DateTime? purchasedAt;
 
   factory ShoppingItem.fromJson(Map<String, dynamic> json) => ShoppingItem(
     id: json['id'] as String,
@@ -303,6 +308,7 @@ class ShoppingItem {
     source: (json['source'] ?? 'manual') as String,
     recipeTitle:
         (json['recipes'] as Map<String, dynamic>?)?['title'] as String?,
+    purchasedAt: _date(json['purchased_at']),
   );
 }
 
@@ -459,8 +465,6 @@ class Recipe {
         .toList();
     final known = result.map((item) => item.name.trim().toLowerCase()).toSet();
 
-    // Imported recipes also retain the complete source ingredient list.
-    // Add any names that were not linked to the ingredient catalogue.
     for (final raw in (json['ingredients'] ?? const []) as List) {
       final name = raw.toString().trim();
       if (name.isEmpty || !known.add(name.toLowerCase())) continue;
