@@ -9,7 +9,6 @@ class RecommendationEngine {
     required List<HealthRecord> healthRecords,
     WeatherSnapshot? weather,
   }) {
-    // Group pantry items by name and normalize quantities to base units
     final pantryByName = <String, double>{};
     final pantryExpiry = <String, ExpiryStatus>{};
 
@@ -17,14 +16,12 @@ class RecommendationEngine {
       if (item.quantity <= 0) continue;
       final name = item.name.trim().toLowerCase();
       final baseQty = UnitConverter.toBase(item.quantity, item.unit);
-      
       pantryByName[name] = (pantryByName[name] ?? 0) + baseQty;
-      
-      // If any item is expiring soon, mark the ingredient as expiring
       if (item.expiryStatus == ExpiryStatus.expiringSoon) {
         pantryExpiry[name] = ExpiryStatus.expiringSoon;
       }
     }
+
     final allergies = profile.allergies
         .map((value) => value.trim().toLowerCase())
         .where((value) => value.isNotEmpty)
@@ -32,6 +29,24 @@ class RecommendationEngine {
     final restrictions = profile.dietaryRestrictions
         .map((value) => value.trim().toLowerCase())
         .toSet();
+
+    HealthRecord? latestToday(String type) {
+      final now = DateTime.now();
+      for (final record in healthRecords) {
+        final local = record.recordedAt.toLocal();
+        if (record.type == type &&
+            local.year == now.year &&
+            local.month == now.month &&
+            local.day == now.day) {
+          return record;
+        }
+      }
+      return null;
+    }
+
+    final todaySteps = latestToday('steps')?.value ?? 0;
+    final todayBurn = latestToday('calories_burned')?.value ?? 0;
+    final todaySleep = latestToday('sleep')?.value ?? 0;
 
     final ranked = <String, RecommendationInsight>{};
     for (final recipe in recipes) {
@@ -57,7 +72,10 @@ class RecommendationEngine {
       for (final ingredient in recipe.ingredients) {
         final name = ingredient.name.trim().toLowerCase();
         final pantryQty = pantryByName[name] ?? 0;
-        final requiredQty = UnitConverter.toBase(ingredient.quantity, ingredient.unit);
+        final requiredQty = UnitConverter.toBase(
+          ingredient.quantity,
+          ingredient.unit,
+        );
 
         if (pantryQty >= requiredQty) {
           available++;
@@ -68,13 +86,15 @@ class RecommendationEngine {
       final required = recipe.ingredients.length;
       final match = required == 0 ? 0.0 : available / required;
       score += match * 50;
-      if (available > 0) {
-        reasons.add('$available of $required ingredients available');
+      if (required > 0) {
+        reasons.add(
+          '${(match * 100).round()}% pantry match ($available of $required ingredients)',
+        );
       }
       if (expiring > 0) {
         score += 25 + (expiring - 1) * 5;
         reasons.add(
-          'Uses $expiring expiring ingredient${expiring == 1 ? '' : 's'}',
+          'Uses $expiring ingredient${expiring == 1 ? '' : 's'} expiring soon',
         );
       }
 
@@ -84,12 +104,15 @@ class RecommendationEngine {
         score += 8;
         reasons.add('Matches your preferred cuisine');
       }
-      if (profile.preferredMealTypes.contains(recipe.mealType)) score += 5;
+      if (profile.preferredMealTypes.contains(recipe.mealType)) {
+        score += 5;
+        reasons.add('Matches your preferred meal type');
+      }
 
       final totalMinutes = recipe.prepTime + recipe.cookTime;
       if (totalMinutes <= profile.maxPrepTime) {
         score += 8;
-        reasons.add('Fits your preparation-time preference');
+        reasons.add('Fits your ${profile.maxPrepTime}-minute cooking preference');
       } else {
         score -= 8;
       }
@@ -98,64 +121,57 @@ class RecommendationEngine {
           recipe.calories != null &&
           recipe.calories! <= 500) {
         score += 10;
-        reasons.add('Supports a lower-calorie goal');
+        reasons.add('Supports your lower-calorie goal');
       }
       if (profile.healthGoal == 'muscle_gain' && (recipe.protein ?? 0) >= 20) {
         score += 10;
-        reasons.add('Provides higher protein');
+        reasons.add('Provides higher protein for your goal');
       }
       if (profile.healthGoal == 'low_fat' && tags.contains('low_fat')) {
         score += 10;
         reasons.add('Matches your low-fat dietary goal');
       }
 
-      // Health Connect / Manual Activity Insights
-      final recentSteps = healthRecords
-          .where((record) => record.type == 'steps')
-          .map((record) => record.value)
-          .fold<double>(0, (best, value) => value > best ? value : best);
-      if (recentSteps >= 8000 && (recipe.protein ?? 0) >= 20) {
+      if (todaySteps >= 8000 && (recipe.protein ?? 0) >= 20) {
         score += 6;
-        reasons.add('Protein support for an active day');
+        reasons.add('Higher-protein choice after ${todaySteps.round()} steps today');
       }
-
-      final recentBurn = healthRecords
-          .where((record) => record.type == 'calories_burned')
-          .map((record) => record.value)
-          .fold<double>(0, (best, value) => value > best ? value : best);
-      if (recentBurn >= 400 && recipe.calories != null && recipe.calories! > 600) {
+      if (todayBurn >= 400 && recipe.calories != null && recipe.calories! > 600) {
         score += 4;
-        reasons.add('Replenishing energy after high activity');
+        reasons.add('Helps replenish energy after ${todayBurn.round()} kcal burned today');
       }
-
-      final recentSleep = healthRecords
-          .where((record) => record.type == 'sleep')
-          .map((record) => record.value)
-          .fold<double>(0, (best, value) => value > best ? value : best);
-      if (recentSleep > 0 && recentSleep < 6 && tags.contains('energizing')) {
+      if (todaySleep > 0 && todaySleep < 6 && tags.contains('energizing')) {
         score += 5;
-        reasons.add('Energizing choice after short sleep');
+        reasons.add('Energizing choice after ${todaySleep.toStringAsFixed(1)} h sleep');
       }
 
       if (weather != null) {
+        final condition = weather.condition.toLowerCase();
+        final rainy = condition.contains('rain') || condition.contains('drizzle');
+        final warm = weather.temperatureC >= 28;
         final weatherWords = {
-          weather.condition.toLowerCase(),
-          weather.temperatureC >= 28 ? 'hot' : 'cool',
-          weather.condition.contains('rain') ? 'rainy' : '',
+          condition,
+          warm ? 'hot' : 'cool',
+          rainy ? 'rainy' : '',
         };
         if (recipe.weatherTags
             .map((value) => value.toLowerCase())
             .any(weatherWords.contains)) {
           score += 8;
-          reasons.add('Suitable for current weather');
-        } else if (weather.temperatureC >= 28 && totalMinutes <= 30) {
+          reasons.add(
+            'Matches ${weather.condition.toLowerCase()} weather at ${weather.temperatureC.toStringAsFixed(0)}°C',
+          );
+        } else if (warm && totalMinutes <= 30) {
           score += 4;
-          reasons.add('A quicker choice for warm weather');
-        } else if ((weather.condition.toLowerCase().contains('rain') ||
-                weather.temperatureC < 24) &&
+          reasons.add(
+            'Quick ${totalMinutes}-minute option for ${weather.temperatureC.toStringAsFixed(0)}°C weather',
+          );
+        } else if ((rainy || weather.temperatureC < 24) &&
             recipe.mealType == 'dinner') {
           score += 4;
-          reasons.add('Comforting for the current weather');
+          reasons.add(
+            'Comforting dinner for ${rainy ? 'rainy' : 'cool'} weather',
+          );
         }
       }
 
