@@ -6,8 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/utils/unit_converter.dart';
 import '../models/models.dart';
 import '../services/health_connect_service.dart';
-import '../services/weather_service.dart';
 import '../services/local_db_service.dart';
+import '../services/weather_service.dart';
 
 class SmartPantryRepository {
   SmartPantryRepository(
@@ -100,12 +100,28 @@ class SmartPantryRepository {
 
   Future<List<PantryItem>> getPantryItems() async {
     try {
+      final profile = await getProfile();
       final data = await _client
-          .from('pantry_items_with_status')
+          .from('pantry_items')
           .select()
           .eq('user_id', _userId)
           .order('expiry_date', ascending: true, nullsFirst: false);
-      final items = data.map(PantryItem.fromJson).toList();
+      final items = data.map((row) {
+        final values = Map<String, dynamic>.from(row);
+        final expiry = _effectiveExpiry(values);
+        final quantity = (values['quantity'] as num?)?.toDouble() ?? 0;
+        final threshold =
+            (values['low_stock_threshold'] as num?)?.toDouble() ?? 0;
+        values['expiry_status'] = _expiryStatus(
+          expiry,
+          profile.expiryWarningDays,
+        );
+        values['is_low_stock'] = threshold > 0 && quantity <= threshold;
+        if (expiry != null) {
+          values['expires_at'] ??= expiry.toUtc().toIso8601String();
+        }
+        return PantryItem.fromJson(values);
+      }).toList();
       await _localDb.savePantryItems(items);
       return items;
     } catch (_) {
@@ -115,16 +131,86 @@ class SmartPantryRepository {
     }
   }
 
+  DateTime? _effectiveExpiry(Map<String, dynamic> row) {
+    final exact = row['expires_at'];
+    if (exact != null) return DateTime.tryParse(exact.toString())?.toLocal();
+    final legacy = row['expiry_date'];
+    if (legacy == null) return null;
+    final parsed = DateTime.tryParse(legacy.toString())?.toLocal();
+    if (parsed == null) return null;
+    return DateTime(parsed.year, parsed.month, parsed.day, 23, 59, 59);
+  }
+
+  String _expiryStatus(DateTime? expiry, int warningDays) {
+    if (expiry == null) return 'unknown';
+    final now = DateTime.now();
+    if (expiry.isBefore(now)) return 'expired';
+    if (expiry.difference(now) <= Duration(days: warningDays)) {
+      return 'expiring_soon';
+    }
+    return 'fresh';
+  }
+
+  Future<Map<String, dynamic>> _insertPantryMutation(
+    Map<String, dynamic> mutation,
+  ) async {
+    try {
+      return await _client
+          .from('pantry_items')
+          .insert(mutation)
+          .select()
+          .single();
+    } on PostgrestException catch (error) {
+      if (!_isTimestampColumnMissing(error)) rethrow;
+      final legacy = Map<String, dynamic>.from(mutation)
+        ..remove('purchased_at')
+        ..remove('expires_at');
+      return await _client
+          .from('pantry_items')
+          .insert(legacy)
+          .select()
+          .single();
+    }
+  }
+
+  Future<Map<String, dynamic>> _updatePantryMutation(
+    String id,
+    Map<String, dynamic> mutation,
+  ) async {
+    try {
+      return await _client
+          .from('pantry_items')
+          .update(mutation)
+          .eq('id', id)
+          .eq('user_id', _userId)
+          .select()
+          .single();
+    } on PostgrestException catch (error) {
+      if (!_isTimestampColumnMissing(error)) rethrow;
+      final legacy = Map<String, dynamic>.from(mutation)
+        ..remove('purchased_at')
+        ..remove('expires_at');
+      return await _client
+          .from('pantry_items')
+          .update(legacy)
+          .eq('id', id)
+          .eq('user_id', _userId)
+          .select()
+          .single();
+    }
+  }
+
+  bool _isTimestampColumnMissing(PostgrestException error) {
+    final message = error.message.toLowerCase();
+    return (error.code == '42703' || error.code == 'PGRST204') &&
+        (message.contains('purchased_at') || message.contains('expires_at'));
+  }
+
   Future<void> addPantryItem(PantryItem item) async {
     final pantryId = await ensureDefaultPantry();
     final mutation = item.toMutation(_userId, pantryId)..remove('updated_at');
     mutation['ingredient_id'] ??= await _tryResolveIngredientId(item.name);
-
-    final created = await _client
-        .from('pantry_items')
-        .insert(mutation)
-        .select()
-        .single();
+    final created = await _insertPantryMutation(mutation);
     await _localDb.upsertPantryItem(PantryItem.fromJson(created));
   }
 
@@ -132,14 +218,7 @@ class SmartPantryRepository {
     final pantryId = item.pantryId ?? await ensureDefaultPantry();
     final mutation = item.toMutation(_userId, pantryId);
     mutation['ingredient_id'] ??= await _tryResolveIngredientId(item.name);
-
-    final updated = await _client
-        .from('pantry_items')
-        .update(mutation)
-        .eq('id', item.id)
-        .eq('user_id', _userId)
-        .select()
-        .single();
+    final updated = await _updatePantryMutation(item.id, mutation);
     await _localDb.upsertPantryItem(PantryItem.fromJson(updated));
   }
 
@@ -216,9 +295,6 @@ class SmartPantryRepository {
           .order('created_at', ascending: false);
       return data.map(ShoppingItem.fromJson).toList();
     } on PostgrestException catch (error) {
-      // Older databases may not have recipe_id/the recipe FK yet. The list
-      // must still remain usable for manual items while the migration is
-      // being applied.
       if (error.code != '42703' && error.code != 'PGRST200') rethrow;
       final data = await _client
           .from('shopping_list_items')
@@ -281,7 +357,7 @@ class SmartPantryRepository {
         'unit': item.unit.trim(),
         'is_purchased': item.isPurchased,
         'purchased_at': item.isPurchased
-            ? DateTime.now().toUtc().toIso8601String()
+            ? (item.purchasedAt ?? DateTime.now()).toUtc().toIso8601String()
             : null,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       })
@@ -337,6 +413,51 @@ class SmartPantryRepository {
         .eq('id', id)
         .single();
     return Recipe.fromJson(data);
+  }
+
+  Future<List<Map<String, dynamic>>> getRecipeActions() async {
+    try {
+      final data = await _client
+          .from('recipe_user_actions')
+          .select('recipe_id, is_liked, is_saved, updated_at')
+          .eq('user_id', _userId);
+      return data.map((row) => Map<String, dynamic>.from(row)).toList();
+    } on PostgrestException catch (error) {
+      if (error.code == '42P01' || error.code == 'PGRST205') return [];
+      rethrow;
+    }
+  }
+
+  Future<void> setRecipeAction(
+    String recipeId, {
+    bool? liked,
+    bool? saved,
+  }) async {
+    final existing = await _client
+        .from('recipe_user_actions')
+        .select('is_liked, is_saved')
+        .eq('user_id', _userId)
+        .eq('recipe_id', recipeId)
+        .maybeSingle();
+
+    final nextLiked = liked ?? (existing?['is_liked'] as bool? ?? false);
+    final nextSaved = saved ?? (existing?['is_saved'] as bool? ?? false);
+    if (!nextLiked && !nextSaved) {
+      await _client
+          .from('recipe_user_actions')
+          .delete()
+          .eq('user_id', _userId)
+          .eq('recipe_id', recipeId);
+      return;
+    }
+
+    await _client.from('recipe_user_actions').upsert({
+      'user_id': _userId,
+      'recipe_id': recipeId,
+      'is_liked': nextLiked,
+      'is_saved': nextSaved,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'user_id,recipe_id');
   }
 
   Future<void> saveRecommendationInsights(
@@ -416,7 +537,8 @@ class SmartPantryRepository {
                 item.unit.trim().toLowerCase() == normalizedUnit,
           )
           .fold<double>(0, (sum, item) => sum + item.quantity);
-      final missing = (required - available).clamp(0, double.infinity).toDouble();
+      final missing =
+          (required - available).clamp(0, double.infinity).toDouble();
 
       ShoppingItem? existing;
       for (final item in shopping) {
@@ -467,8 +589,6 @@ class SmartPantryRepository {
           .limit(100);
       return data.map(CookingHistoryEntry.fromJson).toList();
     } on PostgrestException catch (error) {
-      // Keep the profile usable on a database that has not received the
-      // cooking-history migration yet.
       if (error.code == '42P01' ||
           error.code == '42703' ||
           error.code == 'PGRST200') {
@@ -483,8 +603,7 @@ class SmartPantryRepository {
         .from('health_records')
         .select()
         .eq('user_id', _userId)
-        .order('recorded_at', ascending: false)
-        .limit(100);
+        .order('recorded_at', ascending: false);
     return data.map(HealthRecord.fromJson).toList();
   }
 
