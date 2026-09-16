@@ -67,18 +67,19 @@ abstract class LoadableViewModel extends ChangeNotifier {
         case 'email_address_invalid':
           return 'Please enter a valid email address.';
       }
-
       return exception.message;
     }
 
-    if (exception is AuthException) {
-      return exception.message;
-    }
+    if (exception is AuthException) return exception.message;
 
     if (exception is PostgrestException) {
       if (exception.code == '42703' &&
           exception.message.contains('shopping_list_items.recipe_id')) {
         return 'The shopping-list database is missing the recipe link column. Apply the latest Smart Pantry database migration and try again.';
+      }
+      if ((exception.code == '42P01' || exception.code == 'PGRST205') &&
+          exception.message.contains('recipe_user_actions')) {
+        return 'Recipe Likes and Saved items need the latest Smart Pantry database migration.';
       }
       if (exception.code == '42P01' &&
           exception.message.contains('cooking_history')) {
@@ -99,8 +100,7 @@ class AuthViewModel extends LoadableViewModel {
       command(() => _repository.signIn(email, password));
 
   Future<bool> signUp(String name, String email, String password) => command(
-    () =>
-        _repository.signUp(email: email, password: password, displayName: name),
+    () => _repository.signUp(email: email, password: password, displayName: name),
   );
 
   Future<bool> resetPassword(String email) =>
@@ -254,6 +254,7 @@ class ShoppingViewModel extends LoadableViewModel {
           recipeId: item.recipeId,
           source: item.source,
           recipeTitle: item.recipeTitle,
+          purchasedAt: item.isPurchased ? null : DateTime.now(),
         ),
       ),
     );
@@ -285,6 +286,7 @@ class ShoppingViewModel extends LoadableViewModel {
 class RecipeViewModel extends LoadableViewModel {
   RecipeViewModel(this._repository, {RecommendationEngine? engine})
     : _engine = engine ?? RecommendationEngine();
+
   final SmartPantryRepository _repository;
   final RecommendationEngine _engine;
   List<Recipe> recipes = [];
@@ -293,6 +295,8 @@ class RecipeViewModel extends LoadableViewModel {
   String query = '';
   String difficulty = 'all';
   int maxMinutes = 0;
+  bool isRefreshingRecommendations = false;
+  DateTime? lastRecommendationRefresh;
 
   List<Recipe> get rankedRecipes {
     final result = recipes
@@ -338,11 +342,8 @@ class RecipeViewModel extends LoadableViewModel {
   }
 
   Future<void> load() async {
-    // Load the shared recipe catalogue first. Personalization should enhance
-    // discovery, but a profile, health, or weather failure must never hide it.
     final loadedRecipes = await guard(_repository.getRecipes);
     if (loadedRecipes == null) return;
-
     recipes = loadedRecipes;
     insights = {
       for (final recipe in loadedRecipes)
@@ -354,19 +355,38 @@ class RecipeViewModel extends LoadableViewModel {
         ),
     };
     notifyListeners();
+    await refreshRecommendations();
+  }
 
+  Future<void> refreshRecommendations({bool refreshCatalogue = false}) async {
+    if (isRefreshingRecommendations) return;
+    isRefreshingRecommendations = true;
+    error = null;
+    notifyListeners();
     try {
-      final profile = await _repository.getProfile();
-      final pantry = await _repository.getPantryItems();
-      final health = await _repository.getHealthRecords();
+      if (refreshCatalogue || recipes.isEmpty) {
+        recipes = await _repository.getRecipes();
+      }
+      if (recipes.isEmpty) return;
+
+      final results = await Future.wait<Object>([
+        _repository.getProfile(),
+        _repository.getPantryItems(),
+        _repository.getHealthRecords(),
+      ]);
+      final profile = results[0] as Profile;
+      final pantry = results[1] as List<PantryItem>;
+      final health = results[2] as List<HealthRecord>;
+
       WeatherSnapshot? currentWeather;
       try {
         currentWeather = await _repository.refreshWeather();
       } catch (_) {
         currentWeather = await _repository.getLatestWeather();
       }
+
       final ranked = _engine.rank(
-        recipes: loadedRecipes,
+        recipes: recipes,
         pantry: pantry,
         profile: profile,
         healthRecords: health,
@@ -374,14 +394,19 @@ class RecipeViewModel extends LoadableViewModel {
       );
       if (ranked.isNotEmpty) insights = ranked;
       weather = currentWeather;
+      lastRecommendationRefresh = DateTime.now();
       notifyListeners();
+
       try {
         await _repository.saveRecommendationInsights(ranked);
       } catch (_) {
         // Recommendations remain available locally if persistence is offline.
       }
-    } catch (_) {
-      // The catalogue remains usable when optional personalization is offline.
+    } catch (exception) {
+      error = exception.toString().replaceFirst('Exception: ', '');
+    } finally {
+      isRefreshingRecommendations = false;
+      notifyListeners();
     }
   }
 
@@ -397,6 +422,59 @@ class RecipeViewModel extends LoadableViewModel {
 
   Future<int?> addMissingToShoppingList(Recipe recipe, double servings) =>
       guard(() => _repository.generateRecipeShoppingList(recipe.id, servings));
+}
+
+class RecipeLibraryViewModel extends LoadableViewModel {
+  RecipeLibraryViewModel(this._repository);
+  final SmartPantryRepository _repository;
+
+  final Set<String> likedRecipeIds = {};
+  final Set<String> savedRecipeIds = {};
+
+  bool isLiked(String recipeId) => likedRecipeIds.contains(recipeId);
+  bool isSaved(String recipeId) => savedRecipeIds.contains(recipeId);
+
+  Future<void> load() async {
+    final rows = await guard(_repository.getRecipeActions);
+    if (rows == null) return;
+    likedRecipeIds
+      ..clear()
+      ..addAll(
+        rows
+            .where((row) => row['is_liked'] == true)
+            .map((row) => row['recipe_id'].toString()),
+      );
+    savedRecipeIds
+      ..clear()
+      ..addAll(
+        rows
+            .where((row) => row['is_saved'] == true)
+            .map((row) => row['recipe_id'].toString()),
+      );
+    notifyListeners();
+  }
+
+  Future<bool> toggleLiked(String recipeId) async {
+    final next = !isLiked(recipeId);
+    final ok = await command(
+      () => _repository.setRecipeAction(recipeId, liked: next),
+    );
+    if (!ok) return false;
+    next ? likedRecipeIds.add(recipeId) : likedRecipeIds.remove(recipeId);
+    notifyListeners();
+    return true;
+  }
+
+  Future<bool> toggleSaved(String recipeId) async {
+    final next = !isSaved(recipeId);
+    final ok = await command(
+      () => _repository.setRecipeAction(recipeId, saved: next),
+    );
+    if (!ok) return false;
+    next ? savedRecipeIds.add(recipeId) : savedRecipeIds.remove(recipeId);
+    notifyListeners();
+    return true;
+  }
 }
 
 class CookingHistoryViewModel extends LoadableViewModel {
@@ -418,6 +496,20 @@ class HealthViewModel extends LoadableViewModel {
   Future<void> load() async {
     final loaded = await guard(_repository.getHealthRecords);
     if (loaded != null) records = loaded;
+  }
+
+  HealthRecord? latestToday(String type) {
+    final now = DateTime.now();
+    for (final record in records) {
+      final local = record.recordedAt.toLocal();
+      if (record.type == type &&
+          local.year == now.year &&
+          local.month == now.month &&
+          local.day == now.day) {
+        return record;
+      }
+    }
+    return null;
   }
 
   Future<bool> add(String type, double value, String unit) async {
