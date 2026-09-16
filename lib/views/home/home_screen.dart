@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -6,6 +7,7 @@ import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../recipes/recipe_detail_screen.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/ingredient_thumbnail.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({required this.onNavigate, super.key});
@@ -32,11 +34,14 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  double _latest(List<HealthRecord> records, String type) {
-    for (final record in records) {
-      if (record.type == type) return record.value;
-    }
-    return 0;
+  String _remaining(DateTime expiry) {
+    final difference = expiry.difference(DateTime.now());
+    if (difference.isNegative) return 'Expired';
+    if (difference.inHours < 1) return '${difference.inMinutes.clamp(0, 59)} min left';
+    if (difference.inHours < 24) return '${difference.inHours} h left';
+    final days = difference.inDays;
+    final hours = difference.inHours.remainder(24);
+    return hours == 0 ? '$days day${days == 1 ? '' : 's'} left' : '$days d $hours h left';
   }
 
   @override
@@ -51,51 +56,32 @@ class HomeScreen extends StatelessWidget {
         .take(3)
         .toList();
     final recommendations = recipes.rankedRecipes.take(4).toList();
-    final steps = _latest(health.records, 'steps');
-    final calories = _latest(health.records, 'calories_burned');
+    final steps = health.latestToday('steps');
+    final calories = health.latestToday('calories_burned');
 
     return RefreshIndicator(
       onRefresh: () => Future.wait([
         pantry.load(),
-        recipes.load(),
+        recipes.refreshRecommendations(refreshCatalogue: true),
         shopping.load(),
         health.load(),
       ]),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 10, 18, 32),
         children: [
-          Row(
-            children: [
-              if (recipes.weather != null) ...[
-                const Icon(Icons.light_mode, color: AppColors.amber),
-                const SizedBox(width: 6),
-                Text(
-                  '${recipes.weather!.condition}, '
-                  '${recipes.weather!.temperatureC.toStringAsFixed(0)}°C',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+          if (recipes.weather != null)
+            _WeatherSummary(weather: recipes.weather!)
+          else
+            Row(
+              children: [
+                const Text('Welcome home', style: TextStyle(fontWeight: FontWeight.w800)),
+                const Spacer(),
+                Chip(
+                  avatar: const Icon(Icons.track_changes, size: 17),
+                  label: Text(_title(profile?.healthGoal ?? 'maintenance')),
                 ),
-              ] else
-                const Text(
-                  'Welcome home',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
-              const Spacer(),
-              Chip(
-                avatar: const Icon(Icons.track_changes, size: 17),
-                label: Text(
-                  (profile?.healthGoal ?? 'maintenance')
-                      .replaceAll('_', ' ')
-                      .split(' ')
-                      .map(
-                        (word) => word.isEmpty
-                            ? word
-                            : '${word[0].toUpperCase()}${word.substring(1)}',
-                      )
-                      .join(' '),
-                ),
-              ),
-            ],
-          ),
+              ],
+            ),
           const SizedBox(height: 18),
           const SectionTitle('Daily Health Goals'),
           const SizedBox(height: 10),
@@ -104,8 +90,11 @@ class HomeScreen extends StatelessWidget {
               Expanded(
                 child: _HealthGoal(
                   icon: Icons.local_fire_department,
-                  label: 'Calories',
-                  value: '${quantityLabel(calories)}/2,200',
+                  label: 'Daily Burn',
+                  value: '${quantityLabel(calories?.value ?? 0)} kcal',
+                  subtitle: calories == null
+                      ? 'No data today'
+                      : 'Updated ${DateFormat('h:mm a').format(calories.recordedAt.toLocal())}',
                   color: AppColors.primary,
                 ),
               ),
@@ -114,7 +103,8 @@ class HomeScreen extends StatelessWidget {
                 child: _HealthGoal(
                   icon: Icons.fitness_center,
                   label: 'Protein',
-                  value: '--/120g',
+                  value: '--/120 g',
+                  subtitle: 'Daily target',
                   color: AppColors.green,
                 ),
               ),
@@ -123,7 +113,10 @@ class HomeScreen extends StatelessWidget {
                 child: _HealthGoal(
                   icon: Icons.directions_walk,
                   label: 'Steps',
-                  value: '${quantityLabel(steps)}/10,000',
+                  value: '${quantityLabel(steps?.value ?? 0)}/10,000',
+                  subtitle: steps == null
+                      ? 'No data today'
+                      : 'Updated ${DateFormat('h:mm a').format(steps.recordedAt.toLocal())}',
                   color: AppColors.amber,
                 ),
               ),
@@ -139,7 +132,7 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           SizedBox(
-            height: 128,
+            height: 180,
             child: expiring.isEmpty
                 ? const Card(
                     child: Center(
@@ -157,45 +150,51 @@ class HomeScreen extends StatelessWidget {
                     separatorBuilder: (_, __) => const SizedBox(width: 10),
                     itemBuilder: (context, index) {
                       final item = expiring[index];
-                      final hours = item.expiryDate?.difference(DateTime.now()).inHours;
-                      final time = hours == null
-                          ? 'Soon'
-                          : hours < 24
-                          ? '${hours.clamp(0, 23)} Hours'
-                          : '${(hours / 24).ceil()} Day${hours >= 48 ? 's' : ''} Left';
+                      final expiry = item.expiryDate?.toLocal();
                       return SizedBox(
-                        width: 150,
+                        width: 175,
                         child: Card(
                           clipBehavior: Clip.antiAlias,
                           child: Padding(
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.all(12),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const CircleAvatar(
-                                  backgroundColor: Color(0xFFFFE7C3),
-                                  child: Icon(
-                                    Icons.schedule,
-                                    color: AppColors.amber,
-                                  ),
+                                Row(
+                                  children: [
+                                    IngredientThumbnail(
+                                      name: item.name,
+                                      size: 58,
+                                      borderRadius: 16,
+                                    ),
+                                    const Spacer(),
+                                    const Icon(Icons.schedule, color: AppColors.amber),
+                                  ],
                                 ),
                                 const Spacer(),
                                 Text(
                                   item.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                  style: const TextStyle(fontWeight: FontWeight.w800),
                                 ),
+                                const SizedBox(height: 3),
                                 Text(
-                                  time,
-                                  style: const TextStyle(
-                                    color: AppColors.red,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                  expiry == null
+                                      ? 'Expiry date unavailable'
+                                      : 'Expires ${DateFormat('d MMM yyyy, h:mm a').format(expiry)}',
+                                  maxLines: 2,
+                                  style: const TextStyle(color: AppColors.muted, fontSize: 10),
                                 ),
+                                if (expiry != null)
+                                  Text(
+                                    _remaining(expiry),
+                                    style: const TextStyle(
+                                      color: AppColors.red,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -243,9 +242,15 @@ class HomeScreen extends StatelessWidget {
               child: const Text('See All ›'),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
+          if (recipes.lastRecommendationRefresh != null)
+            Text(
+              'Recalculated ${DateFormat('d MMM, h:mm a').format(recipes.lastRecommendationRefresh!.toLocal())}',
+              style: const TextStyle(color: AppColors.muted, fontSize: 11),
+            ),
+          const SizedBox(height: 8),
           SizedBox(
-            height: 205,
+            height: 235,
             child: recommendations.isEmpty
                 ? const Card(
                     child: Center(child: Text('No recommendations available.')),
@@ -254,13 +259,14 @@ class HomeScreen extends StatelessWidget {
                     scrollDirection: Axis.horizontal,
                     itemCount: recommendations.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 10),
-                    itemBuilder: (context, index) => _RecipeCard(
-                      recipe: recommendations[index],
-                      onTap: () => _openRecipe(
-                        context,
-                        recommendations[index],
-                      ),
-                    ),
+                    itemBuilder: (context, index) {
+                      final recipe = recommendations[index];
+                      return _RecipeCard(
+                        recipe: recipe,
+                        reason: recipes.insightFor(recipe)?.reasons.firstOrNull,
+                        onTap: () => _openRecipe(context, recipe),
+                      );
+                    },
                   ),
           ),
           const SizedBox(height: 14),
@@ -272,6 +278,53 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+
+  static String _title(String value) => value
+      .replaceAll('_', ' ')
+      .split(' ')
+      .map((word) => word.isEmpty ? word : '${word[0].toUpperCase()}${word.substring(1)}')
+      .join(' ');
+}
+
+class _WeatherSummary extends StatelessWidget {
+  const _WeatherSummary({required this.weather});
+  final WeatherSnapshot weather;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF3DE),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          children: [
+            const CircleAvatar(
+              backgroundColor: Colors.white,
+              foregroundColor: AppColors.amber,
+              child: Icon(Icons.light_mode),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${weather.locationName} • ${weather.condition}, ${weather.temperatureC.toStringAsFixed(0)}°C',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    'Weather updated ${DateFormat('d MMM yyyy • h:mm a').format(weather.recordedAt.toLocal())}',
+                    style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 class _HealthGoal extends StatelessWidget {
@@ -279,31 +332,41 @@ class _HealthGoal extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    required this.subtitle,
     required this.color,
   });
   final IconData icon;
   final String label;
   final String value;
+  final String subtitle;
   final Color color;
 
   @override
   Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-      child: Column(
-        children: [
-          Icon(icon, color: color),
-          const SizedBox(height: 7),
-          Text(label, style: const TextStyle(fontSize: 11)),
-          Text(
-            value,
-            maxLines: 1,
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+          child: Column(
+            children: [
+              Icon(icon, color: color),
+              const SizedBox(height: 7),
+              Text(label, style: const TextStyle(fontSize: 11)),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: AppColors.muted, fontSize: 9),
+              ),
+            ],
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 }
 
 class _QuickAction extends StatelessWidget {
@@ -320,88 +383,102 @@ class _QuickAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: color,
-    borderRadius: BorderRadius.circular(18),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-        child: Column(
-          children: [
-            Icon(icon, color: AppColors.primary),
-            const SizedBox(height: 7),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+        color: color,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+            child: Column(
+              children: [
+                Icon(icon, color: AppColors.primary),
+                const SizedBox(height: 7),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 class _RecipeCard extends StatelessWidget {
-  const _RecipeCard({required this.recipe, required this.onTap});
+  const _RecipeCard({
+    required this.recipe,
+    required this.onTap,
+    this.reason,
+  });
   final Recipe recipe;
   final VoidCallback onTap;
+  final String? reason;
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 170,
-    child: Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: 115,
-              width: double.infinity,
-              child: recipe.imageUrl?.isNotEmpty == true
-                  ? Image.network(
-                      recipe.imageUrl!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const _RecipeFallback(),
-                    )
-                  : const _RecipeFallback(),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(11),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    recipe.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
+        width: 190,
+        child: Card(
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 115,
+                  width: double.infinity,
+                  child: recipe.imageUrl?.isNotEmpty == true
+                      ? Image.network(
+                          recipe.imageUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const _RecipeFallback(),
+                        )
+                      : const _RecipeFallback(),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(11),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.schedule,
-                        size: 15,
-                        color: AppColors.primary,
-                      ),
                       Text(
-                        ' ${recipe.prepTime + recipe.cookTime} mins',
-                        style: const TextStyle(fontSize: 12),
+                        recipe.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      if (reason != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          reason!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.green,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Icon(Icons.schedule, size: 15, color: AppColors.primary),
+                          Text(
+                            ' ${recipe.prepTime + recipe.cookTime} mins',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 class _RecipeFallback extends StatelessWidget {
@@ -409,12 +486,8 @@ class _RecipeFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    color: AppColors.peach,
-    alignment: Alignment.center,
-    child: const Icon(
-      Icons.ramen_dining,
-      size: 48,
-      color: AppColors.primary,
-    ),
-  );
+        color: AppColors.peach,
+        alignment: Alignment.center,
+        child: const Icon(Icons.ramen_dining, size: 48, color: AppColors.primary),
+      );
 }
