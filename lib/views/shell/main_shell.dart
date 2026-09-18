@@ -20,6 +20,46 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _index = 0;
   DateTime? _lastResumeRefresh;
+  bool _refreshing = false;
+  bool _refreshAgain = false;
+
+  void _navigate(int index) {
+    setState(() => _index = index);
+    _refreshData();
+  }
+
+  Future<void> _refreshData() async {
+    if (_refreshing) {
+      _refreshAgain = true;
+      return;
+    }
+    _refreshing = true;
+    final profile = context.read<ProfileViewModel>();
+    final pantry = context.read<PantryViewModel>();
+    final shopping = context.read<ShoppingViewModel>();
+    final library = context.read<RecipeLibraryViewModel>();
+    final history = context.read<CookingHistoryViewModel>();
+    final health = context.read<HealthViewModel>();
+    final recipes = context.read<RecipeViewModel>();
+    final notifications = context.read<NotificationViewModel>();
+    try {
+      do {
+        _refreshAgain = false;
+        await Future.wait([
+          if (!profile.isLoading) profile.load(),
+          if (!pantry.isLoading) pantry.load(),
+          if (!shopping.isLoading) shopping.load(),
+          if (!library.isLoading) library.load(),
+          if (!history.isLoading) history.load(),
+          if (!health.isLoading) health.load(),
+          if (!notifications.isLoading) notifications.load(generate: false),
+        ]);
+        await recipes.refreshRecommendations(refreshCatalogue: true);
+      } while (_refreshAgain && mounted);
+    } finally {
+      _refreshing = false;
+    }
+  }
 
   @override
   void initState() {
@@ -42,7 +82,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       return;
     }
     _lastResumeRefresh = now;
-    context.read<RecipeViewModel>().refreshRecommendations();
+    _refreshData();
   }
 
   Future<void> _showNotifications() async {
@@ -63,11 +103,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final screens = [
-      HomeScreen(onNavigate: (index) => setState(() => _index = index)),
+      HomeScreen(onNavigate: _navigate),
       const PantryScreen(),
       const RecipesScreen(),
       const ShoppingScreen(),
-      const MeScreen(),
+      MeScreen(onBrowseRecipes: () => _navigate(2)),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -87,33 +127,38 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
           IconButton(
             tooltip: 'Shopping list',
-            onPressed: () => setState(() => _index = 3),
+            onPressed: () => _navigate(3),
             icon: const Icon(Icons.shopping_cart_outlined),
           ),
           Consumer<ProfileViewModel>(
             builder: (context, vm, _) {
               final profile = vm.profile;
               final name = profile?.displayName.trim();
-              final fallback = name == null || name.isEmpty ? 'S' : name[0].toUpperCase();
+              final fallback = name == null || name.isEmpty
+                  ? 'S'
+                  : name[0].toUpperCase();
               return Padding(
                 padding: const EdgeInsets.only(left: 2, right: 10),
                 child: Tooltip(
                   message: 'Me',
                   child: InkWell(
                     customBorder: const CircleBorder(),
-                    onTap: () => setState(() => _index = 4),
+                    onTap: () => _navigate(4),
                     child: CircleAvatar(
                       radius: 17,
                       backgroundColor: AppColors.peach,
                       foregroundColor: AppColors.primary,
-                      backgroundImage: profile?.avatarUrl?.trim().isNotEmpty == true
+                      backgroundImage:
+                          profile?.avatarUrl?.trim().isNotEmpty == true
                           ? NetworkImage(profile!.avatarUrl!)
                           : null,
                       child: profile?.avatarUrl?.trim().isNotEmpty == true
                           ? null
                           : Text(
                               fallback,
-                              style: const TextStyle(fontWeight: FontWeight.w900),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
                     ),
                   ),
@@ -126,7 +171,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       body: IndexedStack(index: _index, children: screens),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
+        onDestinationSelected: _navigate,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),

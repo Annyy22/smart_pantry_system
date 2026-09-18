@@ -77,7 +77,7 @@ class RecommendationEngine {
           ingredient.unit,
         );
 
-        if (pantryQty >= requiredQty) {
+        if (pantryQty > 0 && pantryQty >= requiredQty) {
           available++;
           if (pantryExpiry[name] == ExpiryStatus.expiringSoon) expiring++;
         }
@@ -110,10 +110,12 @@ class RecommendationEngine {
       }
 
       final totalMinutes = recipe.prepTime + recipe.cookTime;
-      if (totalMinutes <= profile.maxPrepTime) {
+      if (recipe.hasKnownTime && totalMinutes <= profile.maxPrepTime) {
         score += 8;
-        reasons.add('Fits your ${profile.maxPrepTime}-minute cooking preference');
-      } else {
+        reasons.add(
+          'Fits your ${profile.maxPrepTime}-minute cooking preference',
+        );
+      } else if (recipe.hasKnownTime) {
         score -= 8;
       }
 
@@ -134,20 +136,29 @@ class RecommendationEngine {
 
       if (todaySteps >= 8000 && (recipe.protein ?? 0) >= 20) {
         score += 6;
-        reasons.add('Higher-protein choice after ${todaySteps.round()} steps today');
+        reasons.add(
+          'Higher-protein choice after ${todaySteps.round()} steps today',
+        );
       }
-      if (todayBurn >= 400 && recipe.calories != null && recipe.calories! > 600) {
+      if (todayBurn >= 400 &&
+          recipe.calories != null &&
+          recipe.calories! > 600) {
         score += 4;
-        reasons.add('Helps replenish energy after ${todayBurn.round()} kcal burned today');
+        reasons.add(
+          'Helps replenish energy after ${todayBurn.round()} kcal burned today',
+        );
       }
       if (todaySleep > 0 && todaySleep < 6 && tags.contains('energizing')) {
         score += 5;
-        reasons.add('Energizing choice after ${todaySleep.toStringAsFixed(1)} h sleep');
+        reasons.add(
+          'Energizing choice after ${todaySleep.toStringAsFixed(1)} h sleep',
+        );
       }
 
       if (weather != null) {
         final condition = weather.condition.toLowerCase();
-        final rainy = condition.contains('rain') || condition.contains('drizzle');
+        final rainy =
+            condition.contains('rain') || condition.contains('drizzle');
         final warm = weather.temperatureC >= 28;
         final weatherWords = {
           condition,

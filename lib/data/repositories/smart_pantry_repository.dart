@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/utils/unit_converter.dart';
 import '../models/models.dart';
 import '../services/health_connect_service.dart';
 import '../services/local_db_service.dart';
@@ -38,7 +37,7 @@ class SmartPantryRepository {
         .select()
         .eq('id', _userId)
         .maybeSingle();
-    if (existing != null) return Profile.fromJson(existing);
+    if (existing != null) return _profileWithAvatar(existing);
     final metadata = _client.auth.currentUser?.userMetadata ?? const {};
     final created = await _client
         .from('profiles')
@@ -52,13 +51,60 @@ class SmartPantryRepository {
     return Profile.fromJson(created);
   }
 
+  Future<String> uploadAvatar(Uint8List bytes, String extension) async {
+    if (bytes.length > 5 * 1024 * 1024)
+      throw Exception('Choose a photo smaller than 5 MB.');
+    final ext = extension.toLowerCase() == 'png' ? 'png' : 'jpg';
+    final path = '$_userId/${DateTime.now().microsecondsSinceEpoch}.$ext';
+    await _client.storage
+        .from('avatars')
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(
+            contentType: ext == 'png' ? 'image/png' : 'image/jpeg',
+          ),
+        );
+    return path;
+  }
+
+  Future<Profile> _profileWithAvatar(Map<String, dynamic> row) async {
+    final values = Map<String, dynamic>.from(row);
+    final avatar = values['avatar_url'] as String?;
+    if (avatar != null && avatar.isNotEmpty && !avatar.startsWith('http')) {
+      values['preferences'] = {
+        ...?values['preferences'] as Map<String, dynamic>?,
+        'avatar_storage_path': avatar,
+      };
+      try {
+        values['avatar_url'] = await _client.storage
+            .from('avatars')
+            .createSignedUrl(avatar, 3600);
+      } catch (_) {
+        values['avatar_url'] = null;
+      }
+    }
+    return Profile.fromJson(values);
+  }
+
   Future<Profile> saveProfile(Profile profile) async {
+    final values = profile.toJson();
+    final avatar = profile.avatarUrl;
+    if (avatar != null && !avatar.startsWith('http')) {
+      values['avatar_url'] = avatar;
+      values['preferences'] = {
+        ...values['preferences'] as Map<String, dynamic>,
+        'avatar_storage_path': avatar,
+      };
+    } else if (profile.preferences['avatar_storage_path'] != null) {
+      values['avatar_url'] = profile.preferences['avatar_storage_path'];
+    }
     final result = await _client
         .from('profiles')
-        .upsert(profile.toJson())
+        .upsert(values)
         .select()
         .single();
-    return Profile.fromJson(result);
+    return _profileWithAvatar(result);
   }
 
   Future<bool> isOnboardingComplete() async {
@@ -393,12 +439,29 @@ class SmartPantryRepository {
       )
     ''')
         .eq('is_active', true)
+        .eq('dataset_source', 'howtocook')
         .order('title')
-        .limit(250);
-    return data
+        .limit(1000);
+    final recipes = data
         .map(Recipe.fromJson)
-        .where((recipe) => recipe.instructions.isNotEmpty)
+        .where((r) => r.instructions.isNotEmpty)
         .toList();
+    final actions = await getRecipeActions();
+    final existingIds = recipes.map((r) => r.id).toSet();
+    final oldIds = actions
+        .map((a) => a['recipe_id'] as String)
+        .where((id) => !existingIds.contains(id))
+        .toList();
+    if (oldIds.isNotEmpty) {
+      final archived = await _client
+          .from('recipes')
+          .select(
+            '*, recipe_ingredients(quantity, unit, preparation_note, ingredients(name))',
+          )
+          .inFilter('id', oldIds);
+      recipes.addAll(archived.map(Recipe.fromJson));
+    }
+    return recipes;
   }
 
   Future<Recipe> getRecipeById(String id) async {
@@ -486,9 +549,13 @@ class SmartPantryRepository {
     ]);
   }
 
-  Future<String> confirmCooking(String recipeId, double servings) async {
+  Future<String> confirmCooking(
+    String recipeId,
+    double servings, {
+    bool originalQuantities = false,
+  }) async {
     final result = await _client.rpc(
-      'confirm_cooking',
+      originalQuantities ? 'record_source_recipe_cooking' : 'confirm_cooking',
       params: {'p_recipe_id': recipeId, 'p_servings': servings},
     );
     return result.toString();
@@ -523,7 +590,9 @@ class SmartPantryRepository {
     final recipe = await getRecipeById(recipeId);
     final pantry = await getPantryItems();
     final shopping = await getShoppingItems();
-    final factor = recipe.baseServings <= 0 ? 1 : servings / recipe.baseServings;
+    final factor = recipe.baseServings <= 0
+        ? 1
+        : servings / recipe.baseServings;
     var count = 0;
 
     for (final ingredient in recipe.ingredients) {
@@ -537,8 +606,9 @@ class SmartPantryRepository {
                 item.unit.trim().toLowerCase() == normalizedUnit,
           )
           .fold<double>(0, (sum, item) => sum + item.quantity);
-      final missing =
-          (required - available).clamp(0, double.infinity).toDouble();
+      final missing = (required - available)
+          .clamp(0, double.infinity)
+          .toDouble();
 
       ShoppingItem? existing;
       for (final item in shopping) {

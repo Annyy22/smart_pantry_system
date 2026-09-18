@@ -71,8 +71,7 @@ class Profile {
       dietaryRestrictions: List<String>.from(
         json['dietary_restrictions'] ?? const [],
       ),
-      dietaryLifestyle:
-          (json['dietary_lifestyle'] ?? 'omnivore') as String,
+      dietaryLifestyle: (json['dietary_lifestyle'] ?? 'omnivore') as String,
       preferredCuisines: List<String>.from(
         json['preferred_cuisines'] ?? const [],
       ),
@@ -86,13 +85,11 @@ class Profile {
       saltLevel: (json['salt_level'] ?? 'medium') as String,
       expiryWarningDays: (json['expiry_warning_days'] ?? 3) as int,
       notificationEnabled: (json['notification_enabled'] ?? true) as bool,
-      dailyMealReminders:
-          (preferences['daily_meal_reminders'] ?? true) as bool,
-      healthConnectEnabled:
-          (json['health_connect_enabled'] ?? false) as bool,
+      dailyMealReminders: (preferences['daily_meal_reminders'] ?? true) as bool,
+      healthConnectEnabled: (json['health_connect_enabled'] ?? false) as bool,
       maxPrepTime: (json['max_prep_time'] ?? 60) as int,
-      servingPreference: switch (
-          (json['serving_preference'] ?? '2').toString()) {
+      servingPreference: switch ((json['serving_preference'] ?? '2')
+          .toString()) {
         '1' => 1,
         '2' => 2,
         '3-4' => 4,
@@ -125,41 +122,35 @@ class Profile {
     int? maxPrepTime,
     int? servingPreference,
     Map<String, dynamic>? preferences,
-  }) =>
-      Profile(
-        id: id,
-        displayName: displayName ?? this.displayName,
-        avatarUrl: avatarUrl ?? this.avatarUrl,
-        favoriteFoods: favoriteFoods ?? this.favoriteFoods,
-        dislikedFoods: dislikedFoods ?? this.dislikedFoods,
-        allergies: allergies ?? this.allergies,
-        dietaryRestrictions:
-            dietaryRestrictions ?? this.dietaryRestrictions,
-        dietaryLifestyle: dietaryLifestyle ?? this.dietaryLifestyle,
-        preferredCuisines: preferredCuisines ?? this.preferredCuisines,
-        preferredMealTypes:
-            preferredMealTypes ?? this.preferredMealTypes,
-        goals: goals ?? this.goals,
-        healthGoal: healthGoal ?? this.healthGoal,
-        spiceLevel: spiceLevel ?? this.spiceLevel,
-        oilLevel: oilLevel ?? this.oilLevel,
-        saltLevel: saltLevel ?? this.saltLevel,
-        expiryWarningDays: expiryWarningDays ?? this.expiryWarningDays,
-        notificationEnabled:
-            notificationEnabled ?? this.notificationEnabled,
-        dailyMealReminders:
-            dailyMealReminders ?? this.dailyMealReminders,
-        healthConnectEnabled:
-            healthConnectEnabled ?? this.healthConnectEnabled,
-        maxPrepTime: maxPrepTime ?? this.maxPrepTime,
-        servingPreference:
-            servingPreference ?? this.servingPreference,
-        preferences: preferences ?? this.preferences,
-      );
+  }) => Profile(
+    id: id,
+    displayName: displayName ?? this.displayName,
+    avatarUrl: avatarUrl ?? this.avatarUrl,
+    favoriteFoods: favoriteFoods ?? this.favoriteFoods,
+    dislikedFoods: dislikedFoods ?? this.dislikedFoods,
+    allergies: allergies ?? this.allergies,
+    dietaryRestrictions: dietaryRestrictions ?? this.dietaryRestrictions,
+    dietaryLifestyle: dietaryLifestyle ?? this.dietaryLifestyle,
+    preferredCuisines: preferredCuisines ?? this.preferredCuisines,
+    preferredMealTypes: preferredMealTypes ?? this.preferredMealTypes,
+    goals: goals ?? this.goals,
+    healthGoal: healthGoal ?? this.healthGoal,
+    spiceLevel: spiceLevel ?? this.spiceLevel,
+    oilLevel: oilLevel ?? this.oilLevel,
+    saltLevel: saltLevel ?? this.saltLevel,
+    expiryWarningDays: expiryWarningDays ?? this.expiryWarningDays,
+    notificationEnabled: notificationEnabled ?? this.notificationEnabled,
+    dailyMealReminders: dailyMealReminders ?? this.dailyMealReminders,
+    healthConnectEnabled: healthConnectEnabled ?? this.healthConnectEnabled,
+    maxPrepTime: maxPrepTime ?? this.maxPrepTime,
+    servingPreference: servingPreference ?? this.servingPreference,
+    preferences: preferences ?? this.preferences,
+  );
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'display_name': displayName,
+    'avatar_url': avatarUrl,
     'favorite_foods': favoriteFoods,
     'disliked_foods': dislikedFoods,
     'allergies': allergies,
@@ -178,10 +169,10 @@ class Profile {
     'serving_preference': servingPreference <= 1
         ? '1'
         : servingPreference == 2
-            ? '2'
-            : servingPreference <= 4
-                ? '3-4'
-                : '5+',
+        ? '2'
+        : servingPreference <= 4
+        ? '3-4'
+        : '5+',
     'preferences': {
       ...preferences,
       'goals': goals,
@@ -394,6 +385,9 @@ class Recipe {
     this.dietaryTags = const [],
     this.allergenTags = const [],
     this.weatherTags = const [],
+    this.datasetSource,
+    this.sourceRecordId,
+    this.sourceText,
   });
 
   final String id;
@@ -413,6 +407,24 @@ class Recipe {
   final List<String> dietaryTags;
   final List<String> allergenTags;
   final List<String> weatherTags;
+  final String? datasetSource;
+  final String? sourceRecordId;
+  final String? sourceText;
+  bool get isHowToCook => datasetSource == 'howtocook';
+  String? get quantityNotes {
+    final text = sourceText;
+    if (text == null) return null;
+    for (final section in text.split(RegExp(r'^##\s+', multiLine: true))) {
+      if (section.startsWith('计算') && section.contains('\n')) {
+        return section.substring(section.indexOf('\n') + 1).trim();
+      }
+    }
+    return null;
+  }
+
+  bool get hasKnownTime => prepTime + cookTime > 0;
+  String get timeLabel =>
+      hasKnownTime ? '${prepTime + cookTime} min' : 'Time not specified';
 
   factory Recipe.fromJson(Map<String, dynamic> json) => Recipe(
     id: json['id'] as String,
@@ -434,6 +446,9 @@ class Recipe {
     dietaryTags: List<String>.from(json['dietary_tags'] ?? const []),
     allergenTags: List<String>.from(json['allergen_tags'] ?? const []),
     weatherTags: List<String>.from(json['weather_tags'] ?? const []),
+    datasetSource: json['dataset_source'] as String?,
+    sourceRecordId: json['source_record_id'] as String?,
+    sourceText: (json['nutritional_info'] as Map?)?['source_text'] as String?,
   );
 
   static List<String> _instructionSteps(Map<String, dynamic> json) {
@@ -441,7 +456,7 @@ class Recipe {
         .map((step) => step.trim())
         .where((step) => step.isNotEmpty)
         .toList();
-    if (raw.length != 1) return raw;
+    if (raw.length != 1 || json['dataset_source'] == 'howtocook') return raw;
 
     final sentences = RegExp(r'[^.!?]+(?:[.!?]+|$)')
         .allMatches(raw.first)

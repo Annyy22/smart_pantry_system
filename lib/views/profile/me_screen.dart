@@ -12,7 +12,8 @@ import 'cooking_history_screen.dart';
 import 'profile_screen.dart';
 
 class MeScreen extends StatelessWidget {
-  const MeScreen({super.key});
+  const MeScreen({required this.onBrowseRecipes, super.key});
+  final VoidCallback onBrowseRecipes;
 
   Future<void> _openHealth(BuildContext context) async {
     await Navigator.push<void>(
@@ -20,8 +21,12 @@ class MeScreen extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => MultiProvider(
           providers: [
-            ChangeNotifierProvider.value(value: context.read<HealthViewModel>()),
-            ChangeNotifierProvider.value(value: context.read<ProfileViewModel>()),
+            ChangeNotifierProvider.value(
+              value: context.read<HealthViewModel>(),
+            ),
+            ChangeNotifierProvider.value(
+              value: context.read<ProfileViewModel>(),
+            ),
           ],
           child: const HealthScreen(),
         ),
@@ -50,8 +55,12 @@ class MeScreen extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => MultiProvider(
           providers: [
-            ChangeNotifierProvider.value(value: context.read<ProfileViewModel>()),
-            ChangeNotifierProvider.value(value: context.read<HealthViewModel>()),
+            ChangeNotifierProvider.value(
+              value: context.read<ProfileViewModel>(),
+            ),
+            ChangeNotifierProvider.value(
+              value: context.read<HealthViewModel>(),
+            ),
             ChangeNotifierProvider.value(
               value: context.read<CookingHistoryViewModel>(),
             ),
@@ -77,7 +86,9 @@ class MeScreen extends StatelessWidget {
                 'Profile & Settings',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
               ),
-              subtitle: Text('Manage your Smart Pantry account and preferences'),
+              subtitle: Text(
+                'Manage your Smart Pantry account and preferences',
+              ),
             ),
             ListTile(
               leading: const Icon(Icons.manage_accounts_outlined),
@@ -106,18 +117,6 @@ class MeScreen extends StatelessWidget {
                 _openHistory(context);
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.refresh),
-              title: const Text('Refresh Profile & Library'),
-              onTap: () async {
-                Navigator.pop(sheetContext);
-                await Future.wait([
-                  context.read<ProfileViewModel>().load(),
-                  context.read<RecipeLibraryViewModel>().load(),
-                  context.read<CookingHistoryViewModel>().load(),
-                ]);
-              },
-            ),
             const Divider(),
             ListTile(
               iconColor: AppColors.red,
@@ -141,9 +140,15 @@ class MeScreen extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => MultiProvider(
           providers: [
-            ChangeNotifierProvider.value(value: context.read<RecipeViewModel>()),
-            ChangeNotifierProvider.value(value: context.read<PantryViewModel>()),
-            ChangeNotifierProvider.value(value: context.read<ShoppingViewModel>()),
+            ChangeNotifierProvider.value(
+              value: context.read<RecipeViewModel>(),
+            ),
+            ChangeNotifierProvider.value(
+              value: context.read<PantryViewModel>(),
+            ),
+            ChangeNotifierProvider.value(
+              value: context.read<ShoppingViewModel>(),
+            ),
             ChangeNotifierProvider.value(
               value: context.read<CookingHistoryViewModel>(),
             ),
@@ -166,7 +171,10 @@ class MeScreen extends StatelessWidget {
       return Center(
         child: profileVm.isLoading
             ? const CircularProgressIndicator()
-            : FilledButton(onPressed: profileVm.load, child: const Text('Load profile')),
+            : FilledButton(
+                onPressed: profileVm.load,
+                child: const Text('Load profile'),
+              ),
       );
     }
 
@@ -182,150 +190,176 @@ class MeScreen extends StatelessWidget {
 
     return DefaultTabController(
       length: 3,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 12, 10),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Me',
-                    style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Profile settings',
-                  onPressed: () => _openMenu(context),
-                  icon: const Icon(Icons.menu),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              children: [
-                CircleAvatar(
-                  radius: 45,
-                  backgroundColor: AppColors.peach,
-                  foregroundColor: AppColors.primary,
-                  backgroundImage: profile.avatarUrl?.trim().isNotEmpty == true
-                      ? NetworkImage(profile.avatarUrl!)
-                      : null,
-                  child: profile.avatarUrl?.trim().isNotEmpty == true
-                      ? null
-                      : Text(
-                          name.substring(0, 1).toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 30,
+      child: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Me',
+                          style: TextStyle(
+                            fontSize: 25,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  name,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Goal: ${profile.healthGoal.replaceAll('_', ' ')}',
-                  style: const TextStyle(color: AppColors.muted),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _CountStat(value: liked.length, label: 'Liked'),
-                    const SizedBox(width: 34),
-                    _CountStat(value: saved.length, label: 'Saved'),
-                    const SizedBox(width: 34),
-                    _CountStat(value: history.entries.length, label: 'Cooked'),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => _openProfileSettings(context),
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Edit profile'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          const TabBar(
-            tabs: [
-              Tab(icon: Icon(Icons.favorite), text: 'Liked'),
-              Tab(icon: Icon(Icons.bookmark), text: 'Saved'),
-              Tab(icon: Icon(Icons.restaurant_menu), text: 'History'),
-            ],
-          ),
-          Expanded(
-            child: TabBarView(
-              children: [
-                _RecipeLibraryGrid(
-                  recipes: liked,
-                  emptyIcon: Icons.favorite_border,
-                  emptyTitle: 'No liked recipes yet',
-                  emptyMessage: 'Tap the heart on a recipe to keep it here.',
-                  onOpen: (recipe) => _openRecipe(context, recipe),
-                ),
-                _RecipeLibraryGrid(
-                  recipes: saved,
-                  emptyIcon: Icons.bookmark_border,
-                  emptyTitle: 'No saved recipes yet',
-                  emptyMessage: 'Save recipes you want to cook later.',
-                  onOpen: (recipe) => _openRecipe(context, recipe),
-                ),
-                history.entries.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.history,
-                        title: 'No cooking history',
-                        message: 'Recipes you confirm as cooked will appear here.',
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
-                        itemCount: history.entries.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
-                        itemBuilder: (context, index) {
-                          final entry = history.entries[index];
-                          return Card(
-                            child: ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor: AppColors.peach,
-                                backgroundImage:
-                                    entry.recipeImageUrl?.trim().isNotEmpty == true
-                                    ? NetworkImage(entry.recipeImageUrl!)
-                                    : null,
-                                child: entry.recipeImageUrl?.trim().isNotEmpty == true
-                                    ? null
-                                    : const Icon(
-                                        Icons.restaurant,
-                                        color: AppColors.primary,
-                                      ),
-                              ),
-                              title: Text(
-                                entry.recipeTitle,
-                                style: const TextStyle(fontWeight: FontWeight.w800),
-                              ),
-                              subtitle: Text(
-                                '${entry.selectedServings.toInt()} serving${entry.selectedServings == 1 ? '' : 's'} • ${DateFormat('d MMM yyyy, h:mm a').format(entry.confirmedAt.toLocal())}',
-                              ),
-                            ),
-                          );
-                        },
                       ),
-              ],
+                      IconButton(
+                        tooltip: 'Profile settings',
+                        onPressed: () => _openMenu(context),
+                        icon: const Icon(Icons.menu),
+                      ),
+                    ],
+                  ),
+                  CircleAvatar(
+                    radius: 42,
+                    backgroundColor: AppColors.peach,
+                    backgroundImage: profile.avatarUrl?.isNotEmpty == true
+                        ? NetworkImage(profile.avatarUrl!)
+                        : null,
+                    child: profile.avatarUrl?.isNotEmpty == true
+                        ? null
+                        : Text(
+                            name[0].toUpperCase(),
+                            style: const TextStyle(fontSize: 30),
+                          ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if ((profile.preferences['bio'] ?? '').toString().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        profile.preferences['bio'].toString(),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  const SizedBox(height: 14),
+                  Builder(
+                    builder: (tabContext) => Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        for (final stat in [
+                          (library.likedRecipeIds.length, 'Liked', 0),
+                          (library.savedRecipeIds.length, 'Saved', 1),
+                          (history.entries.length, 'Cooked', 2),
+                        ])
+                          InkWell(
+                            onTap: () =>
+                                DefaultTabController.of(tabContext)
+                                    .animateTo(stat.$3),
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: _CountStat(value: stat.$1, label: stat.$2),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _openProfileSettings(context),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Edit profile'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
+          SliverPersistentHeader(pinned: true, delegate: _LibraryTabs()),
         ],
+        body: TabBarView(
+          children: [
+            _RecipeLibraryGrid(
+              recipes: liked,
+              emptyTitle: 'Your liked recipes',
+              emptyMessage: 'Find a recipe and tap its heart to add it here.',
+              onBrowse: onBrowseRecipes,
+              onOpen: (recipe) => _openRecipe(context, recipe),
+            ),
+            _RecipeLibraryGrid(
+              recipes: saved,
+              emptyTitle: 'Your saved recipes',
+              emptyMessage:
+                  'Find a recipe and tap its bookmark to save it here.',
+              onBrowse: onBrowseRecipes,
+              onOpen: (recipe) => _openRecipe(context, recipe),
+            ),
+            GridView.builder(
+              padding: const EdgeInsets.all(12),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 200,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: .65,
+              ),
+              itemCount: history.entries.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0)
+                  return _AddRecipeTile(
+                    title: 'Cook something new',
+                    message: 'Completed recipes appear here.',
+                    onTap: onBrowseRecipes,
+                  );
+                final entry = history.entries[index - 1];
+                return _PortraitRecipeTile(
+                  title: entry.recipeTitle,
+                  imageUrl: entry.recipeImageUrl,
+                  subtitle: DateFormat('d MMM yyyy')
+                      .format(entry.confirmedAt.toLocal()),
+                  onTap: () async {
+                    final recipe = await recipeVm.loadDetails(entry.recipeId);
+                    if (!context.mounted) return;
+                    if (recipe != null) {
+                      _openRecipe(context, recipe);
+                    } else {
+                      showError(context, recipeVm.error);
+                    }
+                  },
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+class _LibraryTabs extends SliverPersistentHeaderDelegate {
+  @override
+  double get minExtent => 72;
+  @override
+  double get maxExtent => 72;
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => ColoredBox(
+    color: Theme.of(context).scaffoldBackgroundColor,
+    child: const TabBar(
+      tabs: [
+        Tab(icon: Icon(Icons.favorite_outline), text: 'Liked'),
+        Tab(icon: Icon(Icons.bookmark_outline), text: 'Saved'),
+        Tab(icon: Icon(Icons.history), text: 'History'),
+      ],
+    ),
+  );
+  @override
+  bool shouldRebuild(covariant _LibraryTabs oldDelegate) => false;
 }
 
 class _CountStat extends StatelessWidget {
@@ -349,79 +383,165 @@ class _CountStat extends StatelessWidget {
 class _RecipeLibraryGrid extends StatelessWidget {
   const _RecipeLibraryGrid({
     required this.recipes,
-    required this.emptyIcon,
     required this.emptyTitle,
     required this.emptyMessage,
     required this.onOpen,
+    required this.onBrowse,
   });
-
   final List<Recipe> recipes;
-  final IconData emptyIcon;
   final String emptyTitle;
   final String emptyMessage;
   final ValueChanged<Recipe> onOpen;
+  final VoidCallback onBrowse;
 
   @override
-  Widget build(BuildContext context) {
-    if (recipes.isEmpty) {
-      return EmptyState(
-        icon: emptyIcon,
-        title: emptyTitle,
-        message: emptyMessage,
+  Widget build(BuildContext context) => GridView.builder(
+    padding: const EdgeInsets.all(12),
+    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 200,
+      crossAxisSpacing: 8,
+      mainAxisSpacing: 8,
+      childAspectRatio: .65,
+    ),
+    itemCount: recipes.length + 1,
+    itemBuilder: (context, index) {
+      if (index == 0)
+        return _AddRecipeTile(
+          title: emptyTitle,
+          message: emptyMessage,
+          onTap: onBrowse,
+        );
+      final recipe = recipes[index - 1];
+      return _PortraitRecipeTile(
+        title: recipe.title,
+        imageUrl: recipe.imageUrl,
+        subtitle: recipe.timeLabel,
+        onTap: () => onOpen(recipe),
       );
-    }
-    return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 4,
-        mainAxisSpacing: 4,
-        childAspectRatio: .76,
+    },
+  );
+}
+
+class _AddRecipeTile extends StatelessWidget {
+  const _AddRecipeTile({
+    required this.title,
+    required this.message,
+    required this.onTap,
+  });
+  final String title;
+  final String message;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Card(
+    color: AppColors.peach,
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Center(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.add_circle_outline,
+                  size: 42,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-      itemCount: recipes.length,
-      itemBuilder: (context, index) {
-        final recipe = recipes[index];
-        return InkWell(
-          onTap: () => onOpen(recipe),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: SizedBox.expand(
-                    child: recipe.imageUrl?.trim().isNotEmpty == true
-                        ? Image.network(
-                            recipe.imageUrl!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const _FallbackImage(),
-                          )
-                        : const _FallbackImage(),
+    ),
+  );
+}
+
+class _PortraitRecipeTile extends StatelessWidget {
+  const _PortraitRecipeTile({
+    required this.title,
+    required this.onTap,
+    this.imageUrl,
+    this.subtitle,
+  });
+  final String title;
+  final String? imageUrl;
+  final String? subtitle;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (imageUrl?.isNotEmpty == true)
+            Image.network(
+              imageUrl!,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const _FallbackImage(),
+            )
+          else
+            const _FallbackImage(),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Colors.black87],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 10,
+            right: 10,
+            bottom: 12,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                recipe.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-              ),
-            ],
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    style: const TextStyle(color: Colors.white70, fontSize: 11),
+                  ),
+              ],
+            ),
           ),
-        );
-      },
-    );
-  }
+        ],
+      ),
+    ),
+  );
 }
 
 class _FallbackImage extends StatelessWidget {
   const _FallbackImage();
-
   @override
   Widget build(BuildContext context) => Container(
     color: AppColors.peach,
     alignment: Alignment.center,
-    child: const Icon(Icons.ramen_dining, color: AppColors.primary, size: 36),
+    child: const Icon(Icons.ramen_dining, color: AppColors.primary, size: 40),
   );
 }

@@ -6,7 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
-import 'cooking_guide_screen.dart';
+import 'enhanced_cooking_guide_screen.dart';
 
 class RecipeDetailScreen extends StatefulWidget {
   const RecipeDetailScreen({required this.recipe, super.key});
@@ -32,7 +32,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   }
 
   Future<void> _loadDetails() async {
-    final detail = await context.read<RecipeViewModel>().loadDetails(widget.recipe.id);
+    final detail = await context.read<RecipeViewModel>().loadDetails(
+      widget.recipe.id,
+    );
     if (!mounted || detail == null) return;
     setState(() {
       _loadedRecipe = detail;
@@ -52,15 +54,16 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       )
       ..writeln()
       ..writeln('Servings: ${_servings.toInt()}')
-      ..writeln('Time: ${recipe.prepTime + recipe.cookTime} min')
+      ..writeln('Time: ${recipe.timeLabel}')
       ..writeln('Difficulty: ${recipe.difficulty}')
       ..writeln()
       ..writeln('Ingredients:');
 
     for (final ingredient in recipe.ingredients) {
       buffer.writeln(
-        '- ${quantityLabel(ingredient.quantity * _scale)} '
-        '${ingredient.unit} ${ingredient.name}',
+        recipe.isHowToCook
+            ? '- ${ingredient.name}'
+            : '- ${quantityLabel(ingredient.quantity * _scale)} ${ingredient.unit} ${ingredient.name}',
       );
     }
 
@@ -74,10 +77,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     }
 
     await SharePlus.instance.share(
-      ShareParams(
-        subject: recipe.title,
-        text: buffer.toString().trim(),
-      ),
+      ShareParams(subject: recipe.title, text: buffer.toString().trim()),
     );
   }
 
@@ -93,12 +93,17 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Choose how many servings you cooked. Pantry quantities will be deducted using this portion size.',
+              Text(
+                _recipe.isHowToCook
+                    ? 'Choose how many servings you cooked. This recipe uses original quantities: history will be saved, but update pantry amounts manually after cooking.'
+                    : 'Choose how many servings you cooked. Pantry quantities will be deducted using this portion size.',
               ),
               const SizedBox(height: 20),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFF2EA),
                   borderRadius: BorderRadius.circular(18),
@@ -178,7 +183,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Cooking confirmed for ${confirmedServings.toInt()} ${confirmedServings == 1 ? 'serving' : 'servings'}. Pantry quantities and shortages were updated.',
+            _recipe.isHowToCook
+                ? 'Cooking saved to history. Update used pantry quantities manually.'
+                : 'Cooking confirmed for ${confirmedServings.toInt()} ${confirmedServings == 1 ? 'serving' : 'servings'}. Pantry quantities and shortages were updated.',
           ),
         ),
       );
@@ -188,6 +195,19 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   }
 
   Future<void> _addMissingToShoppingList() async {
+    if (_recipe.isHowToCook) {
+      final shopping = context.read<ShoppingViewModel>();
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => ChangeNotifierProvider.value(
+          value: shopping,
+          child: _SourceShoppingEditor(recipe: _recipe),
+        ),
+      );
+      return;
+    }
     final vm = context.read<RecipeViewModel>();
     final added = await vm.addMissingToShoppingList(_recipe, _servings);
     if (!mounted) return;
@@ -265,9 +285,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                     children: [
                       Text(
                         recipe.title,
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -284,7 +303,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                         children: [
                           Chip(
                             avatar: const Icon(Icons.schedule, size: 18),
-                            label: Text('${recipe.prepTime + recipe.cookTime} min'),
+                            label: Text(recipe.timeLabel),
                           ),
                           Chip(
                             avatar: const Icon(
@@ -307,7 +326,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             ),
                           if (recipe.protein != null)
                             Chip(
-                              avatar: const Icon(Icons.fitness_center, size: 18),
+                              avatar: const Icon(
+                                Icons.fitness_center,
+                                size: 18,
+                              ),
                               label: Text(
                                 '${quantityLabel(recipe.protein! * _scale)} g protein',
                               ),
@@ -331,11 +353,54 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                                ...insight.reasons.map((reason) => Text('• $reason')),
+                                ...insight.reasons.map(
+                                  (reason) => Text('• $reason'),
+                                ),
                               ],
                             ),
                           ),
                         ),
+                      ],
+                      if (recipe.isHowToCook) ...[
+                        const SizedBox(height: 16),
+                        const Text(
+                          'HowToCook · Chinese home cooking',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const Text(
+                          'Use the original quantities below. Formula-based amounts cannot be scaled automatically.',
+                        ),
+                        if (recipe.quantityNotes?.isNotEmpty == true)
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Quantities from the recipe',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  SelectableText(recipe.quantityNotes!),
+                                ],
+                              ),
+                            ),
+                          ),
+                        if (recipe.sourceText != null)
+                          ExpansionTile(
+                            title: const Text(
+                              'Original recipe, quantities & notes',
+                            ),
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: SelectableText(recipe.sourceText!),
+                              ),
+                            ],
+                          ),
                       ],
                       const SizedBox(height: 24),
                       Row(
@@ -351,7 +416,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             child: Text(
                               '${_servings.toInt()}',
-                              style: const TextStyle(fontWeight: FontWeight.w800),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                           IconButton.filledTonal(
@@ -373,11 +440,17 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             ),
                             title: Text(
                               ingredient.name,
-                              style: const TextStyle(fontWeight: FontWeight.w700),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                             trailing: Text(
-                              '${quantityLabel(ingredient.quantity * _scale)} ${ingredient.unit}',
-                              style: const TextStyle(fontWeight: FontWeight.w800),
+                              recipe.isHowToCook
+                                  ? 'See quantities'
+                                  : '${quantityLabel(ingredient.quantity * _scale)} ${ingredient.unit}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                             subtitle: ingredient.note == null
                                 ? null
@@ -393,12 +466,14 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             onPressed: recipe.instructions.isEmpty
                                 ? null
                                 : () => Navigator.push<void>(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            CookingGuideScreen(recipe: recipe),
-                                      ),
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          EnhancedCookingGuideScreen(
+                                            recipe: recipe,
+                                          ),
                                     ),
+                                  ),
                             icon: const Icon(Icons.animation),
                             label: const Text('Animated Guide'),
                           ),
@@ -428,7 +503,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                   const SizedBox(width: 14),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           'Step ${entry.$1 + 1}',
@@ -467,7 +543,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
               child: OutlinedButton.icon(
                 onPressed: loading ? null : _addMissingToShoppingList,
                 icon: const Icon(Icons.add_shopping_cart),
-                label: const Text('Add missing'),
+                label: Text(
+                  recipe.isHowToCook ? 'Plan shopping' : 'Add missing',
+                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -483,4 +561,175 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       ),
     );
   }
+}
+
+class _SourceShoppingEditor extends StatefulWidget {
+  const _SourceShoppingEditor({required this.recipe});
+  final Recipe recipe;
+  @override
+  State<_SourceShoppingEditor> createState() => _SourceShoppingEditorState();
+}
+
+class _SourceShoppingEditorState extends State<_SourceShoppingEditor> {
+  final _form = GlobalKey<FormState>();
+  late final _names = widget.recipe.ingredients
+      .map((i) => TextEditingController(text: i.name))
+      .toList();
+  late final _quantities = widget.recipe.ingredients
+      .map((_) => TextEditingController())
+      .toList();
+  late final _units = widget.recipe.ingredients
+      .map((_) => TextEditingController(text: 'piece'))
+      .toList();
+  final Set<int> _selected = {};
+  bool _saving = false;
+  @override
+  void dispose() {
+    for (final c in [..._names, ..._quantities, ..._units]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() => _saving = true);
+    final vm = context.read<ShoppingViewModel>();
+    for (final index in _selected.toList()) {
+      final ok = await vm.add(
+        _names[index].text.trim(),
+        double.parse(_quantities[index].text),
+        _units[index].text.trim(),
+        recipeId: widget.recipe.id,
+      );
+      if (!mounted) return;
+      if (!ok) {
+        setState(() => _saving = false);
+        showError(context, vm.error);
+        return;
+      }
+      setState(() => _selected.remove(index));
+    }
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        MediaQuery.viewInsetsOf(context).bottom + 16,
+      ),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * .75,
+        child: Column(
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Plan shopping',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close',
+                  onPressed: _saving ? null : () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const Text(
+              'Select what you need and enter the amount to buy. Check the original recipe for quantities and tools.',
+            ),
+            Expanded(
+              child: Form(
+                key: _form,
+                child: ListView(
+                  children: [
+                    for (var i = 0; i < _names.length; i++)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Column(
+                            children: [
+                              CheckboxListTile(
+                                value: _selected.contains(i),
+                                title: Text(widget.recipe.ingredients[i].name),
+                                onChanged: _saving
+                                    ? null
+                                    : (value) => setState(() {
+                                        value == true
+                                            ? _selected.add(i)
+                                            : _selected.remove(i);
+                                      }),
+                              ),
+                              if (_selected.contains(i)) ...[
+                                TextFormField(
+                                  controller: _names[i],
+                                  decoration: const InputDecoration(
+                                    labelText: 'Item name',
+                                  ),
+                                  validator: (v) =>
+                                      v == null || v.trim().isEmpty
+                                      ? 'Enter a name'
+                                      : null,
+                                ),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: _quantities[i],
+                                        keyboardType:
+                                            const TextInputType.numberWithOptions(
+                                              decimal: true,
+                                            ),
+                                        decoration: const InputDecoration(
+                                          labelText: 'Quantity',
+                                        ),
+                                        validator: (v) {
+                                          final n = double.tryParse(v ?? '');
+                                          return n == null ||
+                                                  !n.isFinite ||
+                                                  n <= 0
+                                              ? 'Enter a positive amount'
+                                              : null;
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: _units[i],
+                                        decoration: const InputDecoration(
+                                          labelText: 'Unit',
+                                        ),
+                                        validator: (v) =>
+                                            v == null || v.trim().isEmpty
+                                            ? 'Enter a unit'
+                                            : null,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            FilledButton(
+              onPressed: _saving || _selected.isEmpty ? null : _save,
+              child: Text(_saving ? 'Adding…' : 'Add selected items'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

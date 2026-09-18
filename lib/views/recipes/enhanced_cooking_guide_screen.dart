@@ -22,7 +22,9 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   late final AnimationController _animation;
   final Set<int> _completed = {};
   Timer? _timer;
+  Timer? _actionTimer;
   int _step = 0;
+  int _actionIndex = 0;
   int? _timerTotalSeconds;
   int? _timerRemainingSeconds;
   bool _timerRunning = false;
@@ -35,29 +37,48 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       duration: const Duration(milliseconds: 2200),
     )..repeat();
     _prepareTimer();
+    _actionTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted ||
+          widget.recipe.instructions.isEmpty ||
+          _actions.length < 2 ||
+          MediaQuery.disableAnimationsOf(context))
+        return;
+      setState(() => _actionIndex = (_actionIndex + 1) % _actions.length);
+      _animation
+        ..reset()
+        ..repeat();
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     _animation.dispose();
+    _actionTimer?.cancel();
     super.dispose();
   }
 
   String get _instruction => widget.recipe.instructions[_step];
-  CookingAction get _action => CookingActionDetector.detect(_instruction);
+  List<CookingAction> get _actions =>
+      CookingActionDetector.detectAll(_instruction);
+  CookingAction get _action =>
+      _actions[_actionIndex.clamp(0, _actions.length - 1)];
 
   Duration? _durationFor(String instruction) {
     final text = instruction.toLowerCase();
     final match = RegExp(
-      r'(\d+(?:\.\d+)?)\s*(seconds?|secs?|minutes?|mins?)',
+      r'(\d+(?:\.\d+)?)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?|秒钟?|分钟|小时)',
     ).firstMatch(text);
     if (match == null) return null;
     final amount = double.tryParse(match.group(1) ?? '');
     if (amount == null) return null;
     final unit = match.group(2) ?? '';
-    final seconds = unit.startsWith('m') ? (amount * 60).round() : amount.round();
-    return Duration(seconds: seconds.clamp(1, 7200));
+    final seconds = (unit.startsWith('h') || unit == '小时')
+        ? (amount * 3600).round()
+        : (unit.startsWith('m') || unit == '分钟')
+        ? (amount * 60).round()
+        : amount.round();
+    return Duration(seconds: seconds.clamp(1, 86400));
   }
 
   void _prepareTimer() {
@@ -86,10 +107,13 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
         setState(() {
           _timerRemainingSeconds = 0;
           _timerRunning = false;
-          _completed.add(_step);
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Timer complete — this step is ready.')),
+          const SnackBar(
+            content: Text(
+              'Timer finished. Check the food before marking this step complete.',
+            ),
+          ),
         );
       } else {
         setState(() => _timerRemainingSeconds = next);
@@ -115,6 +139,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     _timer?.cancel();
     setState(() {
       _step = index.clamp(0, widget.recipe.instructions.length - 1).toInt();
+      _actionIndex = 0;
       _prepareTimer();
     });
     _animation
@@ -129,38 +154,33 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
           final name = ingredient.name.trim().toLowerCase();
           if (name.isEmpty) return false;
           return instruction.contains(name) ||
-              name.split(' ').any((part) => part.length >= 4 && instruction.contains(part));
+              name
+                  .split(' ')
+                  .any(
+                    (part) => part.length >= 4 && instruction.contains(part),
+                  );
         })
         .take(5)
         .toList();
   }
 
   String _guidance(CookingAction action) => switch (action) {
-        CookingAction.crackEgg =>
-          'Crack on a flat surface, open over the bowl and check for shell pieces.',
-        CookingAction.season =>
-          'Add seasoning gradually, distribute it evenly, then taste before adding more.',
-        CookingAction.fry =>
-          'Keep the pan at the required heat and watch the colour change shown in the animation.',
-        CookingAction.chop =>
-          'Use a stable board, curl your fingertips back and make even cuts.',
-        CookingAction.mix =>
-          'Move around the full bowl so ingredients combine evenly, including the bottom.',
-        CookingAction.pour =>
-          'Pour gradually and watch the amount so the mixture does not become too wet.',
-        CookingAction.boil =>
-          'Watch the bubbles and reduce the heat if the instruction calls for a simmer.',
-        CookingAction.bake =>
-          'Preheat first when required and avoid opening the oven repeatedly while cooking.',
-        CookingAction.steam =>
-          'Keep enough water below the steamer and avoid lifting the lid too often.',
-        CookingAction.wash =>
-          'Rinse thoroughly and drain excess water before moving to the next step.',
-        CookingAction.serve =>
-          'Plate carefully, add the final garnish and check the serving temperature.',
-        CookingAction.prepare =>
-          'Read the full instruction first, prepare the needed ingredients, then complete the action.',
-      };
+    CookingAction.crackEgg =>
+      'Crack on a flat surface, open over the bowl and check for shell pieces.',
+    CookingAction.season => 'Add seasoning gradually, distribute it evenly, then taste before adding more.',
+    CookingAction.fry => 'Keep the pan at the required heat and watch the colour change shown in the animation.',
+    CookingAction.chop =>
+      'Use a stable board, curl your fingertips back and make even cuts.',
+    CookingAction.mix => 'Move around the full bowl so ingredients combine evenly, including the bottom.',
+    CookingAction.pour => 'Pour gradually and watch the amount so the mixture does not become too wet.',
+    CookingAction.boil => 'Watch the bubbles and reduce the heat if the instruction calls for a simmer.',
+    CookingAction.bake => 'Preheat first when required and avoid opening the oven repeatedly while cooking.',
+    CookingAction.steam => 'Keep enough water below the steamer and avoid lifting the lid too often.',
+    CookingAction.wash =>
+      'Rinse thoroughly and drain excess water before moving to the next step.',
+    CookingAction.serve => 'Plate carefully, add the final garnish and check the serving temperature.',
+    CookingAction.prepare => 'Read the full instruction first, prepare the needed ingredients, then complete the action.',
+  };
 
   String _formatTimer(int seconds) {
     final minutes = seconds ~/ 60;
@@ -179,10 +199,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
             tween: Tween(begin: .5, end: 1),
             duration: const Duration(milliseconds: 650),
             curve: Curves.elasticOut,
-            builder: (context, scale, child) => Transform.scale(
-              scale: scale,
-              child: child,
-            ),
+            builder: (context, scale, child) =>
+                Transform.scale(scale: scale, child: child),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -257,10 +275,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: progress),
               duration: const Duration(milliseconds: 450),
-              builder: (_, value, __) => LinearProgressIndicator(
-                value: value,
-                minHeight: 6,
-              ),
+              builder: (_, value, __) =>
+                  LinearProgressIndicator(value: value, minHeight: 6),
             ),
             Expanded(
               child: ListView(
@@ -269,7 +285,10 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
                         decoration: BoxDecoration(
                           color: complete
                               ? const Color(0xFFE3F2E8)
@@ -282,16 +301,22 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                             AnimatedSwitcher(
                               duration: const Duration(milliseconds: 250),
                               child: Icon(
-                                complete ? Icons.check_circle : Icons.play_circle_outline,
+                                complete
+                                    ? Icons.check_circle
+                                    : Icons.play_circle_outline,
                                 key: ValueKey(complete),
                                 size: 18,
-                                color: complete ? AppColors.green : AppColors.primary,
+                                color: complete
+                                    ? AppColors.green
+                                    : AppColors.primary,
                               ),
                             ),
                             const SizedBox(width: 6),
                             Text(
                               'Step ${_step + 1} of ${instructions.length}',
-                              style: const TextStyle(fontWeight: FontWeight.w900),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
                           ],
                         ),
@@ -309,10 +334,32 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     ],
                   ),
                   const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final entry in _actions.indexed)
+                        ChoiceChip(
+                          label: Text(
+                            '${entry.$1 + 1}. ${CookingActionDetector.label(entry.$2).replaceFirst('Animated action: ', '')}',
+                          ),
+                          selected: _actionIndex == entry.$1,
+                          onSelected: (_) {
+                            setState(() => _actionIndex = entry.$1);
+                            _animation
+                              ..reset()
+                              ..repeat();
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   AnimatedBuilder(
                     animation: _animation,
                     builder: (context, _) {
-                      final pulse = .97 + .03 * math.sin(_animation.value * math.pi * 2).abs();
+                      final pulse =
+                          .97 +
+                          .03 * math.sin(_animation.value * math.pi * 2).abs();
                       return Transform.scale(
                         scale: pulse,
                         child: Container(
@@ -344,18 +391,30 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                   left: 14,
                                   top: 14,
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: .94),
+                                      color: Colors.white.withValues(
+                                        alpha: .94,
+                                      ),
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                     child: Row(
                                       children: [
-                                        const Icon(Icons.animation, size: 17, color: AppColors.primary),
+                                        const Icon(
+                                          Icons.animation,
+                                          size: 17,
+                                          color: AppColors.primary,
+                                        ),
                                         const SizedBox(width: 5),
                                         Text(
                                           CookingActionDetector.label(_action)
-                                              .replaceFirst('Animated action: ', ''),
+                                              .replaceFirst(
+                                                'Animated action: ',
+                                                '',
+                                              ),
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w800,
                                             fontSize: 11,
@@ -391,7 +450,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                       children: [
                         Text(
                           _instruction,
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(
                                 fontWeight: FontWeight.w900,
                                 height: 1.35,
                               ),
@@ -406,7 +466,10 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.tips_and_updates_outlined, color: AppColors.green),
+                              const Icon(
+                                Icons.tips_and_updates_outlined,
+                                color: AppColors.green,
+                              ),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
@@ -462,12 +525,17 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                             ),
                             child: const Row(
                               children: [
-                                Icon(Icons.check_circle, color: AppColors.green),
+                                Icon(
+                                  Icons.check_circle,
+                                  color: AppColors.green,
+                                ),
                                 SizedBox(width: 9),
                                 Expanded(
                                   child: Text(
                                     'Step completed — continue when you are ready.',
-                                    style: TextStyle(fontWeight: FontWeight.w800),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -477,7 +545,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                             key: const ValueKey('mark'),
                             width: double.infinity,
                             child: OutlinedButton.icon(
-                              onPressed: () => setState(() => _completed.add(_step)),
+                              onPressed: () =>
+                                  setState(() => _completed.add(_step)),
                               icon: const Icon(Icons.check_circle_outline),
                               label: const Text('Mark this step complete'),
                             ),
@@ -543,45 +612,48 @@ class _TimerPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFF2EA),
-          borderRadius: BorderRadius.circular(18),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF2EA),
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: Row(
+      children: [
+        CircleAvatar(
+          backgroundColor: Colors.white,
+          foregroundColor: complete ? AppColors.green : AppColors.primary,
+          child: Icon(complete ? Icons.check : Icons.timer_outlined),
         ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: Colors.white,
-              foregroundColor: complete ? AppColors.green : AppColors.primary,
-              child: Icon(complete ? Icons.check : Icons.timer_outlined),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    complete ? 'Timer complete' : 'Step timer',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  Text(
-                    display,
-                    style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
-                  ),
-                ],
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                complete ? 'Timer complete' : 'Step timer',
+                style: const TextStyle(fontWeight: FontWeight.w800),
               ),
-            ),
-            IconButton.filledTonal(
-              tooltip: running ? 'Pause timer' : 'Start timer',
-              onPressed: onStartPause,
-              icon: Icon(running ? Icons.pause : Icons.play_arrow),
-            ),
-            IconButton(
-              tooltip: 'Reset timer',
-              onPressed: onReset,
-              icon: const Icon(Icons.replay),
-            ),
-          ],
+              Text(
+                display,
+                style: const TextStyle(
+                  fontSize: 23,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
         ),
-      );
+        IconButton.filledTonal(
+          tooltip: running ? 'Pause timer' : 'Start timer',
+          onPressed: onStartPause,
+          icon: Icon(running ? Icons.pause : Icons.play_arrow),
+        ),
+        IconButton(
+          tooltip: 'Reset timer',
+          onPressed: onReset,
+          icon: const Icon(Icons.replay),
+        ),
+      ],
+    ),
+  );
 }

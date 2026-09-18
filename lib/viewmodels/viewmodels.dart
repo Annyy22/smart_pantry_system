@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -100,7 +101,8 @@ class AuthViewModel extends LoadableViewModel {
       command(() => _repository.signIn(email, password));
 
   Future<bool> signUp(String name, String email, String password) => command(
-    () => _repository.signUp(email: email, password: password, displayName: name),
+    () =>
+        _repository.signUp(email: email, password: password, displayName: name),
   );
 
   Future<bool> resetPassword(String email) =>
@@ -130,18 +132,30 @@ class ProfileViewModel extends LoadableViewModel {
 
   Future<void> load() async {
     final loaded = await guard(_repository.getProfile);
-    if (loaded != null) profile = loaded;
+    if (loaded != null) {
+      profile = loaded;
+      notifyListeners();
+    }
   }
+
+  Future<String?> uploadAvatar(Uint8List bytes, String extension) =>
+      guard(() => _repository.uploadAvatar(bytes, extension));
 
   Future<bool> save(Profile value) async {
     final saved = await guard(() => _repository.saveProfile(value));
-    if (saved != null) profile = saved;
+    if (saved != null) {
+      profile = saved;
+      notifyListeners();
+    }
     return saved != null;
   }
 
   Future<bool> completeOnboarding(Profile value) async {
     final saved = await guard(() => _repository.completeOnboarding(value));
-    if (saved != null) profile = saved;
+    if (saved != null) {
+      profile = saved;
+      notifyListeners();
+    }
     return saved != null;
   }
 }
@@ -187,7 +201,10 @@ class PantryViewModel extends LoadableViewModel {
 
   Future<void> load() async {
     final loaded = await guard(_repository.getPantryItems);
-    if (loaded != null) items = loaded;
+    if (loaded != null) {
+      items = loaded;
+      notifyListeners();
+    }
   }
 
   Future<bool> save(PantryItem item, {required bool isNew}) async {
@@ -219,15 +236,25 @@ class ShoppingViewModel extends LoadableViewModel {
 
   Future<void> load() async {
     final loaded = await guard(_repository.getShoppingItems);
-    if (loaded != null) items = loaded;
+    if (loaded != null) {
+      items = loaded;
+      notifyListeners();
+    }
   }
 
-  Future<bool> add(String name, double quantity, String unit) async {
+  Future<bool> add(
+    String name,
+    double quantity,
+    String unit, {
+    String? recipeId,
+  }) async {
     final succeeded = await command(
       () => _repository.addShoppingItem(
         name: name,
         quantity: quantity,
         unit: unit,
+        recipeId: recipeId,
+        source: recipeId == null ? 'manual' : 'recipe',
       ),
     );
     if (!succeeded) return false;
@@ -300,7 +327,9 @@ class RecipeViewModel extends LoadableViewModel {
 
   List<Recipe> get rankedRecipes {
     final result = recipes
-        .where((recipe) => insights.containsKey(recipe.id))
+        .where(
+          (recipe) => recipe.isHowToCook && insights.containsKey(recipe.id),
+        )
         .toList();
     result.sort(
       (a, b) =>
@@ -320,7 +349,9 @@ class RecipeViewModel extends LoadableViewModel {
     final matchesDifficulty =
         difficulty == 'all' || recipe.difficulty == difficulty;
     final matchesTime =
-        maxMinutes == 0 || recipe.prepTime + recipe.cookTime <= maxMinutes;
+        maxMinutes == 0 ||
+        (recipe.hasKnownTime &&
+            recipe.prepTime + recipe.cookTime <= maxMinutes);
     return matchesText && matchesDifficulty && matchesTime;
   }).toList();
 
@@ -392,7 +423,7 @@ class RecipeViewModel extends LoadableViewModel {
         healthRecords: health,
         weather: currentWeather,
       );
-      if (ranked.isNotEmpty) insights = ranked;
+      insights = ranked;
       weather = currentWeather;
       lastRecommendationRefresh = DateTime.now();
       notifyListeners();
@@ -415,7 +446,11 @@ class RecipeViewModel extends LoadableViewModel {
 
   Future<bool> confirmCooking(Recipe recipe, double servings) async {
     final result = await guard(
-      () => _repository.confirmCooking(recipe.id, servings),
+      () => _repository.confirmCooking(
+        recipe.id,
+        servings,
+        originalQuantities: recipe.isHowToCook,
+      ),
     );
     return result != null;
   }
@@ -484,7 +519,10 @@ class CookingHistoryViewModel extends LoadableViewModel {
 
   Future<void> load() async {
     final loaded = await guard(_repository.getCookingHistory);
-    if (loaded != null) entries = loaded;
+    if (loaded != null) {
+      entries = loaded;
+      notifyListeners();
+    }
   }
 }
 
@@ -495,7 +533,10 @@ class HealthViewModel extends LoadableViewModel {
 
   Future<void> load() async {
     final loaded = await guard(_repository.getHealthRecords);
-    if (loaded != null) records = loaded;
+    if (loaded != null) {
+      records = loaded;
+      notifyListeners();
+    }
   }
 
   HealthRecord? latestToday(String type) {
@@ -559,7 +600,10 @@ class NotificationViewModel extends LoadableViewModel {
     final loaded = await guard(
       () => _repository.getNotifications(generate: generate),
     );
-    if (loaded != null) notifications = loaded;
+    if (loaded != null) {
+      notifications = loaded;
+      notifyListeners();
+    }
   }
 
   Future<void> markRead(String id) async {

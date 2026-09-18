@@ -119,10 +119,8 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                     child: Text(
                       instruction,
                       key: ValueKey(_step),
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            height: 1.35,
-                          ),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w800, height: 1.35),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -161,9 +159,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                       ? Icons.check
                       : Icons.arrow_forward,
                 ),
-                label: Text(
-                  _step == instructions.length - 1 ? 'Done' : 'Next',
-                ),
+                label: Text(_step == instructions.length - 1 ? 'Done' : 'Next'),
               ),
             ),
           ],
@@ -189,93 +185,68 @@ enum CookingAction {
 }
 
 class CookingActionDetector {
-  static CookingAction detect(String instruction) {
-    final text = instruction.toLowerCase();
-    if (text.contains('crack') ||
-        text.contains('break the egg') ||
-        text.contains('beat the egg')) {
-      return CookingAction.crackEgg;
+  static final _patterns = <CookingAction, String>{
+    CookingAction.crackEgg: r'crack|break the egg|打入|磕.*蛋|打鸡蛋',
+    CookingAction.wash: r'wash|rinse|洗净|清洗|冲洗|淘洗',
+    CookingAction.chop: r'chop|slice|dice|cut|mince|peel|切|剁|去皮|削皮|拍碎',
+    CookingAction.mix:
+        r'mix|stir(?![ -]?fry)|whisk|blend|knead|marinate|combine|搅|拌|揉|腌|打散',
+    CookingAction.pour: r'pour|add|drizzle|drain|倒入|加入|放入|沥干|加水|加油',
+    CookingAction.season: r'season|sprinkle|调味|撒|加盐|加糖',
+    CookingAction.fry: r'fry|sear|sauté|saute|grill|brown|炒|煎|炸|热锅|开火|翻面',
+    CookingAction.boil: r'boil|simmer|blanch|煮|炖|焯|烧开|煲',
+    CookingAction.bake: r'bake|roast|toast|microwave|oven|烤|烘|微波',
+    CookingAction.steam: r'steam|蒸',
+    CookingAction.serve: r'serve|plate|garnish|盛|装盘|出锅|关火',
+    CookingAction.prepare: r'rest|wait|cool|soak|cover|静置|冷却|浸泡|盖上|等待|备用',
+  };
+
+  /// Keep every recognised action, in the order it occurs in the instruction.
+  static List<CookingAction> detectAll(String instruction) {
+    final matches = <(int, CookingAction)>[];
+    for (final entry in _patterns.entries) {
+      for (final match in RegExp(
+        entry.value,
+        caseSensitive: false,
+      ).allMatches(instruction)) {
+        // Negated optional advice must not become a positive instruction.
+        final prefix = instruction.substring(
+          math.max(0, match.start - 8),
+          match.start,
+        );
+        if (RegExp(
+          r'不要|无需|勿|do not|don.t',
+          caseSensitive: false,
+        ).hasMatch(prefix))
+          continue;
+        matches.add((match.start, entry.key));
+      }
     }
-    if (text.contains('salt') ||
-        text.contains('pepper') ||
-        text.contains('season') ||
-        text.contains('sprinkle')) {
-      return CookingAction.season;
+    matches.sort((a, b) => a.$1.compareTo(b.$1));
+    final actions = <CookingAction>[];
+    for (final match in matches) {
+      if (actions.isEmpty || actions.last != match.$2) actions.add(match.$2);
     }
-    if (text.contains('fry') ||
-        text.contains('sear') ||
-        text.contains('sauté') ||
-        text.contains('saute') ||
-        text.contains('grill') ||
-        text.contains('pan') ||
-        text.contains('brown')) {
-      return CookingAction.fry;
-    }
-    if (text.contains('chop') ||
-        text.contains('slice') ||
-        text.contains('dice') ||
-        text.contains('cut') ||
-        text.contains('mince') ||
-        text.contains('peel')) {
-      return CookingAction.chop;
-    }
-    if (text.contains('mix') ||
-        text.contains('stir') ||
-        text.contains('whisk') ||
-        text.contains('blend') ||
-        text.contains('knead') ||
-        text.contains('marinate') ||
-        text.contains('combine')) {
-      return CookingAction.mix;
-    }
-    if (text.contains('pour') ||
-        text.contains('add water') ||
-        text.contains('add oil') ||
-        text.contains('drizzle') ||
-        text.contains('drain')) {
-      return CookingAction.pour;
-    }
-    if (text.contains('boil') ||
-        text.contains('simmer') ||
-        text.contains('blanch')) {
-      return CookingAction.boil;
-    }
-    if (text.contains('bake') ||
-        text.contains('roast') ||
-        text.contains('toast') ||
-        text.contains('microwave') ||
-        text.contains('oven')) {
-      return CookingAction.bake;
-    }
-    if (text.contains('steam')) return CookingAction.steam;
-    if (text.contains('wash') || text.contains('rinse')) {
-      return CookingAction.wash;
-    }
-    if (text.contains('serve') ||
-        text.contains('plate') ||
-        text.contains('garnish')) {
-      return CookingAction.serve;
-    }
-    if (text.contains('cook') || text.contains('heat')) {
-      return CookingAction.fry;
-    }
-    return CookingAction.prepare;
+    return actions.isEmpty ? [CookingAction.prepare] : actions;
   }
 
+  static CookingAction detect(String instruction) =>
+      detectAll(instruction).first;
+
   static String label(CookingAction action) => switch (action) {
-        CookingAction.crackEgg => 'Animated action: crack and add the egg',
-        CookingAction.season => 'Animated action: shake seasoning into the bowl',
-        CookingAction.fry => 'Animated action: cook until the food changes colour',
-        CookingAction.chop => 'Animated action: chop the ingredient',
-        CookingAction.mix => 'Animated action: stir and combine',
-        CookingAction.pour => 'Animated action: pour the ingredient',
-        CookingAction.boil => 'Animated action: boil or simmer',
-        CookingAction.bake => 'Animated action: bake or roast',
-        CookingAction.steam => 'Animated action: steam',
-        CookingAction.wash => 'Animated action: wash or rinse',
-        CookingAction.serve => 'Animated action: plate and serve',
-        CookingAction.prepare => 'Animated action: prepare this step',
-      };
+    CookingAction.crackEgg => 'Animated action: crack and add the egg',
+    CookingAction.season => 'Animated action: shake seasoning into the bowl',
+    CookingAction.fry => 'Animated action: cook until the food changes colour',
+    CookingAction.chop => 'Animated action: chop the ingredient',
+    CookingAction.mix => 'Animated action: stir and combine',
+    CookingAction.pour => 'Animated action: pour the ingredient',
+    CookingAction.boil => 'Animated action: boil or simmer',
+    CookingAction.bake => 'Animated action: bake or roast',
+    CookingAction.steam => 'Animated action: steam',
+    CookingAction.wash => 'Animated action: wash or rinse',
+    CookingAction.serve => 'Animated action: plate and serve',
+    CookingAction.prepare => 'Animated action: prepare this step',
+  };
 }
 
 class CookingActionPainter extends CustomPainter {
@@ -332,12 +303,15 @@ class CookingActionPainter extends CustomPainter {
     }
   }
 
-  Paint _paint(Color color, {PaintingStyle style = PaintingStyle.fill, double width = 4}) =>
-      Paint()
-        ..color = color
-        ..style = style
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round;
+  Paint _paint(
+    Color color, {
+    PaintingStyle style = PaintingStyle.fill,
+    double width = 4,
+  }) => Paint()
+    ..color = color
+    ..style = style
+    ..strokeWidth = width
+    ..strokeCap = StrokeCap.round;
 
   void _bowl(Canvas canvas, Offset center, {double width = 150}) {
     final rect = Rect.fromCenter(
@@ -426,7 +400,9 @@ class CookingActionPainter extends CustomPainter {
     final isChicken = instruction.toLowerCase().contains('chicken');
     final cooked = Curves.easeInOut.transform(progress);
     final rawColor = isChicken ? const Color(0xFFF3A6A6) : Colors.white;
-    final cookedColor = isChicken ? const Color(0xFFB56B3A) : const Color(0xFFFFF3C4);
+    final cookedColor = isChicken
+        ? const Color(0xFFB56B3A)
+        : const Color(0xFFFFF3C4);
     final foodColor = Color.lerp(rawColor, cookedColor, cooked)!;
     canvas.drawOval(
       Rect.fromCenter(
@@ -440,7 +416,9 @@ class CookingActionPainter extends CustomPainter {
       canvas.drawCircle(
         panCenter,
         21,
-        _paint(Color.lerp(const Color(0xFFFFD54F), const Color(0xFFFFA000), cooked)!),
+        _paint(
+          Color.lerp(const Color(0xFFFFD54F), const Color(0xFFFFA000), cooked)!,
+        ),
       );
     }
   }
@@ -473,7 +451,8 @@ class CookingActionPainter extends CustomPainter {
         _paint(const Color(0xFF7CB342)),
       );
     }
-    final knifeY = center.dy - 40 + (math.sin(progress * math.pi * 4).abs() * 70);
+    final knifeY =
+        center.dy - 40 + (math.sin(progress * math.pi * 4).abs() * 70);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(center.dx - 70, knifeY, 135, 16),
@@ -577,7 +556,9 @@ class CookingActionPainter extends CustomPainter {
         ),
         const Radius.circular(10),
       ),
-      _paint(Color.lerp(const Color(0xFFFFCC80), const Color(0xFFFF8A65), glow)!),
+      _paint(
+        Color.lerp(const Color(0xFFFFCC80), const Color(0xFFFF8A65), glow)!,
+      ),
     );
   }
 

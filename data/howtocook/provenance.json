@@ -1,0 +1,9 @@
+{
+  "source": "https://github.com/Anduin2017/HowToCook",
+  "commit": "2b19c9e9ee926fd925a68207a57582a338813f9c",
+  "recipes": 307,
+  "with_explicit_total_time": 51,
+  "skipped_without_steps_or_ingredients": [
+    "dishes/meat_dish/农家一碗香/农家一碗香.md"
+  ]
+}

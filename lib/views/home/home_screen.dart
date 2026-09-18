@@ -37,11 +37,14 @@ class HomeScreen extends StatelessWidget {
   String _remaining(DateTime expiry) {
     final difference = expiry.difference(DateTime.now());
     if (difference.isNegative) return 'Expired';
-    if (difference.inHours < 1) return '${difference.inMinutes.clamp(0, 59)} min left';
+    if (difference.inHours < 1)
+      return '${difference.inMinutes.clamp(0, 59)} min left';
     if (difference.inHours < 24) return '${difference.inHours} h left';
     final days = difference.inDays;
     final hours = difference.inHours.remainder(24);
-    return hours == 0 ? '$days day${days == 1 ? '' : 's'} left' : '$days d $hours h left';
+    return hours == 0
+        ? '$days day${days == 1 ? '' : 's'} left'
+        : '$days d $hours h left';
   }
 
   @override
@@ -74,7 +77,10 @@ class HomeScreen extends StatelessWidget {
           else
             Row(
               children: [
-                const Text('Welcome home', style: TextStyle(fontWeight: FontWeight.w800)),
+                const Text(
+                  'Welcome home',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
                 const Spacer(),
                 Chip(
                   avatar: const Icon(Icons.track_changes, size: 17),
@@ -168,7 +174,10 @@ class HomeScreen extends StatelessWidget {
                                       borderRadius: 16,
                                     ),
                                     const Spacer(),
-                                    const Icon(Icons.schedule, color: AppColors.amber),
+                                    const Icon(
+                                      Icons.schedule,
+                                      color: AppColors.amber,
+                                    ),
                                   ],
                                 ),
                                 const Spacer(),
@@ -176,7 +185,9 @@ class HomeScreen extends StatelessWidget {
                                   item.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontWeight: FontWeight.w800),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
@@ -184,7 +195,10 @@ class HomeScreen extends StatelessWidget {
                                       ? 'Expiry date unavailable'
                                       : 'Expires ${DateFormat('d MMM yyyy, h:mm a').format(expiry)}',
                                   maxLines: 2,
-                                  style: const TextStyle(color: AppColors.muted, fontSize: 10),
+                                  style: const TextStyle(
+                                    color: AppColors.muted,
+                                    fontSize: 10,
+                                  ),
                                 ),
                                 if (expiry != null)
                                   Text(
@@ -282,7 +296,11 @@ class HomeScreen extends StatelessWidget {
   static String _title(String value) => value
       .replaceAll('_', ' ')
       .split(' ')
-      .map((word) => word.isEmpty ? word : '${word[0].toUpperCase()}${word.substring(1)}')
+      .map(
+        (word) => word.isEmpty
+            ? word
+            : '${word[0].toUpperCase()}${word.substring(1)}',
+      )
       .join(' ');
 }
 
@@ -292,39 +310,39 @@ class _WeatherSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFF3DE),
-          borderRadius: BorderRadius.circular(18),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF3DE),
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: Row(
+      children: [
+        const CircleAvatar(
+          backgroundColor: Colors.white,
+          foregroundColor: AppColors.amber,
+          child: Icon(Icons.light_mode),
         ),
-        child: Row(
-          children: [
-            const CircleAvatar(
-              backgroundColor: Colors.white,
-              foregroundColor: AppColors.amber,
-              child: Icon(Icons.light_mode),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${weather.locationName} • ${weather.condition}, ${weather.temperatureC.toStringAsFixed(0)}°C',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  Text(
-                    'Weather updated ${DateFormat('d MMM yyyy • h:mm a').format(weather.recordedAt.toLocal())}',
-                    style: const TextStyle(color: AppColors.muted, fontSize: 11),
-                  ),
-                ],
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${weather.locationName} • ${weather.condition}, ${weather.temperatureC.toStringAsFixed(0)}°C',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w800),
               ),
-            ),
-          ],
+              Text(
+                'Weather updated ${DateFormat('d MMM yyyy • h:mm a').format(weather.recordedAt.toLocal())}',
+                style: const TextStyle(color: AppColors.muted, fontSize: 11),
+              ),
+            ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 class _HealthGoal extends StatelessWidget {
@@ -343,30 +361,30 @@ class _HealthGoal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-          child: Column(
-            children: [
-              Icon(icon, color: color),
-              const SizedBox(height: 7),
-              Text(label, style: const TextStyle(fontSize: 11)),
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.muted, fontSize: 9),
-              ),
-            ],
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+      child: Column(
+        children: [
+          Icon(icon, color: color),
+          const SizedBox(height: 7),
+          Text(label, style: const TextStyle(fontSize: 11)),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
           ),
-        ),
-      );
+          const SizedBox(height: 3),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: AppColors.muted, fontSize: 9),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _QuickAction extends StatelessWidget {
@@ -383,102 +401,102 @@ class _QuickAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: color,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-            child: Column(
-              children: [
-                Icon(icon, color: AppColors.primary),
-                const SizedBox(height: 7),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-                ),
-              ],
+    color: color,
+    borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+        child: Column(
+          children: [
+            Icon(icon, color: AppColors.primary),
+            const SizedBox(height: 7),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
             ),
-          ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _RecipeCard extends StatelessWidget {
-  const _RecipeCard({
-    required this.recipe,
-    required this.onTap,
-    this.reason,
-  });
+  const _RecipeCard({required this.recipe, required this.onTap, this.reason});
   final Recipe recipe;
   final VoidCallback onTap;
   final String? reason;
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: 190,
-        child: Card(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  height: 115,
-                  width: double.infinity,
-                  child: recipe.imageUrl?.isNotEmpty == true
-                      ? Image.network(
-                          recipe.imageUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const _RecipeFallback(),
-                        )
-                      : const _RecipeFallback(),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(11),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        recipe.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
+    width: 190,
+    child: Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: 115,
+              width: double.infinity,
+              child: recipe.imageUrl?.isNotEmpty == true
+                  ? Image.network(
+                      recipe.imageUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const _RecipeFallback(),
+                    )
+                  : const _RecipeFallback(),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    recipe.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  if (reason != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      reason!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.green,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 10,
                       ),
-                      if (reason != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          reason!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.green,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          const Icon(Icons.schedule, size: 15, color: AppColors.primary),
-                          Text(
-                            ' ${recipe.prepTime + recipe.cookTime} mins',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ],
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.schedule,
+                        size: 15,
+                        color: AppColors.primary,
+                      ),
+                      Text(
+                        ' ${recipe.timeLabel}',
+                        style: const TextStyle(fontSize: 12),
                       ),
                     ],
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _RecipeFallback extends StatelessWidget {
@@ -486,8 +504,8 @@ class _RecipeFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        color: AppColors.peach,
-        alignment: Alignment.center,
-        child: const Icon(Icons.ramen_dining, size: 48, color: AppColors.primary),
-      );
+    color: AppColors.peach,
+    alignment: Alignment.center,
+    child: const Icon(Icons.ramen_dining, size: 48, color: AppColors.primary),
+  );
 }

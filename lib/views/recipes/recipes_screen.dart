@@ -14,7 +14,9 @@ Widget _withRecipeProviders(BuildContext context, Widget child) {
   return MultiProvider(
     providers: [
       ChangeNotifierProvider.value(value: context.read<RecipeViewModel>()),
-      ChangeNotifierProvider.value(value: context.read<RecipeLibraryViewModel>()),
+      ChangeNotifierProvider.value(
+        value: context.read<RecipeLibraryViewModel>(),
+      ),
       ChangeNotifierProvider.value(value: context.read<PantryViewModel>()),
       ChangeNotifierProvider.value(value: context.read<ShoppingViewModel>()),
       ChangeNotifierProvider.value(
@@ -29,10 +31,8 @@ Future<void> _openRecipeDetails(BuildContext context, Recipe recipe) {
   return Navigator.push<void>(
     context,
     MaterialPageRoute(
-      builder: (_) => _withRecipeProviders(
-        context,
-        RecipeDetailScreen(recipe: recipe),
-      ),
+      builder: (_) =>
+          _withRecipeProviders(context, RecipeDetailScreen(recipe: recipe)),
     ),
   );
 }
@@ -87,7 +87,10 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 20),
-              const Text('Categories', style: TextStyle(fontWeight: FontWeight.w800)),
+              const Text(
+                'Categories',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
@@ -114,7 +117,10 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 ],
               ),
               const SizedBox(height: 20),
-              const Text('Cooking time', style: TextStyle(fontWeight: FontWeight.w800)),
+              const Text(
+                'Cooking time',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
@@ -137,7 +143,10 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 ],
               ),
               const SizedBox(height: 20),
-              const Text('Difficulty', style: TextStyle(fontWeight: FontWeight.w800)),
+              const Text(
+                'Difficulty',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
@@ -201,7 +210,10 @@ class _RecipesScreenState extends State<RecipesScreen> {
                           children: [
                             Text(
                               'Recipe Discovery',
-                              style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
+                              style: TextStyle(
+                                fontSize: 25,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
                             Text(
                               'Recalculated from your pantry, health and weather',
@@ -226,7 +238,10 @@ class _RecipesScreenState extends State<RecipesScreen> {
                     const SizedBox(height: 8),
                     Text(
                       'Recommendations refreshed ${DateFormat('d MMM yyyy, h:mm a').format(vm.lastRecommendationRefresh!.toLocal())}',
-                      style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ],
@@ -267,14 +282,14 @@ class _RecipesScreenState extends State<RecipesScreen> {
                       onTap: recipes.isEmpty
                           ? null
                           : () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => _withRecipeProviders(
-                                    context,
-                                    _SurpriseRecipeScreen(recipes: recipes),
-                                  ),
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => _withRecipeProviders(
+                                  context,
+                                  _SurpriseRecipeScreen(recipes: recipes),
                                 ),
                               ),
+                            ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -287,14 +302,14 @@ class _RecipesScreenState extends State<RecipesScreen> {
                       onTap: vm.recipes.isEmpty
                           ? null
                           : () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => _withRecipeProviders(
-                                    context,
-                                    CookByIngredientScreen(recipes: vm.recipes),
-                                  ),
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => _withRecipeProviders(
+                                  context,
+                                  CookByIngredientScreen(recipes: vm.recipes),
                                 ),
                               ),
+                            ),
                     ),
                   ),
                 ],
@@ -312,11 +327,17 @@ class _RecipesScreenState extends State<RecipesScreen> {
                       children: [
                         Text(
                           'Recommended for You',
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
                         Text(
                           'Pull down anytime to recalculate the ranking',
-                          style: TextStyle(color: AppColors.muted, fontSize: 12),
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
+                          ),
                         ),
                       ],
                     ),
@@ -427,43 +448,46 @@ class _DiscoveryAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        color: color,
-        elevation: 0,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppColors.primary,
-                  child: Icon(icon),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(color: AppColors.muted, fontSize: 11),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+    color: color,
+    elevation: 0,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: Colors.white,
+              foregroundColor: AppColors.primary,
+              child: Icon(icon),
             ),
-          ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _RecipeTile extends StatelessWidget {
@@ -513,7 +537,10 @@ class _RecipeTile extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Colors.black.withOpacity(.48)],
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withOpacity(.48),
+                        ],
                       ),
                     ),
                   ),
@@ -523,7 +550,10 @@ class _RecipeTile extends StatelessWidget {
                     child: Chip(
                       visualDensity: VisualDensity.compact,
                       backgroundColor: Colors.white,
-                      label: Text(recipe.mealType, style: const TextStyle(fontSize: 11)),
+                      label: Text(
+                        recipe.mealType,
+                        style: const TextStyle(fontSize: 11),
+                      ),
                     ),
                   ),
                   Positioned(
@@ -532,7 +562,9 @@ class _RecipeTile extends StatelessWidget {
                     child: Row(
                       children: [
                         _RecipeActionButton(
-                          tooltip: library.isSaved(recipe.id) ? 'Remove saved recipe' : 'Save recipe',
+                          tooltip: library.isSaved(recipe.id)
+                              ? 'Remove saved recipe'
+                              : 'Save recipe',
                           icon: library.isSaved(recipe.id)
                               ? Icons.bookmark
                               : Icons.bookmark_border,
@@ -540,7 +572,9 @@ class _RecipeTile extends StatelessWidget {
                         ),
                         const SizedBox(width: 5),
                         _RecipeActionButton(
-                          tooltip: library.isLiked(recipe.id) ? 'Unlike recipe' : 'Like recipe',
+                          tooltip: library.isLiked(recipe.id)
+                              ? 'Unlike recipe'
+                              : 'Like recipe',
                           icon: library.isLiked(recipe.id)
                               ? Icons.favorite
                               : Icons.favorite_border,
@@ -561,7 +595,10 @@ class _RecipeTile extends StatelessWidget {
                     recipe.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 17,
+                    ),
                   ),
                   const SizedBox(height: 5),
                   if (insight != null && insight!.score > 0) ...[
@@ -580,7 +617,10 @@ class _RecipeTile extends StatelessWidget {
                         secondReason,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: AppColors.muted, fontSize: 10),
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 10,
+                        ),
                       ),
                   ] else
                     Text(
@@ -589,13 +629,22 @@ class _RecipeTile extends StatelessWidget {
                           : recipe.description,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                      ),
                     ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.schedule, size: 16, color: AppColors.primary),
-                      Text(' ${recipe.prepTime + recipe.cookTime} min'),
+                      const Icon(
+                        Icons.schedule,
+                        size: 16,
+                        color: AppColors.primary,
+                      ),
+                      Flexible(
+                        child: Text(' ${recipe.timeLabel}', maxLines: 2),
+                      ),
                       const SizedBox(width: 12),
                       const Icon(
                         Icons.signal_cellular_alt,
@@ -605,7 +654,10 @@ class _RecipeTile extends StatelessWidget {
                       Text(' ${recipe.difficulty}'),
                       if (recipe.calories != null) ...[
                         const Spacer(),
-                        Text('${recipe.calories} kcal', style: const TextStyle(fontSize: 12)),
+                        Text(
+                          '${recipe.calories} kcal',
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       ],
                     ],
                   ),
@@ -631,15 +683,25 @@ class _RecipeActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        shape: const CircleBorder(),
-        child: IconButton(
-          tooltip: tooltip,
-          visualDensity: VisualDensity.compact,
-          onPressed: onPressed,
-          icon: Icon(icon, size: 19, color: AppColors.primary),
+    color: Colors.white,
+    shape: const CircleBorder(),
+    child: IconButton(
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      onPressed: onPressed,
+      icon: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        transitionBuilder: (child, animation) =>
+            ScaleTransition(scale: animation, child: child),
+        child: Icon(
+          icon,
+          key: ValueKey(icon),
+          size: 19,
+          color: AppColors.primary,
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _RecipeImage extends StatelessWidget {
@@ -665,12 +727,12 @@ class _ImageFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        color: const Color(0xFFFFECDD),
-        alignment: Alignment.center,
-        child: showProgress
-            ? const CircularProgressIndicator()
-            : const Icon(Icons.ramen_dining, size: 64, color: AppColors.primary),
-      );
+    color: const Color(0xFFFFECDD),
+    alignment: Alignment.center,
+    child: showProgress
+        ? const CircularProgressIndicator()
+        : const Icon(Icons.ramen_dining, size: 64, color: AppColors.primary),
+  );
 }
 
 class _RecipeError extends StatelessWidget {
@@ -680,33 +742,37 @@ class _RecipeError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.cloud_off_outlined, size: 54, color: AppColors.primary),
-              const SizedBox(height: 12),
-              const Text(
-                'Recipes could not be loaded',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted),
-              ),
-              const SizedBox(height: 18),
-              FilledButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Try again'),
-              ),
-            ],
+    child: Padding(
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.cloud_off_outlined,
+            size: 54,
+            color: AppColors.primary,
           ),
-        ),
-      );
+          const SizedBox(height: 12),
+          const Text(
+            'Recipes could not be loaded',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.muted),
+          ),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Try again'),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _SurpriseRecipeScreen extends StatefulWidget {
@@ -720,102 +786,107 @@ class _SurpriseRecipeScreen extends StatefulWidget {
 class _SurpriseRecipeScreenState extends State<_SurpriseRecipeScreen> {
   Recipe? _revealed;
 
-  void _reveal() =>
-      setState(() => _revealed = widget.recipes[Random().nextInt(widget.recipes.length)]);
+  void _reveal() => setState(
+    () => _revealed = widget.recipes[Random().nextInt(widget.recipes.length)],
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Surprise Recipe')),
-        body: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            children: [
-              const Text(
-                "What's Under the Cover?",
-                style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Tap the cover to reveal a recipe.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted),
-              ),
-              const SizedBox(height: 28),
-              Expanded(
-                child: InkWell(
+    appBar: AppBar(title: const Text('Surprise Recipe')),
+    body: Padding(
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        children: [
+          const Text(
+            "What's Under the Cover?",
+            style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Tap the cover to reveal a recipe.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.muted),
+          ),
+          const SizedBox(height: 28),
+          Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(32),
+              onTap: _reveal,
+              child: Ink(
+                width: double.infinity,
+                decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(32),
-                  onTap: _reveal,
-                  child: Ink(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(32),
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFF08B4B), Color(0xFFD95E38)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                    ),
-                    child: _revealed == null
-                        ? const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.room_service_outlined, size: 120, color: Colors.white),
-                              SizedBox(height: 18),
-                              Text(
-                                'Tap to Reveal',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            children: [
-                              Expanded(
-                                child: ClipRRect(
-                                  borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(32),
-                                  ),
-                                  child: _RecipeImage(url: _revealed!.imageUrl),
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.all(20),
-                                child: Text(
-                                  _revealed!.title,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFF08B4B), Color(0xFFD95E38)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
                 ),
+                child: _revealed == null
+                    ? const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.room_service_outlined,
+                            size: 120,
+                            color: Colors.white,
+                          ),
+                          SizedBox(height: 18),
+                          Text(
+                            'Tap to Reveal',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        children: [
+                          Expanded(
+                            child: ClipRRect(
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(32),
+                              ),
+                              child: _RecipeImage(url: _revealed!.imageUrl),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Text(
+                              _revealed!.title,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
               ),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: _reveal,
-                  icon: const Icon(Icons.casino_outlined),
-                  label: Text(_revealed == null ? 'Reveal Recipe' : 'Try Another'),
-                ),
-              ),
-              if (_revealed != null)
-                TextButton(
-                  onPressed: () => _openRecipeDetails(context, _revealed!),
-                  child: const Text('View recipe'),
-                ),
-            ],
+            ),
           ),
-        ),
-      );
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _reveal,
+              icon: const Icon(Icons.casino_outlined),
+              label: Text(_revealed == null ? 'Reveal Recipe' : 'Try Another'),
+            ),
+          ),
+          if (_revealed != null)
+            TextButton(
+              onPressed: () => _openRecipeDetails(context, _revealed!),
+              child: const Text('View recipe'),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 class CookByIngredientScreen extends StatefulWidget {
@@ -835,8 +906,7 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
       for (final recipe in widget.recipes)
         for (final ingredient in recipe.ingredients)
           if (ingredient.name.trim().isNotEmpty) ingredient.name.trim(),
-    }.toList()
-      ..sort();
+    }.toList()..sort();
     if (_query.trim().isEmpty) return names;
     final query = _query.trim().toLowerCase();
     return names.where((name) => name.toLowerCase().contains(query)).toList();
@@ -848,7 +918,9 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
       final names = recipe.ingredients
           .map((item) => item.name.trim().toLowerCase())
           .toSet();
-      return _selected.every((item) => names.contains(item.trim().toLowerCase()));
+      return _selected.every(
+        (item) => names.contains(item.trim().toLowerCase()),
+      );
     }).toList();
   }
 
@@ -916,12 +988,13 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
                   )
                 : GridView.builder(
                     padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
-                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 180,
-                      mainAxisExtent: 96,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                    ),
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 180,
+                          mainAxisExtent: 96,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                        ),
                     itemCount: ingredients.length,
                     itemBuilder: (context, index) {
                       final ingredient = ingredients[index];
@@ -941,8 +1014,12 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
-                                  selected ? Icons.check_circle : Icons.eco_outlined,
-                                  color: selected ? AppColors.green : AppColors.primary,
+                                  selected
+                                      ? Icons.check_circle
+                                      : Icons.eco_outlined,
+                                  color: selected
+                                      ? AppColors.green
+                                      : AppColors.primary,
                                 ),
                                 const SizedBox(height: 7),
                                 Text(
@@ -950,7 +1027,9 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ],
                             ),
@@ -970,20 +1049,20 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
                   onPressed: _selected.isEmpty || matches.isEmpty
                       ? null
                       : () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => _withRecipeProviders(
-                                context,
-                                _IngredientResultsScreen(recipes: matches),
-                              ),
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => _withRecipeProviders(
+                              context,
+                              _IngredientResultsScreen(recipes: matches),
                             ),
                           ),
+                        ),
                   child: Text(
                     _selected.isEmpty
                         ? 'Select ingredients first'
                         : matches.isEmpty
-                            ? 'No matching recipes'
-                            : 'View ${matches.length} matching recipe${matches.length == 1 ? '' : 's'}',
+                        ? 'No matching recipes'
+                        : 'View ${matches.length} matching recipe${matches.length == 1 ? '' : 's'}',
                   ),
                 ),
               ),
@@ -1001,19 +1080,21 @@ class _IngredientResultsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: Text('${recipes.length} matching recipe${recipes.length == 1 ? '' : 's'}'),
-        ),
-        body: GridView.builder(
-          padding: const EdgeInsets.all(18),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 420,
-            mainAxisExtent: 320,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-          ),
-          itemCount: recipes.length,
-          itemBuilder: (context, index) => _RecipeTile(recipe: recipes[index]),
-        ),
-      );
+    appBar: AppBar(
+      title: Text(
+        '${recipes.length} matching recipe${recipes.length == 1 ? '' : 's'}',
+      ),
+    ),
+    body: GridView.builder(
+      padding: const EdgeInsets.all(18),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 420,
+        mainAxisExtent: 320,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+      ),
+      itemCount: recipes.length,
+      itemBuilder: (context, index) => _RecipeTile(recipe: recipes[index]),
+    ),
+  );
 }
