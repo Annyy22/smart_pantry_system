@@ -13,6 +13,7 @@ from urllib.parse import quote
 
 SOURCE = Path(sys.argv[1]).resolve()
 ROOT = Path(__file__).resolve().parents[1]
+ENGLISH_TITLES = json.loads((ROOT / 'data/howtocook/english_titles.json').read_text(encoding='utf-8'))
 COMMIT = subprocess.check_output(['git', '-C', str(SOURCE), 'rev-parse', 'HEAD'], text=True).strip()
 CATEGORIES = {'vegetable_dish', 'meat_dish', 'aquatic', 'staple', 'soup', 'breakfast'}
 
@@ -67,6 +68,8 @@ for path in sorted((SOURCE / 'dishes').rglob('*.md')):
             local = (path.parent / target).resolve()
             if local.is_file() and local.is_relative_to(SOURCE):
                 image_url = 'https://raw.githubusercontent.com/Anduin2017/HowToCook/' + COMMIT + '/' + quote(str(local.relative_to(SOURCE)), safe='/')
+    # A missing name must be translated explicitly before adding a new recipe.
+    title = ENGLISH_TITLES[str(relative)]
     rows.append(dict(title=title, description=clean('\n'.join(intro.splitlines()[1:])),
         ingredients=ingredients, instructions=instructions, prep_time=0,
         cook_time=int(total.group(1)) if total else None,

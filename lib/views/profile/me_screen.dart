@@ -135,22 +135,28 @@ class MeScreen extends StatelessWidget {
   }
 
   Future<void> _openRecipe(BuildContext context, Recipe recipe) async {
+    final recipeVm = context.read<RecipeViewModel>();
+    final libraryVm = context.read<RecipeLibraryViewModel>();
+    final pantryVm = context.read<PantryViewModel>();
+    final shoppingVm = context.read<ShoppingViewModel>();
+    final historyVm = context.read<CookingHistoryViewModel>();
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
         builder: (_) => MultiProvider(
           providers: [
             ChangeNotifierProvider.value(
-              value: context.read<RecipeViewModel>(),
+              value: recipeVm,
+            ),
+            ChangeNotifierProvider.value(value: libraryVm),
+            ChangeNotifierProvider.value(
+              value: pantryVm,
             ),
             ChangeNotifierProvider.value(
-              value: context.read<PantryViewModel>(),
+              value: shoppingVm,
             ),
             ChangeNotifierProvider.value(
-              value: context.read<ShoppingViewModel>(),
-            ),
-            ChangeNotifierProvider.value(
-              value: context.read<CookingHistoryViewModel>(),
+              value: historyVm,
             ),
           ],
           child: RecipeDetailScreen(recipe: recipe),
@@ -178,12 +184,10 @@ class MeScreen extends StatelessWidget {
       );
     }
 
-    final liked = recipeVm.recipes
-        .where((recipe) => library.likedRecipeIds.contains(recipe.id))
-        .toList();
-    final saved = recipeVm.recipes
-        .where((recipe) => library.savedRecipeIds.contains(recipe.id))
-        .toList();
+    final liked = library.newestFirst(recipeVm.recipes
+        .where((recipe) => library.likedRecipeIds.contains(recipe.id)));
+    final saved = library.newestFirst(recipeVm.recipes
+        .where((recipe) => library.savedRecipeIds.contains(recipe.id)));
     final name = profile.displayName.trim().isEmpty
         ? 'Smart Pantry User'
         : profile.displayName.trim();
@@ -255,9 +259,8 @@ class MeScreen extends StatelessWidget {
                           (history.entries.length, 'Cooked', 2),
                         ])
                           InkWell(
-                            onTap: () =>
-                                DefaultTabController.of(tabContext)
-                                    .animateTo(stat.$3),
+                            onTap: () => DefaultTabController.of(tabContext)
+                                .animateTo(stat.$3),
                             child: Padding(
                               padding: const EdgeInsets.all(10),
                               child: _CountStat(value: stat.$1, label: stat.$2),
@@ -305,27 +308,34 @@ class MeScreen extends StatelessWidget {
                 crossAxisSpacing: 8,
                 childAspectRatio: .65,
               ),
-              itemCount: history.entries.length + 1,
+              itemCount: history.entries.length +
+                  (history.entries.length <= 5 ? 1 : 0),
               itemBuilder: (context, index) {
-                if (index == 0)
+                if (index == history.entries.length)
                   return _AddRecipeTile(
                     title: 'Cook something new',
                     message: 'Completed recipes appear here.',
                     onTap: onBrowseRecipes,
                   );
-                final entry = history.entries[index - 1];
+                final entry = history.entries[index];
                 return _PortraitRecipeTile(
                   title: entry.recipeTitle,
                   imageUrl: entry.recipeImageUrl,
                   subtitle: DateFormat('d MMM yyyy')
                       .format(entry.confirmedAt.toLocal()),
                   onTap: () async {
-                    final recipe = await recipeVm.loadDetails(entry.recipeId);
-                    if (!context.mounted) return;
-                    if (recipe != null) {
-                      _openRecipe(context, recipe);
-                    } else {
-                      showError(context, recipeVm.error);
+                    try {
+                      final recipe = await recipeVm.loadDetails(entry.recipeId);
+                      if (!context.mounted) return;
+                      if (recipe != null) {
+                        _openRecipe(context, recipe);
+                      } else {
+                        showError(context, recipeVm.error);
+                      }
+                    } catch (_) {
+                      if (context.mounted)
+                        showError(context,
+                            'Could not load this recipe. Please try again.');
                     }
                   },
                 );
@@ -348,16 +358,17 @@ class _LibraryTabs extends SliverPersistentHeaderDelegate {
     BuildContext context,
     double shrinkOffset,
     bool overlapsContent,
-  ) => ColoredBox(
-    color: Theme.of(context).scaffoldBackgroundColor,
-    child: const TabBar(
-      tabs: [
-        Tab(icon: Icon(Icons.favorite_outline), text: 'Liked'),
-        Tab(icon: Icon(Icons.bookmark_outline), text: 'Saved'),
-        Tab(icon: Icon(Icons.history), text: 'History'),
-      ],
-    ),
-  );
+  ) =>
+      ColoredBox(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: const TabBar(
+          tabs: [
+            Tab(icon: Icon(Icons.favorite_outline), text: 'Liked'),
+            Tab(icon: Icon(Icons.bookmark_outline), text: 'Saved'),
+            Tab(icon: Icon(Icons.history), text: 'History'),
+          ],
+        ),
+      );
   @override
   bool shouldRebuild(covariant _LibraryTabs oldDelegate) => false;
 }
@@ -370,14 +381,15 @@ class _CountStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-    children: [
-      Text(
-        '$value',
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-      ),
-      Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
-    ],
-  );
+        children: [
+          Text(
+            '$value',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+          ),
+          Text(label,
+              style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+        ],
+      );
 }
 
 class _RecipeLibraryGrid extends StatelessWidget {
@@ -396,30 +408,30 @@ class _RecipeLibraryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GridView.builder(
-    padding: const EdgeInsets.all(12),
-    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: 200,
-      crossAxisSpacing: 8,
-      mainAxisSpacing: 8,
-      childAspectRatio: .65,
-    ),
-    itemCount: recipes.length + 1,
-    itemBuilder: (context, index) {
-      if (index == 0)
-        return _AddRecipeTile(
-          title: emptyTitle,
-          message: emptyMessage,
-          onTap: onBrowse,
-        );
-      final recipe = recipes[index - 1];
-      return _PortraitRecipeTile(
-        title: recipe.title,
-        imageUrl: recipe.imageUrl,
-        subtitle: recipe.timeLabel,
-        onTap: () => onOpen(recipe),
+        padding: const EdgeInsets.all(12),
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 200,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+          childAspectRatio: .65,
+        ),
+        itemCount: recipes.length + (recipes.length <= 5 ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index == recipes.length)
+            return _AddRecipeTile(
+              title: emptyTitle,
+              message: emptyMessage,
+              onTap: onBrowse,
+            );
+          final recipe = recipes[index];
+          return _PortraitRecipeTile(
+            title: recipe.title,
+            imageUrl: recipe.imageUrl,
+            subtitle: recipe.timeLabel,
+            onTap: () => onOpen(recipe),
+          );
+        },
       );
-    },
-  );
 }
 
 class _AddRecipeTile extends StatelessWidget {
@@ -433,41 +445,41 @@ class _AddRecipeTile extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Card(
-    color: AppColors.peach,
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Center(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.add_circle_outline,
-                  size: 42,
-                  color: AppColors.primary,
+        color: AppColors.peach,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Center(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.add_circle_outline,
+                      size: 42,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      message,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 class _PortraitRecipeTile extends StatelessWidget {
@@ -483,65 +495,67 @@ class _PortraitRecipeTile extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Card(
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (imageUrl?.isNotEmpty == true)
-            Image.network(
-              imageUrl!,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const _FallbackImage(),
-            )
-          else
-            const _FallbackImage(),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Colors.black87],
-              ),
-            ),
-          ),
-          Positioned(
-            left: 10,
-            right: 10,
-            bottom: 12,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (imageUrl?.isNotEmpty == true)
+                Image.network(
+                  imageUrl!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const _FallbackImage(),
+                )
+              else
+                const _FallbackImage(),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Colors.black87],
                   ),
                 ),
-                if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    style: const TextStyle(color: Colors.white70, fontSize: 11),
-                  ),
-              ],
-            ),
+              ),
+              Positioned(
+                left: 10,
+                right: 10,
+                bottom: 12,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 11),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 }
 
 class _FallbackImage extends StatelessWidget {
   const _FallbackImage();
   @override
   Widget build(BuildContext context) => Container(
-    color: AppColors.peach,
-    alignment: Alignment.center,
-    child: const Icon(Icons.ramen_dining, color: AppColors.primary, size: 40),
-  );
+        color: AppColors.peach,
+        alignment: Alignment.center,
+        child:
+            const Icon(Icons.ramen_dining, color: AppColors.primary, size: 40),
+      );
 }

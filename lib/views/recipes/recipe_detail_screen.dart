@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -18,9 +20,20 @@ class RecipeDetailScreen extends StatefulWidget {
 
 class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   Recipe? _loadedRecipe;
+  bool _loadingDetails = false;
+  String? _detailError;
+  bool _liking = false;
+  bool _showHeart = false;
+  Timer? _heartTimer;
   late double _servings;
 
   Recipe get _recipe => _loadedRecipe ?? widget.recipe;
+  @override
+  void dispose() {
+    _heartTimer?.cancel();
+    super.dispose();
+  }
+
   double get _scale =>
       _recipe.baseServings <= 0 ? 1 : _servings / _recipe.baseServings;
 
@@ -32,13 +45,43 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   }
 
   Future<void> _loadDetails() async {
-    final detail = await context.read<RecipeViewModel>().loadDetails(
-      widget.recipe.id,
-    );
-    if (!mounted || detail == null) return;
+    if (!mounted) return;
     setState(() {
-      _loadedRecipe = detail;
-      _servings = detail.baseServings;
+      _loadingDetails = true;
+      _detailError = null;
+    });
+    try {
+      final detail =
+          await context.read<RecipeViewModel>().loadDetails(widget.recipe.id);
+      if (!mounted) return;
+      if (detail == null) throw StateError('Recipe unavailable');
+      setState(() => _loadedRecipe = detail);
+    } catch (_) {
+      if (mounted)
+        setState(() => _detailError =
+            'Could not refresh recipe details. Showing the available recipe.');
+    } finally {
+      if (mounted) setState(() => _loadingDetails = false);
+    }
+  }
+
+  Future<void> _likeRecipe() async {
+    if (_liking) return;
+    final library = context.read<RecipeLibraryViewModel>();
+    _liking = true;
+    final success =
+        library.isLiked(_recipe.id) || await library.toggleLiked(_recipe.id);
+    _liking = false;
+    if (!mounted) return;
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Could not like this recipe. Please try again.')));
+      return;
+    }
+    setState(() => _showHeart = true);
+    _heartTimer?.cancel();
+    _heartTimer = Timer(const Duration(milliseconds: 800), () {
+      if (mounted) setState(() => _showHeart = false);
     });
   }
 
@@ -231,7 +274,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final recipe = _recipe;
-    final loading = context.watch<RecipeViewModel>().isLoading;
+    final loading =
+        _loadingDetails || context.watch<RecipeViewModel>().isLoading;
     final insight = context.watch<RecipeViewModel>().insightFor(recipe);
     return Scaffold(
       appBar: AppBar(
@@ -247,36 +291,54 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       body: Column(
         children: [
           if (loading) const LinearProgressIndicator(minHeight: 2),
+          if (_detailError != null)
+            ListTile(
+              title: Text(_detailError!),
+              trailing: TextButton(
+                  onPressed: _loadDetails, child: const Text('Retry')),
+            ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.only(bottom: 110),
               children: [
-                Container(
-                  height: 230,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFFEFA77E), Color(0xFFFFE9DB)],
-                    ),
-                  ),
-                  child: recipe.imageUrl?.isNotEmpty == true
-                      ? Image.network(
-                          recipe.imageUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Center(
-                            child: Icon(
-                              Icons.ramen_dining,
-                              size: 105,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        )
-                      : const Center(
-                          child: Icon(
-                            Icons.ramen_dining,
-                            size: 105,
-                            color: AppColors.primary,
-                          ),
+                GestureDetector(
+                  onDoubleTap: _likeRecipe,
+                  child: Stack(alignment: Alignment.center, children: [
+                    Container(
+                      height: 230,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(0xFFEFA77E), Color(0xFFFFE9DB)],
                         ),
+                      ),
+                      child: recipe.imageUrl?.isNotEmpty == true
+                          ? Image.network(
+                              recipe.imageUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Center(
+                                child: Icon(
+                                  Icons.ramen_dining,
+                                  size: 105,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            )
+                          : const Center(
+                              child: Icon(
+                                Icons.ramen_dining,
+                                size: 105,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                    ),
+                    IgnorePointer(
+                        child: AnimatedOpacity(
+                      opacity: _showHeart ? 1 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      child: const Icon(Icons.favorite,
+                          size: 90, color: Colors.redAccent),
+                    )),
+                  ]),
                 ),
                 Padding(
                   padding: const EdgeInsets.all(20),
@@ -285,7 +347,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                     children: [
                       Text(
                         recipe.title,
-                        style: Theme.of(context).textTheme.headlineMedium
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineMedium
                             ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 8),
@@ -466,14 +530,14 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             onPressed: recipe.instructions.isEmpty
                                 ? null
                                 : () => Navigator.push<void>(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          EnhancedCookingGuideScreen(
-                                            recipe: recipe,
-                                          ),
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            EnhancedCookingGuideScreen(
+                                          recipe: recipe,
+                                        ),
+                                      ),
                                     ),
-                                  ),
                             icon: const Icon(Icons.animation),
                             label: const Text('Animated Guide'),
                           ),
@@ -575,9 +639,8 @@ class _SourceShoppingEditorState extends State<_SourceShoppingEditor> {
   late final _names = widget.recipe.ingredients
       .map((i) => TextEditingController(text: i.name))
       .toList();
-  late final _quantities = widget.recipe.ingredients
-      .map((_) => TextEditingController())
-      .toList();
+  late final _quantities =
+      widget.recipe.ingredients.map((_) => TextEditingController()).toList();
   late final _units = widget.recipe.ingredients
       .map((_) => TextEditingController(text: 'piece'))
       .toList();
@@ -615,121 +678,124 @@ class _SourceShoppingEditorState extends State<_SourceShoppingEditor> {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        12,
-        20,
-        MediaQuery.viewInsetsOf(context).bottom + 16,
-      ),
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * .75,
-        child: Column(
-          children: [
-            Row(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            MediaQuery.viewInsetsOf(context).bottom + 16,
+          ),
+          child: SizedBox(
+            height: MediaQuery.sizeOf(context).height * .75,
+            child: Column(
               children: [
-                const Expanded(
-                  child: Text(
-                    'Plan shopping',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Plan shopping',
+                        style: TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: _saving ? null : () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                const Text(
+                  'Select what you need and enter the amount to buy. Check the original recipe for quantities and tools.',
+                ),
+                Expanded(
+                  child: Form(
+                    key: _form,
+                    child: ListView(
+                      children: [
+                        for (var i = 0; i < _names.length; i++)
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Column(
+                                children: [
+                                  CheckboxListTile(
+                                    value: _selected.contains(i),
+                                    title:
+                                        Text(widget.recipe.ingredients[i].name),
+                                    onChanged: _saving
+                                        ? null
+                                        : (value) => setState(() {
+                                              value == true
+                                                  ? _selected.add(i)
+                                                  : _selected.remove(i);
+                                            }),
+                                  ),
+                                  if (_selected.contains(i)) ...[
+                                    TextFormField(
+                                      controller: _names[i],
+                                      decoration: const InputDecoration(
+                                        labelText: 'Item name',
+                                      ),
+                                      validator: (v) =>
+                                          v == null || v.trim().isEmpty
+                                              ? 'Enter a name'
+                                              : null,
+                                    ),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: TextFormField(
+                                            controller: _quantities[i],
+                                            keyboardType: const TextInputType
+                                                .numberWithOptions(
+                                              decimal: true,
+                                            ),
+                                            decoration: const InputDecoration(
+                                              labelText: 'Quantity',
+                                            ),
+                                            validator: (v) {
+                                              final n =
+                                                  double.tryParse(v ?? '');
+                                              return n == null ||
+                                                      !n.isFinite ||
+                                                      n <= 0
+                                                  ? 'Enter a positive amount'
+                                                  : null;
+                                            },
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: TextFormField(
+                                            controller: _units[i],
+                                            decoration: const InputDecoration(
+                                              labelText: 'Unit',
+                                            ),
+                                            validator: (v) =>
+                                                v == null || v.trim().isEmpty
+                                                    ? 'Enter a unit'
+                                                    : null,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Close',
-                  onPressed: _saving ? null : () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
+                FilledButton(
+                  onPressed: _saving || _selected.isEmpty ? null : _save,
+                  child: Text(_saving ? 'Adding…' : 'Add selected items'),
                 ),
               ],
             ),
-            const Text(
-              'Select what you need and enter the amount to buy. Check the original recipe for quantities and tools.',
-            ),
-            Expanded(
-              child: Form(
-                key: _form,
-                child: ListView(
-                  children: [
-                    for (var i = 0; i < _names.length; i++)
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Column(
-                            children: [
-                              CheckboxListTile(
-                                value: _selected.contains(i),
-                                title: Text(widget.recipe.ingredients[i].name),
-                                onChanged: _saving
-                                    ? null
-                                    : (value) => setState(() {
-                                        value == true
-                                            ? _selected.add(i)
-                                            : _selected.remove(i);
-                                      }),
-                              ),
-                              if (_selected.contains(i)) ...[
-                                TextFormField(
-                                  controller: _names[i],
-                                  decoration: const InputDecoration(
-                                    labelText: 'Item name',
-                                  ),
-                                  validator: (v) =>
-                                      v == null || v.trim().isEmpty
-                                      ? 'Enter a name'
-                                      : null,
-                                ),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _quantities[i],
-                                        keyboardType:
-                                            const TextInputType.numberWithOptions(
-                                              decimal: true,
-                                            ),
-                                        decoration: const InputDecoration(
-                                          labelText: 'Quantity',
-                                        ),
-                                        validator: (v) {
-                                          final n = double.tryParse(v ?? '');
-                                          return n == null ||
-                                                  !n.isFinite ||
-                                                  n <= 0
-                                              ? 'Enter a positive amount'
-                                              : null;
-                                        },
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: TextFormField(
-                                        controller: _units[i],
-                                        decoration: const InputDecoration(
-                                          labelText: 'Unit',
-                                        ),
-                                        validator: (v) =>
-                                            v == null || v.trim().isEmpty
-                                            ? 'Enter a unit'
-                                            : null,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            FilledButton(
-              onPressed: _saving || _selected.isEmpty ? null : _save,
-              child: Text(_saving ? 'Adding…' : 'Add selected items'),
-            ),
-          ],
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }

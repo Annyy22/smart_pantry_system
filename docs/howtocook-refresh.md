@@ -63,3 +63,15 @@ Run `flutter analyze` and `flutter test`. Tests cover compound Chinese actions,
 negation, time fidelity, profile serialization and empty library tabs at 320×568.
 Device QA should also exercise photo picking, saving profile changes, liking and
 saving recipes, history recording, navigation refresh and shopping-to-pantry flow.
+
+## September 19 follow-up
+
+Home and Pantry support pull-to-refresh even with empty or short lists. A pull reloads the catalogue and rotates the Home suggestions within the top 20 ranked candidates. With four or fewer candidates only their order can change; a single candidate remains the same.
+
+Recipe details keep their existing content while loading, show a retry action on failure, and time out after 20 seconds. Route providers are captured before navigation. Double-tapping the header image adds a like once, animates a heart, and updates Me. The animation timer is cancelled when leaving the page.
+
+Me orders liked and saved recipes by latest action time. The add tile appears after the recipes for collections of zero through five items, and disappears for larger collections. History uses the same tile threshold and retains newest-first order.
+
+All 307 catalogue titles have reviewed English names, persisted by source key to preserve user records. Descriptions, ingredients, instructions and original notes are still in their source language. Offline machine translations failed quality review and have not been published. Full English content remains pending a reliable translation workflow.
+
+Validation: 12 Flutter tests cover detail rendering/retry, repeated double-tap, empty and short list pull gestures, Home recommendation rotation, library ordering and the five-item threshold, plus existing cooking guidance/model cases. Physical Android validation remains outstanding.

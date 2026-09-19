@@ -88,8 +88,8 @@ class Profile {
       dailyMealReminders: (preferences['daily_meal_reminders'] ?? true) as bool,
       healthConnectEnabled: (json['health_connect_enabled'] ?? false) as bool,
       maxPrepTime: (json['max_prep_time'] ?? 60) as int,
-      servingPreference: switch ((json['serving_preference'] ?? '2')
-          .toString()) {
+      servingPreference: switch (
+          (json['serving_preference'] ?? '2').toString()) {
         '1' => 1,
         '2' => 2,
         '3-4' => 4,
@@ -122,64 +122,65 @@ class Profile {
     int? maxPrepTime,
     int? servingPreference,
     Map<String, dynamic>? preferences,
-  }) => Profile(
-    id: id,
-    displayName: displayName ?? this.displayName,
-    avatarUrl: avatarUrl ?? this.avatarUrl,
-    favoriteFoods: favoriteFoods ?? this.favoriteFoods,
-    dislikedFoods: dislikedFoods ?? this.dislikedFoods,
-    allergies: allergies ?? this.allergies,
-    dietaryRestrictions: dietaryRestrictions ?? this.dietaryRestrictions,
-    dietaryLifestyle: dietaryLifestyle ?? this.dietaryLifestyle,
-    preferredCuisines: preferredCuisines ?? this.preferredCuisines,
-    preferredMealTypes: preferredMealTypes ?? this.preferredMealTypes,
-    goals: goals ?? this.goals,
-    healthGoal: healthGoal ?? this.healthGoal,
-    spiceLevel: spiceLevel ?? this.spiceLevel,
-    oilLevel: oilLevel ?? this.oilLevel,
-    saltLevel: saltLevel ?? this.saltLevel,
-    expiryWarningDays: expiryWarningDays ?? this.expiryWarningDays,
-    notificationEnabled: notificationEnabled ?? this.notificationEnabled,
-    dailyMealReminders: dailyMealReminders ?? this.dailyMealReminders,
-    healthConnectEnabled: healthConnectEnabled ?? this.healthConnectEnabled,
-    maxPrepTime: maxPrepTime ?? this.maxPrepTime,
-    servingPreference: servingPreference ?? this.servingPreference,
-    preferences: preferences ?? this.preferences,
-  );
+  }) =>
+      Profile(
+        id: id,
+        displayName: displayName ?? this.displayName,
+        avatarUrl: avatarUrl ?? this.avatarUrl,
+        favoriteFoods: favoriteFoods ?? this.favoriteFoods,
+        dislikedFoods: dislikedFoods ?? this.dislikedFoods,
+        allergies: allergies ?? this.allergies,
+        dietaryRestrictions: dietaryRestrictions ?? this.dietaryRestrictions,
+        dietaryLifestyle: dietaryLifestyle ?? this.dietaryLifestyle,
+        preferredCuisines: preferredCuisines ?? this.preferredCuisines,
+        preferredMealTypes: preferredMealTypes ?? this.preferredMealTypes,
+        goals: goals ?? this.goals,
+        healthGoal: healthGoal ?? this.healthGoal,
+        spiceLevel: spiceLevel ?? this.spiceLevel,
+        oilLevel: oilLevel ?? this.oilLevel,
+        saltLevel: saltLevel ?? this.saltLevel,
+        expiryWarningDays: expiryWarningDays ?? this.expiryWarningDays,
+        notificationEnabled: notificationEnabled ?? this.notificationEnabled,
+        dailyMealReminders: dailyMealReminders ?? this.dailyMealReminders,
+        healthConnectEnabled: healthConnectEnabled ?? this.healthConnectEnabled,
+        maxPrepTime: maxPrepTime ?? this.maxPrepTime,
+        servingPreference: servingPreference ?? this.servingPreference,
+        preferences: preferences ?? this.preferences,
+      );
 
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'display_name': displayName,
-    'avatar_url': avatarUrl,
-    'favorite_foods': favoriteFoods,
-    'disliked_foods': dislikedFoods,
-    'allergies': allergies,
-    'dietary_restrictions': dietaryRestrictions,
-    'dietary_lifestyle': dietaryLifestyle,
-    'preferred_cuisines': preferredCuisines,
-    'preferred_meal_types': preferredMealTypes,
-    'health_goal': healthGoal,
-    'spice_level': spiceLevel,
-    'oil_level': oilLevel,
-    'salt_level': saltLevel,
-    'expiry_warning_days': expiryWarningDays,
-    'notification_enabled': notificationEnabled,
-    'health_connect_enabled': healthConnectEnabled,
-    'max_prep_time': maxPrepTime,
-    'serving_preference': servingPreference <= 1
-        ? '1'
-        : servingPreference == 2
-        ? '2'
-        : servingPreference <= 4
-        ? '3-4'
-        : '5+',
-    'preferences': {
-      ...preferences,
-      'goals': goals,
-      'daily_meal_reminders': dailyMealReminders,
-    },
-    'updated_at': DateTime.now().toUtc().toIso8601String(),
-  };
+        'id': id,
+        'display_name': displayName,
+        'avatar_url': avatarUrl,
+        'favorite_foods': favoriteFoods,
+        'disliked_foods': dislikedFoods,
+        'allergies': allergies,
+        'dietary_restrictions': dietaryRestrictions,
+        'dietary_lifestyle': dietaryLifestyle,
+        'preferred_cuisines': preferredCuisines,
+        'preferred_meal_types': preferredMealTypes,
+        'health_goal': healthGoal,
+        'spice_level': spiceLevel,
+        'oil_level': oilLevel,
+        'salt_level': saltLevel,
+        'expiry_warning_days': expiryWarningDays,
+        'notification_enabled': notificationEnabled,
+        'health_connect_enabled': healthConnectEnabled,
+        'max_prep_time': maxPrepTime,
+        'serving_preference': servingPreference <= 1
+            ? '1'
+            : servingPreference == 2
+                ? '2'
+                : servingPreference <= 4
+                    ? '3-4'
+                    : '5+',
+        'preferences': {
+          ...preferences,
+          'goals': goals,
+          'daily_meal_reminders': dailyMealReminders,
+        },
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
 }
 
 class PantryItem {
@@ -247,23 +248,23 @@ class PantryItem {
   }
 
   Map<String, dynamic> toMutation(String userId, String pantryId) => {
-    'user_id': userId,
-    'pantry_id': pantryId,
-    'ingredient_id': ingredientId,
-    'name': name.trim(),
-    'quantity': quantity,
-    'unit': unit.trim(),
-    'purchase_date': purchaseDate?.toIso8601String().split('T').first,
-    'purchased_at': purchaseDate?.toUtc().toIso8601String(),
-    'expiry_date': expiryDate?.toIso8601String().split('T').first,
-    'expires_at': expiryDate?.toUtc().toIso8601String(),
-    'category': category,
-    'brand': brand?.trim().isEmpty == true ? null : brand?.trim(),
-    'remark': remark?.trim().isEmpty == true ? null : remark?.trim(),
-    'low_stock_threshold': lowStockThreshold,
-    'source': source,
-    'updated_at': DateTime.now().toUtc().toIso8601String(),
-  };
+        'user_id': userId,
+        'pantry_id': pantryId,
+        'ingredient_id': ingredientId,
+        'name': name.trim(),
+        'quantity': quantity,
+        'unit': unit.trim(),
+        'purchase_date': purchaseDate?.toIso8601String().split('T').first,
+        'purchased_at': purchaseDate?.toUtc().toIso8601String(),
+        'expiry_date': expiryDate?.toIso8601String().split('T').first,
+        'expires_at': expiryDate?.toUtc().toIso8601String(),
+        'category': category,
+        'brand': brand?.trim().isEmpty == true ? null : brand?.trim(),
+        'remark': remark?.trim().isEmpty == true ? null : remark?.trim(),
+        'low_stock_threshold': lowStockThreshold,
+        'source': source,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
 }
 
 class ShoppingItem {
@@ -290,17 +291,17 @@ class ShoppingItem {
   final DateTime? purchasedAt;
 
   factory ShoppingItem.fromJson(Map<String, dynamic> json) => ShoppingItem(
-    id: json['id'] as String,
-    name: json['item_name'] as String,
-    quantity: _double(json['quantity']),
-    unit: (json['unit'] ?? '') as String,
-    isPurchased: (json['is_purchased'] ?? false) as bool,
-    recipeId: json['recipe_id'] as String?,
-    source: (json['source'] ?? 'manual') as String,
-    recipeTitle:
-        (json['recipes'] as Map<String, dynamic>?)?['title'] as String?,
-    purchasedAt: _date(json['purchased_at']),
-  );
+        id: json['id'] as String,
+        name: json['item_name'] as String,
+        quantity: _double(json['quantity']),
+        unit: (json['unit'] ?? '') as String,
+        isPurchased: (json['is_purchased'] ?? false) as bool,
+        recipeId: json['recipe_id'] as String?,
+        source: (json['source'] ?? 'manual') as String,
+        recipeTitle:
+            (json['recipes'] as Map<String, dynamic>?)?['title'] as String?,
+        purchasedAt: _date(json['purchased_at']),
+      );
 }
 
 class CookingHistoryEntry {
@@ -355,11 +356,9 @@ class RecipeIngredient {
 
   factory RecipeIngredient.fromJson(Map<String, dynamic> json) =>
       RecipeIngredient(
-        name:
-            ((json['ingredients'] as Map<String, dynamic>?)?['name'] ??
-                    json['name'] ??
-                    'Ingredient')
-                as String,
+        name: ((json['ingredients'] as Map<String, dynamic>?)?['name'] ??
+            json['name'] ??
+            'Ingredient') as String,
         quantity: _double(json['quantity']),
         unit: (json['unit'] ?? '') as String,
         note: json['preparation_note'] as String?,
@@ -415,7 +414,8 @@ class Recipe {
     final text = sourceText;
     if (text == null) return null;
     for (final section in text.split(RegExp(r'^##\s+', multiLine: true))) {
-      if (section.startsWith('计算') && section.contains('\n')) {
+      if ((section.startsWith('计算') || section.startsWith('Quantities')) &&
+          section.contains('\n')) {
         return section.substring(section.indexOf('\n') + 1).trim();
       }
     }
@@ -427,29 +427,30 @@ class Recipe {
       hasKnownTime ? '${prepTime + cookTime} min' : 'Time not specified';
 
   factory Recipe.fromJson(Map<String, dynamic> json) => Recipe(
-    id: json['id'] as String,
-    title: json['title'] as String,
-    description: (json['description'] ?? '') as String,
-    instructions: _instructionSteps(json),
-    ingredients: _ingredientsFromJson(json),
-    mealType: (json['meal_type'] ?? 'dinner') as String,
-    difficulty: (json['difficulty'] ?? 'easy') as String,
-    prepTime: (json['prep_time'] ?? 0) as int,
-    cookTime: (json['cook_time'] ?? 0) as int,
-    baseServings: _double(json['base_servings'] ?? 1),
-    calories: json['calories'] as int?,
-    protein: json['protein_content'] == null
-        ? null
-        : _double(json['protein_content']),
-    cuisine: json['cuisine_type'] as String?,
-    imageUrl: json['image_url'] as String?,
-    dietaryTags: List<String>.from(json['dietary_tags'] ?? const []),
-    allergenTags: List<String>.from(json['allergen_tags'] ?? const []),
-    weatherTags: List<String>.from(json['weather_tags'] ?? const []),
-    datasetSource: json['dataset_source'] as String?,
-    sourceRecordId: json['source_record_id'] as String?,
-    sourceText: (json['nutritional_info'] as Map?)?['source_text'] as String?,
-  );
+        id: json['id'] as String,
+        title: json['title'] as String,
+        description: (json['description'] ?? '') as String,
+        instructions: _instructionSteps(json),
+        ingredients: _ingredientsFromJson(json),
+        mealType: (json['meal_type'] ?? 'dinner') as String,
+        difficulty: (json['difficulty'] ?? 'easy') as String,
+        prepTime: (json['prep_time'] ?? 0) as int,
+        cookTime: (json['cook_time'] ?? 0) as int,
+        baseServings: _double(json['base_servings'] ?? 1),
+        calories: json['calories'] as int?,
+        protein: json['protein_content'] == null
+            ? null
+            : _double(json['protein_content']),
+        cuisine: json['cuisine_type'] as String?,
+        imageUrl: json['image_url'] as String?,
+        dietaryTags: List<String>.from(json['dietary_tags'] ?? const []),
+        allergenTags: List<String>.from(json['allergen_tags'] ?? const []),
+        weatherTags: List<String>.from(json['weather_tags'] ?? const []),
+        datasetSource: json['dataset_source'] as String?,
+        sourceRecordId: json['source_record_id'] as String?,
+        sourceText:
+            (json['nutritional_info'] as Map?)?['source_text'] as String?,
+      );
 
   static List<String> _instructionSteps(Map<String, dynamic> json) {
     final raw = List<String>.from(json['instructions'] ?? const [])
@@ -580,11 +581,11 @@ class HealthRecord {
   final String source;
 
   factory HealthRecord.fromJson(Map<String, dynamic> json) => HealthRecord(
-    id: json['id'] as String,
-    type: json['record_type'] as String,
-    value: _double(json['value']),
-    unit: json['unit'] as String,
-    recordedAt: DateTime.parse(json['recorded_at'] as String),
-    source: (json['source'] ?? 'manual') as String,
-  );
+        id: json['id'] as String,
+        type: json['record_type'] as String,
+        value: _double(json['value']),
+        unit: json['unit'] as String,
+        recordedAt: DateTime.parse(json['recorded_at'] as String),
+        source: (json['source'] ?? 'manual') as String,
+      );
 }

@@ -15,6 +15,7 @@ class HomeScreen extends StatelessWidget {
 
   Future<void> _openRecipe(BuildContext context, Recipe recipe) {
     final recipeVm = context.read<RecipeViewModel>();
+    final libraryVm = context.read<RecipeLibraryViewModel>();
     final pantryVm = context.read<PantryViewModel>();
     final shoppingVm = context.read<ShoppingViewModel>();
     final cookingHistoryVm = context.read<CookingHistoryViewModel>();
@@ -24,6 +25,7 @@ class HomeScreen extends StatelessWidget {
         builder: (_) => MultiProvider(
           providers: [
             ChangeNotifierProvider.value(value: recipeVm),
+            ChangeNotifierProvider.value(value: libraryVm),
             ChangeNotifierProvider.value(value: pantryVm),
             ChangeNotifierProvider.value(value: shoppingVm),
             ChangeNotifierProvider.value(value: cookingHistoryVm),
@@ -58,18 +60,18 @@ class HomeScreen extends StatelessWidget {
         .where((item) => item.expiryStatus == ExpiryStatus.expiringSoon)
         .take(3)
         .toList();
-    final recommendations = recipes.rankedRecipes.take(4).toList();
+    final recommendations = recipes.homeRecommendations;
     final steps = health.latestToday('steps');
     final calories = health.latestToday('calories_burned');
 
     return RefreshIndicator(
-      onRefresh: () => Future.wait([
-        pantry.load(),
-        recipes.refreshRecommendations(refreshCatalogue: true),
-        shopping.load(),
-        health.load(),
-      ]),
+      onRefresh: () async {
+        await Future.wait([pantry.load(), shopping.load(), health.load()]);
+        await recipes.refreshRecommendations(
+            refreshCatalogue: true, varySuggestions: true);
+      },
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(18, 10, 18, 32),
         children: [
           if (recipes.weather != null)
@@ -310,39 +312,40 @@ class _WeatherSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFFF3DE),
-      borderRadius: BorderRadius.circular(18),
-    ),
-    child: Row(
-      children: [
-        const CircleAvatar(
-          backgroundColor: Colors.white,
-          foregroundColor: AppColors.amber,
-          child: Icon(Icons.light_mode),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF3DE),
+          borderRadius: BorderRadius.circular(18),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${weather.locationName} • ${weather.condition}, ${weather.temperatureC.toStringAsFixed(0)}°C',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w800),
+        child: Row(
+          children: [
+            const CircleAvatar(
+              backgroundColor: Colors.white,
+              foregroundColor: AppColors.amber,
+              child: Icon(Icons.light_mode),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${weather.locationName} • ${weather.condition}, ${weather.temperatureC.toStringAsFixed(0)}°C',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    'Weather updated ${DateFormat('d MMM yyyy • h:mm a').format(weather.recordedAt.toLocal())}',
+                    style:
+                        const TextStyle(color: AppColors.muted, fontSize: 11),
+                  ),
+                ],
               ),
-              Text(
-                'Weather updated ${DateFormat('d MMM yyyy • h:mm a').format(weather.recordedAt.toLocal())}',
-                style: const TextStyle(color: AppColors.muted, fontSize: 11),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      );
 }
 
 class _HealthGoal extends StatelessWidget {
@@ -361,30 +364,31 @@ class _HealthGoal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-      child: Column(
-        children: [
-          Icon(icon, color: color),
-          const SizedBox(height: 7),
-          Text(label, style: const TextStyle(fontSize: 11)),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+          child: Column(
+            children: [
+              Icon(icon, color: color),
+              const SizedBox(height: 7),
+              Text(label, style: const TextStyle(fontSize: 11)),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: AppColors.muted, fontSize: 9),
+              ),
+            ],
           ),
-          const SizedBox(height: 3),
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.muted, fontSize: 9),
-          ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 }
 
 class _QuickAction extends StatelessWidget {
@@ -401,27 +405,28 @@ class _QuickAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: color,
-    borderRadius: BorderRadius.circular(18),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-        child: Column(
-          children: [
-            Icon(icon, color: AppColors.primary),
-            const SizedBox(height: 7),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+        color: color,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+            child: Column(
+              children: [
+                Icon(icon, color: AppColors.primary),
+                const SizedBox(height: 7),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w800, fontSize: 12),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 class _RecipeCard extends StatelessWidget {
@@ -432,71 +437,71 @@ class _RecipeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 190,
-    child: Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: 115,
-              width: double.infinity,
-              child: recipe.imageUrl?.isNotEmpty == true
-                  ? Image.network(
-                      recipe.imageUrl!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const _RecipeFallback(),
-                    )
-                  : const _RecipeFallback(),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(11),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    recipe.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  if (reason != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      reason!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.green,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 6),
-                  Row(
+        width: 190,
+        child: Card(
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 115,
+                  width: double.infinity,
+                  child: recipe.imageUrl?.isNotEmpty == true
+                      ? Image.network(
+                          recipe.imageUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const _RecipeFallback(),
+                        )
+                      : const _RecipeFallback(),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(11),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.schedule,
-                        size: 15,
-                        color: AppColors.primary,
-                      ),
                       Text(
-                        ' ${recipe.timeLabel}',
-                        style: const TextStyle(fontSize: 12),
+                        recipe.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      if (reason != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          reason!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.green,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.schedule,
+                            size: 15,
+                            color: AppColors.primary,
+                          ),
+                          Text(
+                            ' ${recipe.timeLabel}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 class _RecipeFallback extends StatelessWidget {
@@ -504,8 +509,9 @@ class _RecipeFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    color: AppColors.peach,
-    alignment: Alignment.center,
-    child: const Icon(Icons.ramen_dining, size: 48, color: AppColors.primary),
-  );
+        color: AppColors.peach,
+        alignment: Alignment.center,
+        child:
+            const Icon(Icons.ramen_dining, size: 48, color: AppColors.primary),
+      );
 }

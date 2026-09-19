@@ -101,9 +101,9 @@ class AuthViewModel extends LoadableViewModel {
       command(() => _repository.signIn(email, password));
 
   Future<bool> signUp(String name, String email, String password) => command(
-    () =>
-        _repository.signUp(email: email, password: password, displayName: name),
-  );
+        () => _repository.signUp(
+            email: email, password: password, displayName: name),
+      );
 
   Future<bool> resetPassword(String email) =>
       command(() => _repository.sendPasswordReset(email));
@@ -168,17 +168,18 @@ class PantryViewModel extends LoadableViewModel {
   String statusFilter = 'all';
 
   List<PantryItem> get visibleItems => items.where((item) {
-    final matchesText = item.name.toLowerCase().contains(query.toLowerCase());
-    final matchesStatus =
-        statusFilter == 'all' ||
-        (statusFilter == 'fresh' && item.expiryStatus == ExpiryStatus.fresh) ||
-        (statusFilter == 'expiring' &&
-            item.expiryStatus == ExpiryStatus.expiringSoon) ||
-        (statusFilter == 'expired' &&
-            item.expiryStatus == ExpiryStatus.expired) ||
-        (statusFilter == 'low' && item.isLowStock);
-    return matchesText && matchesStatus;
-  }).toList();
+        final matchesText =
+            item.name.toLowerCase().contains(query.toLowerCase());
+        final matchesStatus = statusFilter == 'all' ||
+            (statusFilter == 'fresh' &&
+                item.expiryStatus == ExpiryStatus.fresh) ||
+            (statusFilter == 'expiring' &&
+                item.expiryStatus == ExpiryStatus.expiringSoon) ||
+            (statusFilter == 'expired' &&
+                item.expiryStatus == ExpiryStatus.expired) ||
+            (statusFilter == 'low' && item.isLowStock);
+        return matchesText && matchesStatus;
+      }).toList();
 
   int get freshCount =>
       items.where((item) => item.expiryStatus == ExpiryStatus.fresh).length;
@@ -312,7 +313,7 @@ class ShoppingViewModel extends LoadableViewModel {
 
 class RecipeViewModel extends LoadableViewModel {
   RecipeViewModel(this._repository, {RecommendationEngine? engine})
-    : _engine = engine ?? RecommendationEngine();
+      : _engine = engine ?? RecommendationEngine();
 
   final SmartPantryRepository _repository;
   final RecommendationEngine _engine;
@@ -339,21 +340,19 @@ class RecipeViewModel extends LoadableViewModel {
   }
 
   List<Recipe> get visibleRecipes => rankedRecipes.where((recipe) {
-    final search = query.toLowerCase();
-    final matchesText =
-        recipe.title.toLowerCase().contains(search) ||
-        (recipe.cuisine?.toLowerCase().contains(search) ?? false) ||
-        recipe.ingredients.any(
-          (ingredient) => ingredient.name.toLowerCase().contains(search),
-        );
-    final matchesDifficulty =
-        difficulty == 'all' || recipe.difficulty == difficulty;
-    final matchesTime =
-        maxMinutes == 0 ||
-        (recipe.hasKnownTime &&
-            recipe.prepTime + recipe.cookTime <= maxMinutes);
-    return matchesText && matchesDifficulty && matchesTime;
-  }).toList();
+        final search = query.toLowerCase();
+        final matchesText = recipe.title.toLowerCase().contains(search) ||
+            (recipe.cuisine?.toLowerCase().contains(search) ?? false) ||
+            recipe.ingredients.any(
+              (ingredient) => ingredient.name.toLowerCase().contains(search),
+            );
+        final matchesDifficulty =
+            difficulty == 'all' || recipe.difficulty == difficulty;
+        final matchesTime = maxMinutes == 0 ||
+            (recipe.hasKnownTime &&
+                recipe.prepTime + recipe.cookTime <= maxMinutes);
+        return matchesText && matchesDifficulty && matchesTime;
+      }).toList();
 
   RecommendationInsight? insightFor(Recipe recipe) => insights[recipe.id];
 
@@ -389,8 +388,33 @@ class RecipeViewModel extends LoadableViewModel {
     await refreshRecommendations();
   }
 
-  Future<void> refreshRecommendations({bool refreshCatalogue = false}) async {
-    if (isRefreshingRecommendations) return;
+  int _recommendationOffset = 0;
+  Completer<void>? _refreshCompletion;
+  List<Recipe> get homeRecommendations {
+    final pool = rankedRecipes.take(20).toList();
+    if (pool.isEmpty) return [];
+    return List.generate(pool.length < 4 ? pool.length : 4,
+        (index) => pool[(_recommendationOffset + index) % pool.length]);
+  }
+
+  void _rotateRecommendations() {
+    final size = rankedRecipes.take(20).length;
+    if (size > 1)
+      _recommendationOffset =
+          (_recommendationOffset + (size > 4 ? 4 : 1)) % size;
+  }
+
+  Future<void> refreshRecommendations(
+      {bool refreshCatalogue = false, bool varySuggestions = false}) async {
+    if (isRefreshingRecommendations) {
+      await _refreshCompletion?.future;
+      if (varySuggestions) {
+        _rotateRecommendations();
+        notifyListeners();
+      }
+      return;
+    }
+    _refreshCompletion = Completer<void>();
     isRefreshingRecommendations = true;
     error = null;
     notifyListeners();
@@ -424,6 +448,7 @@ class RecipeViewModel extends LoadableViewModel {
         weather: currentWeather,
       );
       insights = ranked;
+      if (varySuggestions) _rotateRecommendations();
       weather = currentWeather;
       lastRecommendationRefresh = DateTime.now();
       notifyListeners();
@@ -437,12 +462,14 @@ class RecipeViewModel extends LoadableViewModel {
       error = exception.toString().replaceFirst('Exception: ', '');
     } finally {
       isRefreshingRecommendations = false;
+      _refreshCompletion?.complete();
+      _refreshCompletion = null;
       notifyListeners();
     }
   }
 
   Future<Recipe?> loadDetails(String recipeId) =>
-      guard(() => _repository.getRecipeById(recipeId));
+      _repository.getRecipeById(recipeId).timeout(const Duration(seconds: 20));
 
   Future<bool> confirmCooking(Recipe recipe, double servings) async {
     final result = await guard(
@@ -465,6 +492,11 @@ class RecipeLibraryViewModel extends LoadableViewModel {
 
   final Set<String> likedRecipeIds = {};
   final Set<String> savedRecipeIds = {};
+  final Map<String, DateTime> actionTimes = {};
+
+  List<Recipe> newestFirst(Iterable<Recipe> recipes) => recipes.toList()
+    ..sort((a, b) => (actionTimes[b.id] ?? DateTime(1970))
+        .compareTo(actionTimes[a.id] ?? DateTime(1970)));
 
   bool isLiked(String recipeId) => likedRecipeIds.contains(recipeId);
   bool isSaved(String recipeId) => savedRecipeIds.contains(recipeId);
@@ -472,6 +504,10 @@ class RecipeLibraryViewModel extends LoadableViewModel {
   Future<void> load() async {
     final rows = await guard(_repository.getRecipeActions);
     if (rows == null) return;
+    actionTimes
+      ..clear()
+      ..addEntries(rows.map((row) => MapEntry(row['recipe_id'].toString(),
+          DateTime.tryParse(row['updated_at'].toString()) ?? DateTime(1970))));
     likedRecipeIds
       ..clear()
       ..addAll(
@@ -496,6 +532,7 @@ class RecipeLibraryViewModel extends LoadableViewModel {
     );
     if (!ok) return false;
     next ? likedRecipeIds.add(recipeId) : likedRecipeIds.remove(recipeId);
+    actionTimes[recipeId] = DateTime.now();
     notifyListeners();
     return true;
   }
@@ -507,6 +544,7 @@ class RecipeLibraryViewModel extends LoadableViewModel {
     );
     if (!ok) return false;
     next ? savedRecipeIds.add(recipeId) : savedRecipeIds.remove(recipeId);
+    actionTimes[recipeId] = DateTime.now();
     notifyListeners();
     return true;
   }
