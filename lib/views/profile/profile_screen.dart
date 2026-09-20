@@ -18,7 +18,6 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final _name = TextEditingController();
-  final _bio = TextEditingController();
   Uint8List? _photo;
   String _photoExtension = 'jpg';
   final _allergies = TextEditingController();
@@ -46,7 +45,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (_initialized && !force) return;
     _initialized = true;
     _name.text = profile.displayName;
-    _bio.text = (profile.preferences['bio'] ?? '').toString();
     _allergies.text = profile.allergies.join(', ');
     _restrictions.text = profile.dietaryRestrictions.join(', ');
     _favoriteFoods.text = profile.favoriteFoods.join(', ');
@@ -96,7 +94,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     final value = current.copyWith(
       avatarUrl: avatarUrl,
-      preferences: {...current.preferences, 'bio': _bio.text.trim()},
+      preferences: {...current.preferences}..remove('bio'),
       displayName: _name.text.trim(),
       favoriteFoods: _list(_favoriteFoods.text),
       dislikedFoods: _list(_dislikedFoods.text),
@@ -213,7 +211,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void dispose() {
     _name.dispose();
-    _bio.dispose();
     _allergies.dispose();
     _restrictions.dispose();
     _favoriteFoods.dispose();
@@ -298,20 +295,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 );
                             }
                           },
-                    child: const Text('Change profile photo'),
+                    child: const Text(
+                      'Change profile photo',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
                   ),
                 ],
               ),
             ),
-            TextField(
-              controller: _bio,
-              maxLength: 150,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Bio',
-                hintText: 'Tell us about yourself',
-              ),
-            ),
+            const Divider(height: 28),
             if (_editing) ...[
               const SizedBox(height: 20),
               const SectionTitle('Edit Profile'),
@@ -321,7 +313,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 style: TextStyle(color: AppColors.muted),
               ),
               const SizedBox(height: 20),
-              const SectionTitle('Personal information'),
+              const SectionTitle('Profile information'),
               const SizedBox(height: 10),
               TextField(
                 controller: _name,
