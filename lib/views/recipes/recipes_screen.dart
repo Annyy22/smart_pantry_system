@@ -1,13 +1,16 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/ingredient_thumbnail.dart';
 import '../widgets/recipe_image.dart';
 import 'recipe_detail_screen.dart';
 
@@ -29,6 +32,9 @@ Widget _withRecipeProviders(BuildContext context, Widget child) {
 }
 
 Future<void> _openRecipeDetails(BuildContext context, Recipe recipe) {
+  unawaited(
+    context.read<RecentRecipeHistoryViewModel>().record(recipe.id),
+  );
   final page =
       _withRecipeProviders(context, RecipeDetailScreen(recipe: recipe));
   return Navigator.push<void>(
@@ -511,6 +517,21 @@ class _RecipeTile extends StatelessWidget {
     showError(context, vm.error);
   }
 
+  Future<void> _shareRecipe() => SharePlus.instance.share(
+        ShareParams(
+          subject: recipe.title,
+          text: [
+            recipe.title,
+            if (recipe.description.trim().isNotEmpty)
+              recipe.description.trim(),
+            'Time: ${recipe.timeLabel}',
+            'Difficulty: ${recipe.difficulty}',
+            '',
+            'Shared from Smart Pantry',
+          ].join('\n'),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final library = context.watch<RecipeLibraryViewModel>();
@@ -568,6 +589,12 @@ class _RecipeTile extends StatelessWidget {
                     top: 8,
                     child: Row(
                       children: [
+                        _RecipeActionButton(
+                          tooltip: 'Share recipe',
+                          icon: Icons.share_outlined,
+                          onPressed: _shareRecipe,
+                        ),
+                        const SizedBox(width: 5),
                         _RecipeActionButton(
                           tooltip: library.isSaved(recipe.id)
                               ? 'Remove saved recipe'
@@ -994,25 +1021,41 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
                           ),
                           child: Padding(
                             padding: const EdgeInsets.all(12),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            child: Row(
                               children: [
-                                Icon(
-                                  selected
-                                      ? Icons.check_circle
-                                      : Icons.eco_outlined,
-                                  color: selected
-                                      ? AppColors.green
-                                      : AppColors.primary,
+                                Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    IngredientThumbnail(
+                                      name: ingredient,
+                                      size: 58,
+                                      borderRadius: 18,
+                                    ),
+                                    if (selected)
+                                      const Positioned(
+                                        right: -5,
+                                        top: -5,
+                                        child: CircleAvatar(
+                                          radius: 10,
+                                          backgroundColor: AppColors.green,
+                                          foregroundColor: Colors.white,
+                                          child: Icon(Icons.check, size: 13),
+                                        ),
+                                      ),
+                                  ],
                                 ),
-                                const SizedBox(height: 7),
-                                Text(
-                                  ingredient,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    ingredient,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      color: selected
+                                          ? AppColors.green
+                                          : null,
+                                    ),
                                   ),
                                 ),
                               ],
