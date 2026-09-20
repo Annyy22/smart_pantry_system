@@ -311,6 +311,460 @@ class _ShoppingEmptyState extends StatelessWidget {
   );
 }
 
+class _PantryReviewDraft {
+  _PantryReviewDraft({
+    required this.item,
+    required this.purchaseDate,
+    this.expiryDate,
+  });
+
+  final ShoppingItem item;
+  DateTime purchaseDate;
+  DateTime? expiryDate;
+}
+
+class _PurchasedPantryReviewSheet extends StatefulWidget {
+  const _PurchasedPantryReviewSheet({required this.items});
+
+  final List<ShoppingItem> items;
+
+  @override
+  State<_PurchasedPantryReviewSheet> createState() =>
+      _PurchasedPantryReviewSheetState();
+}
+
+class _PurchasedPantryReviewSheetState
+    extends State<_PurchasedPantryReviewSheet> {
+  late final List<_PantryReviewDraft> _drafts;
+  bool _saving = false;
+  int _totalAdded = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _drafts = widget.items
+        .map(
+          (item) => _PantryReviewDraft(
+            item: item,
+            purchaseDate: item.purchasedAt?.toLocal() ?? DateTime.now(),
+          ),
+        )
+        .toList();
+  }
+
+  Future<DateTime?> _showDateTimeEditor({
+    required String title,
+    required DateTime initial,
+  }) async {
+    var selectedDate = initial;
+    var hour = initial.hour;
+    var minute = initial.minute;
+
+    return showModalBottomSheet<DateTime>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(18, 2, 18, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Choose the date and time here, then save once.',
+                style: TextStyle(color: AppColors.muted),
+              ),
+              const SizedBox(height: 8),
+              CalendarDatePicker(
+                initialDate: selectedDate,
+                firstDate: DateTime(2020),
+                lastDate: DateTime.now().add(const Duration(days: 3650)),
+                onDateChanged: (value) =>
+                    setSheetState(() => selectedDate = value),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: InputDecorator(
+                      decoration: const InputDecoration(labelText: 'Hour'),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<int>(
+                          value: hour,
+                          isExpanded: true,
+                          items: [
+                            for (var value = 0; value < 24; value++)
+                              DropdownMenuItem(
+                                value: value,
+                                child:
+                                    Text(value.toString().padLeft(2, '0')),
+                              ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              setSheetState(() => hour = value);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: InputDecorator(
+                      decoration: const InputDecoration(labelText: 'Minute'),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<int>(
+                          value: minute,
+                          isExpanded: true,
+                          items: [
+                            for (var value = 0; value < 60; value++)
+                              DropdownMenuItem(
+                                value: value,
+                                child:
+                                    Text(value.toString().padLeft(2, '0')),
+                              ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              setSheetState(() => minute = value);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(sheetContext),
+                      child: const Text('Cancel'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(
+                        sheetContext,
+                        DateTime(
+                          selectedDate.year,
+                          selectedDate.month,
+                          selectedDate.day,
+                          hour,
+                          minute,
+                        ),
+                      ),
+                      child: const Text('Save date & time'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _changePurchase(_PantryReviewDraft draft) async {
+    final value = await _showDateTimeEditor(
+      title: 'Purchase date & time',
+      initial: draft.purchaseDate,
+    );
+    if (value == null || !mounted) return;
+    setState(() => draft.purchaseDate = value);
+  }
+
+  Future<void> _changeExpiry(_PantryReviewDraft draft) async {
+    final value = await _showDateTimeEditor(
+      title: 'Expiry date & time',
+      initial: draft.expiryDate ??
+          draft.purchaseDate.add(const Duration(days: 7)),
+    );
+    if (value == null || !mounted) return;
+    setState(() => draft.expiryDate = value);
+  }
+
+  Future<void> _addAllToPantry() async {
+    if (_saving || _drafts.isEmpty) return;
+    setState(() => _saving = true);
+
+    final pantry = context.read<PantryViewModel>();
+    final shopping = context.read<ShoppingViewModel>();
+    final successfulIds = <String>[];
+    String? failure;
+
+    for (final draft in List<_PantryReviewDraft>.from(_drafts)) {
+      final ok = await pantry.save(
+        PantryItem(
+          id: 'new',
+          name: draft.item.name,
+          quantity: draft.item.quantity,
+          unit: draft.item.unit,
+          purchaseDate: draft.purchaseDate,
+          expiryDate: draft.expiryDate,
+          source: 'shopping_list',
+        ),
+        isNew: true,
+      );
+      if (!ok) {
+        failure = pantry.error ?? 'Could not add this item to Pantry.';
+        break;
+      }
+      successfulIds.add(draft.item.id);
+    }
+
+    if (successfulIds.isNotEmpty) {
+      final removed = await shopping.deleteSelected(successfulIds);
+      if (!mounted) return;
+      if (!removed) {
+        setState(() => _saving = false);
+        showError(
+          context,
+          shopping.error ??
+              'Items were added to Pantry, but the shopping list could not be updated.',
+        );
+        return;
+      }
+      _totalAdded += successfulIds.length;
+      _drafts.removeWhere(
+        (draft) => successfulIds.contains(draft.item.id),
+      );
+    }
+
+    if (!mounted) return;
+    if (_drafts.isEmpty) {
+      Navigator.pop(context, _totalAdded);
+      return;
+    }
+
+    setState(() => _saving = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          successfulIds.isEmpty
+              ? (failure ?? 'Could not add items to Pantry.')
+              : '${successfulIds.length} item(s) added. '
+                  'The remaining item(s) stayed here so you can retry. '
+                  '${failure ?? ''}',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          18,
+          0,
+          18,
+          MediaQuery.viewInsetsOf(context).bottom + 20,
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Review pantry items',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w900,
+                        ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close',
+                  onPressed: _saving ? null : () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'All purchased shopping items are listed below. '
+                'Change purchase or expiry date and time before adding them to Pantry.',
+                style: TextStyle(color: AppColors.muted),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: ListView.separated(
+                itemCount: _drafts.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final draft = _drafts[index];
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              IngredientThumbnail(
+                                name: draft.item.name,
+                                size: 50,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      draft.item.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${quantityLabel(draft.item.quantity)} '
+                                      '${draft.item.unit}',
+                                      style: const TextStyle(
+                                        color: AppColors.muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          _PantryReviewDateTimeField(
+                            label: 'Purchase date & time',
+                            value: draft.purchaseDate,
+                            onTap: () => _changePurchase(draft),
+                          ),
+                          const SizedBox(height: 8),
+                          _PantryReviewDateTimeField(
+                            label: 'Expiry date & time',
+                            value: draft.expiryDate,
+                            onTap: () => _changeExpiry(draft),
+                            allowClear: true,
+                            onClear: () =>
+                                setState(() => draft.expiryDate = null),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _saving ? null : _addAllToPantry,
+                icon: _saving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.inventory_2_outlined),
+                label: Text(
+                  _saving
+                      ? 'Adding to Pantry…'
+                      : 'Add all ${_drafts.length} to Pantry',
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _PantryReviewDateTimeField extends StatelessWidget {
+  const _PantryReviewDateTimeField({
+    required this.label,
+    required this.value,
+    required this.onTap,
+    this.allowClear = false,
+    this.onClear,
+  });
+
+  final String label;
+  final DateTime? value;
+  final VoidCallback onTap;
+  final bool allowClear;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+          decoration: BoxDecoration(
+            border: Border.all(color: Theme.of(context).dividerColor),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.event_available_outlined,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 11,
+                      ),
+                    ),
+                    Text(
+                      value == null
+                          ? 'Not set'
+                          : DateFormat('d MMM yyyy, h:mm a')
+                              .format(value!.toLocal()),
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
+              if (allowClear && value != null)
+                IconButton(
+                  tooltip: 'Clear expiry',
+                  onPressed: onClear,
+                  icon: const Icon(Icons.close, size: 18),
+                ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  'Change',
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
 class _Summary extends StatelessWidget {
   const _Summary({
     required this.label,
