@@ -467,12 +467,21 @@ class RecipeViewModel extends LoadableViewModel {
   }
 
   Future<Recipe?> loadDetails(String recipeId) async {
+    Recipe? cached;
     for (final recipe in recipes) {
-      if (recipe.id == recipeId) return recipe;
+      if (recipe.id == recipeId) {
+        cached = recipe;
+        break;
+      }
     }
-    return _repository
-        .getRecipeById(recipeId)
-        .timeout(const Duration(seconds: 8));
+
+    try {
+      return await _repository
+          .getRecipeById(recipeId)
+          .timeout(const Duration(seconds: 12));
+    } catch (_) {
+      return cached;
+    }
   }
 
   Future<bool> confirmCooking(Recipe recipe, double servings) async {
