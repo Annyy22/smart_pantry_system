@@ -10,7 +10,6 @@ import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
-import '../widgets/ingredient_thumbnail.dart';
 import '../widgets/recipe_image.dart';
 import 'recipe_detail_screen.dart';
 
