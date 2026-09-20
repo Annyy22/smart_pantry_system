@@ -38,6 +38,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final pantry = context.read<PantryViewModel>();
     final shopping = context.read<ShoppingViewModel>();
     final library = context.read<RecipeLibraryViewModel>();
+    final recentHistory = context.read<RecentRecipeHistoryViewModel>();
     final history = context.read<CookingHistoryViewModel>();
     final health = context.read<HealthViewModel>();
     final recipes = context.read<RecipeViewModel>();
@@ -50,11 +51,15 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           if (!pantry.isLoading) pantry.load(),
           if (!shopping.isLoading) shopping.load(),
           if (!library.isLoading) library.load(),
+          if (!recentHistory.isLoading) recentHistory.load(),
           if (!history.isLoading) history.load(),
           if (!health.isLoading) health.load(),
           if (!notifications.isLoading) notifications.load(generate: false),
         ]);
-        await recipes.refreshRecommendations(refreshCatalogue: true);
+        await recipes.refreshRecommendations(
+          refreshCatalogue: true,
+          varySuggestions: true,
+        );
       } while (_refreshAgain && mounted);
     } finally {
       _refreshing = false;
@@ -168,7 +173,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
         ],
       ),
-      body: IndexedStack(index: _index, children: screens),
+      body: KeyedSubtree(
+        key: ValueKey<int>(_index),
+        child: screens[_index],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: _navigate,
