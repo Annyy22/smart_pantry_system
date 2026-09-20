@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/recipe_image.dart';
 import 'enhanced_cooking_guide_screen.dart';
 
 class RecipeDetailScreen extends StatefulWidget {
@@ -302,6 +303,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
               padding: const EdgeInsets.only(bottom: 110),
               children: [
                 GestureDetector(
+                  key: const ValueKey('recipe-detail-hero'),
                   onDoubleTap: _likeRecipe,
                   child: Stack(alignment: Alignment.center, children: [
                     Container(
@@ -311,25 +313,14 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                           colors: [Color(0xFFEFA77E), Color(0xFFFFE9DB)],
                         ),
                       ),
-                      child: recipe.imageUrl?.isNotEmpty == true
-                          ? Image.network(
-                              recipe.imageUrl!,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Center(
-                                child: Icon(
-                                  Icons.ramen_dining,
-                                  size: 105,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            )
-                          : const Center(
-                              child: Icon(
-                                Icons.ramen_dining,
-                                size: 105,
-                                color: AppColors.primary,
-                              ),
-                            ),
+                      child: RecipeImage(
+                        title: recipe.title,
+                        imageUrl: recipe.imageUrl,
+                        ingredientNames: recipe.ingredients
+                            .map((ingredient) => ingredient.name),
+                        width: double.infinity,
+                        height: 230,
+                      ),
                     ),
                     IgnorePointer(
                         child: AnimatedOpacity(
@@ -354,7 +345,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        recipe.description,
+                        recipe.description.trim().isEmpty
+                            ? 'Recipe details and cooking guidance for ${recipe.title}.'
+                            : recipe.description,
                         style: const TextStyle(
                           color: AppColors.muted,
                           height: 1.4,
