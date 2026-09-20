@@ -365,113 +365,129 @@ class _PurchasedPantryReviewSheetState
       useSafeArea: true,
       showDragHandle: true,
       builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) => SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 2, 18, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w900,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Choose the date and time here, then save once.',
-                style: TextStyle(color: AppColors.muted),
-              ),
-              const SizedBox(height: 8),
-              CalendarDatePicker(
-                initialDate: selectedDate,
-                firstDate: DateTime(2020),
-                lastDate: DateTime.now().add(const Duration(days: 3650)),
-                onDateChanged: (value) =>
-                    setSheetState(() => selectedDate = value),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Expanded(
-                    child: InputDecorator(
-                      decoration: const InputDecoration(labelText: 'Hour'),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<int>(
-                          value: hour,
-                          isExpanded: true,
-                          items: [
-                            for (var value = 0; value < 24; value++)
-                              DropdownMenuItem(
-                                value: value,
-                                child:
-                                    Text(value.toString().padLeft(2, '0')),
+        builder: (context, setSheetState) => FractionallySizedBox(
+          heightFactor: .92,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 2, 18, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w900,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Choose the date and time here, then save once.',
+                  style: TextStyle(color: AppColors.muted),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        CalendarDatePicker(
+                          initialDate: selectedDate,
+                          firstDate: DateTime(2020),
+                          lastDate: DateTime.now().add(
+                            const Duration(days: 3650),
+                          ),
+                          onDateChanged: (value) =>
+                              setSheetState(() => selectedDate = value),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: InputDecorator(
+                                decoration:
+                                    const InputDecoration(labelText: 'Hour'),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<int>(
+                                    value: hour,
+                                    isExpanded: true,
+                                    items: [
+                                      for (var value = 0; value < 24; value++)
+                                        DropdownMenuItem(
+                                          value: value,
+                                          child: Text(
+                                            value.toString().padLeft(2, '0'),
+                                          ),
+                                        ),
+                                    ],
+                                    onChanged: (value) {
+                                      if (value != null) {
+                                        setSheetState(() => hour = value);
+                                      }
+                                    },
+                                  ),
+                                ),
                               ),
-                          ],
-                          onChanged: (value) {
-                            if (value != null) {
-                              setSheetState(() => hour = value);
-                            }
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: InputDecorator(
-                      decoration: const InputDecoration(labelText: 'Minute'),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<int>(
-                          value: minute,
-                          isExpanded: true,
-                          items: [
-                            for (var value = 0; value < 60; value++)
-                              DropdownMenuItem(
-                                value: value,
-                                child:
-                                    Text(value.toString().padLeft(2, '0')),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: InputDecorator(
+                                decoration:
+                                    const InputDecoration(labelText: 'Minute'),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<int>(
+                                    value: minute,
+                                    isExpanded: true,
+                                    items: [
+                                      for (var value = 0; value < 60; value++)
+                                        DropdownMenuItem(
+                                          value: value,
+                                          child: Text(
+                                            value.toString().padLeft(2, '0'),
+                                          ),
+                                        ),
+                                    ],
+                                    onChanged: (value) {
+                                      if (value != null) {
+                                        setSheetState(() => minute = value);
+                                      }
+                                    },
+                                  ),
+                                ),
                               ),
+                            ),
                           ],
-                          onChanged: (value) {
-                            if (value != null) {
-                              setSheetState(() => minute = value);
-                            }
-                          },
                         ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(sheetContext),
+                        child: const Text('Cancel'),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(sheetContext),
-                      child: const Text('Cancel'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () => Navigator.pop(
-                        sheetContext,
-                        DateTime(
-                          selectedDate.year,
-                          selectedDate.month,
-                          selectedDate.day,
-                          hour,
-                          minute,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(
+                          sheetContext,
+                          DateTime(
+                            selectedDate.year,
+                            selectedDate.month,
+                            selectedDate.day,
+                            hour,
+                            minute,
+                          ),
                         ),
+                        child: const Text('Save date & time'),
                       ),
-                      child: const Text('Save date & time'),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
