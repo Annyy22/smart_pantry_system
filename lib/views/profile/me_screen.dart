@@ -289,6 +289,7 @@ class MeScreen extends StatelessWidget {
         body: TabBarView(
           children: [
             _RecipeLibraryGrid(
+              storageKey: 'me-liked-grid',
               recipes: liked,
               emptyTitle: 'Your liked recipes',
               emptyMessage: 'Find a recipe and tap its heart to add it here.',
@@ -296,6 +297,7 @@ class MeScreen extends StatelessWidget {
               onOpen: (recipe) => _openRecipe(context, recipe),
             ),
             _RecipeLibraryGrid(
+              storageKey: 'me-saved-grid',
               recipes: saved,
               emptyTitle: 'Your saved recipes',
               emptyMessage:
@@ -304,6 +306,7 @@ class MeScreen extends StatelessWidget {
               onOpen: (recipe) => _openRecipe(context, recipe),
             ),
             GridView.builder(
+              key: const PageStorageKey<String>('me-history-grid'),
               padding: const EdgeInsets.all(12),
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 200,
@@ -397,12 +400,14 @@ class _CountStat extends StatelessWidget {
 
 class _RecipeLibraryGrid extends StatelessWidget {
   const _RecipeLibraryGrid({
+    required this.storageKey,
     required this.recipes,
     required this.emptyTitle,
     required this.emptyMessage,
     required this.onOpen,
     required this.onBrowse,
   });
+  final String storageKey;
   final List<Recipe> recipes;
   final String emptyTitle;
   final String emptyMessage;
@@ -411,6 +416,7 @@ class _RecipeLibraryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GridView.builder(
+        key: PageStorageKey<String>(storageKey),
         padding: const EdgeInsets.all(12),
         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
           maxCrossAxisExtent: 200,
