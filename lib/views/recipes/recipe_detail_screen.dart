@@ -9,6 +9,7 @@ import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/recipe_image.dart';
+import 'cooking_guide_screen.dart';
 import 'enhanced_cooking_guide_screen.dart';
 
 class RecipeDetailScreen extends StatefulWidget {
@@ -125,6 +126,16 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
 
     await SharePlus.instance.share(
       ShareParams(subject: recipe.title, text: buffer.toString().trim()),
+    );
+  }
+
+  Future<void> _startCooking() async {
+    if (_recipe.instructions.isEmpty) return;
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EnhancedCookingGuideScreen(recipe: _recipe),
+      ),
     );
   }
 
@@ -519,74 +530,115 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      Row(
-                        children: [
-                          const Expanded(child: SectionTitle('Instructions')),
-                          FilledButton.tonalIcon(
-                            onPressed: recipe.instructions.isEmpty
-                                ? null
-                                : () => Navigator.push<void>(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            EnhancedCookingGuideScreen(
-                                          recipe: recipe,
-                                        ),
-                                      ),
-                                    ),
-                            icon: const Icon(Icons.animation),
-                            label: const Text('Animated Guide'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      ...recipe.instructions.indexed.map(
-                        (entry) => Padding(
-                          padding: const EdgeInsets.only(bottom: 14),
-                          child: Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  CircleAvatar(
-                                    radius: 17,
-                                    backgroundColor: AppColors.primary,
-                                    foregroundColor: Colors.white,
-                                    child: Text(
-                                      '${entry.$1 + 1}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Step ${entry.$1 + 1}',
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 16,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          entry.$2,
-                                          style: const TextStyle(height: 1.5),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                      const SectionTitle('Cooking Guide'),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Follow the visible steps below, or start the interactive guide for animated cooking actions, timers and step-by-step navigation.',
+                        style: TextStyle(
+                          color: AppColors.muted,
+                          height: 1.4,
                         ),
                       ),
+                      const SizedBox(height: 14),
+                      if (recipe.instructions.isNotEmpty) ...[
+                        _CookingGuidePreview(recipe: recipe),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            key: const ValueKey('start-cooking-button'),
+                            onPressed: loading ? null : _startCooking,
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            label: const Text('Start Cooking'),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'Step-by-step guide',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      ...recipe.instructions.indexed.map(
+                        (entry) {
+                          final action =
+                              CookingActionDetector.detect(entry.$2);
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Card(
+                              elevation: 0,
+                              child: Padding(
+                                padding: const EdgeInsets.all(15),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 18,
+                                      backgroundColor: AppColors.primary,
+                                      foregroundColor: Colors.white,
+                                      child: Text(
+                                        '${entry.$1 + 1}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 13),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Step ${entry.$1 + 1}',
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 16,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            CookingActionDetector.label(action)
+                                                .replaceFirst(
+                                                  'Animated action: ',
+                                                  '',
+                                                ),
+                                            style: const TextStyle(
+                                              color: AppColors.primary,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 7),
+                                          Text(
+                                            entry.$2,
+                                            style:
+                                                const TextStyle(height: 1.5),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      if (recipe.instructions.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: loading ? null : _confirmCooking,
+                            icon: const Icon(Icons.check_circle_outline),
+                            label: const Text('Finished — Mark as Cooked'),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -611,13 +663,134 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: FilledButton.icon(
-                onPressed: loading ? null : _confirmCooking,
-                icon: const Icon(Icons.check_circle_outline),
-                label: Text(loading ? 'Updating…' : 'I cooked this'),
+                onPressed:
+                    loading || recipe.instructions.isEmpty ? null : _startCooking,
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: const Text('Start Cooking'),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _CookingGuidePreview extends StatefulWidget {
+  const _CookingGuidePreview({required this.recipe});
+
+  final Recipe recipe;
+
+  @override
+  State<_CookingGuidePreview> createState() => _CookingGuidePreviewState();
+}
+
+class _CookingGuidePreviewState extends State<_CookingGuidePreview>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animation = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _animation.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final instruction = widget.recipe.instructions.first;
+    final action = CookingActionDetector.detect(instruction);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4EC),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: .16),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 210,
+            width: double.infinity,
+            child: AnimatedBuilder(
+              animation: _animation,
+              builder: (context, _) => CustomPaint(
+                painter: CookingActionPainter(
+                  progress: _animation.value,
+                  action: action,
+                  instruction: instruction,
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            color: Colors.white.withValues(alpha: .88),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.animation,
+                      size: 18,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Animation preview · Step 1 of ${widget.recipe.instructions.length}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Replay animation',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () {
+                        _animation
+                          ..reset()
+                          ..repeat();
+                      },
+                      icon: const Icon(Icons.replay, size: 19),
+                    ),
+                  ],
+                ),
+                Text(
+                  CookingActionDetector.label(action)
+                      .replaceFirst('Animated action: ', ''),
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  instruction,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(height: 1.4),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
