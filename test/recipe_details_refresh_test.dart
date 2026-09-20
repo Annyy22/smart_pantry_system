@@ -94,7 +94,8 @@ void main() {
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     expect(find.text('Retry'), findsNothing);
-    final image = find.byIcon(Icons.ramen_dining).first;
+    final image = find.byKey(const ValueKey('recipe-detail-hero'));
+    expect(image, findsOneWidget);
     await tester.tap(image);
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(image);
