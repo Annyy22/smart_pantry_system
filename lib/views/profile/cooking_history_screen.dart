@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/recipe_image.dart';
 
 class CookingHistoryScreen extends StatelessWidget {
   const CookingHistoryScreen({super.key});
@@ -50,14 +51,12 @@ class CookingHistoryScreen extends StatelessWidget {
                                 child: SizedBox(
                                   width: 64,
                                   height: 64,
-                                  child: entry.recipeImageUrl?.isNotEmpty == true
-                                      ? Image.network(
-                                          entry.recipeImageUrl!,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) =>
-                                              const _HistoryFallback(),
-                                        )
-                                      : const _HistoryFallback(),
+                                  child: RecipeImage(
+                                    title: entry.recipeTitle,
+                                    imageUrl: entry.recipeImageUrl,
+                                    width: 64,
+                                    height: 64,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 14),
@@ -118,19 +117,4 @@ class CookingHistoryScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-class _HistoryFallback extends StatelessWidget {
-  const _HistoryFallback();
-
-  @override
-  Widget build(BuildContext context) => Container(
-        color: AppColors.peach,
-        alignment: Alignment.center,
-        child: const Icon(
-          Icons.restaurant_menu,
-          color: AppColors.primary,
-          size: 30,
-        ),
-      );
 }
