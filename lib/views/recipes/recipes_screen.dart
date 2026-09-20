@@ -1296,12 +1296,17 @@ class _IngredientTag extends StatelessWidget {
               children: [
                 Text(emoji),
                 const SizedBox(width: 5),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: selected ? Colors.white : baseColor,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 180),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected ? Colors.white : baseColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ],
