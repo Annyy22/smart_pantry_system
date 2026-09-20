@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -70,6 +72,9 @@ class MeScreen extends StatelessWidget {
         ),
       ),
     );
+    if (context.mounted) {
+      await context.read<ProfileViewModel>().load();
+    }
   }
 
   Future<void> _openMenu(BuildContext context) async {
@@ -136,6 +141,9 @@ class MeScreen extends StatelessWidget {
   }
 
   Future<void> _openRecipe(BuildContext context, Recipe recipe) async {
+    unawaited(
+      context.read<RecentRecipeHistoryViewModel>().record(recipe.id),
+    );
     final recipeVm = context.read<RecipeViewModel>();
     final libraryVm = context.read<RecipeLibraryViewModel>();
     final pantryVm = context.read<PantryViewModel>();
@@ -172,6 +180,7 @@ class MeScreen extends StatelessWidget {
     final profile = profileVm.profile;
     final recipeVm = context.watch<RecipeViewModel>();
     final library = context.watch<RecipeLibraryViewModel>();
+    final recentHistory = context.watch<RecentRecipeHistoryViewModel>();
     final history = context.watch<CookingHistoryViewModel>();
 
     if (profile == null) {
@@ -196,7 +205,7 @@ class MeScreen extends StatelessWidget {
         : profile.displayName.trim();
 
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           SliverToBoxAdapter(
@@ -243,14 +252,6 @@ class MeScreen extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  if ((profile.preferences['bio'] ?? '').toString().isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        profile.preferences['bio'].toString(),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
                   const SizedBox(height: 14),
                   Builder(
                     builder: (tabContext) => Row(
@@ -259,7 +260,8 @@ class MeScreen extends StatelessWidget {
                         for (final stat in [
                           (library.likedRecipeIds.length, 'Liked', 0),
                           (library.savedRecipeIds.length, 'Saved', 1),
-                          (history.entries.length, 'Cooked', 2),
+                          (recentHistory.entries.length, 'Recent', 2),
+                          (history.entries.length, 'Cooked', 3),
                         ])
                           InkWell(
                             onTap: () => DefaultTabController.of(tabContext)
@@ -302,6 +304,10 @@ class MeScreen extends StatelessWidget {
               emptyTitle: 'Your saved recipes',
               emptyMessage:
                   'Find a recipe and tap its bookmark to save it here.',
+              onBrowse: onBrowseRecipes,
+              onOpen: (recipe) => _openRecipe(context, recipe),
+            ),
+            _RecentHistoryGrid(
               onBrowse: onBrowseRecipes,
               onOpen: (recipe) => _openRecipe(context, recipe),
             ),
@@ -372,7 +378,8 @@ class _LibraryTabs extends SliverPersistentHeaderDelegate {
           tabs: [
             Tab(icon: Icon(Icons.favorite_outline), text: 'Liked'),
             Tab(icon: Icon(Icons.bookmark_outline), text: 'Saved'),
-            Tab(icon: Icon(Icons.history), text: 'History'),
+            Tab(icon: Icon(Icons.schedule), text: 'Recent'),
+            Tab(icon: Icon(Icons.history), text: 'Cooked'),
           ],
         ),
       );
@@ -443,6 +450,111 @@ class _RecipeLibraryGrid extends StatelessWidget {
           );
         },
       );
+}
+
+class _RecentHistoryGrid extends StatelessWidget {
+  const _RecentHistoryGrid({
+    required this.onOpen,
+    required this.onBrowse,
+  });
+
+  final ValueChanged<Recipe> onOpen;
+  final VoidCallback onBrowse;
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<RecentRecipeHistoryViewModel>();
+    final recipeVm = context.read<RecipeViewModel>();
+    final entries = vm.entries;
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Recently viewed',
+                  style: TextStyle(fontWeight: FontWeight.w900),
+                ),
+              ),
+              for (final days in const [7, 14, 30])
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: ChoiceChip(
+                    label: Text('$days days'),
+                    selected: vm.days == days,
+                    onSelected: vm.isLoading
+                        ? null
+                        : (_) => unawaited(vm.setDays(days)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'History is limited to the last 30 days.',
+              style: TextStyle(color: AppColors.muted, fontSize: 11),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Expanded(
+          child: entries.isEmpty
+              ? _AddRecipeTile(
+                  title: 'No recent recipes',
+                  message: 'Recipes you open will appear here for up to 30 days.',
+                  onTap: onBrowse,
+                )
+              : GridView.builder(
+                  key: const PageStorageKey<String>('me-recent-grid'),
+                  padding: const EdgeInsets.all(12),
+                  gridDelegate:
+                      const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 200,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: .65,
+                  ),
+                  itemCount: entries.length,
+                  itemBuilder: (context, index) {
+                    final entry = entries[index];
+                    return _PortraitRecipeTile(
+                      title: entry.recipeTitle,
+                      imageUrl: entry.recipeImageUrl,
+                      subtitle: DateFormat('d MMM • h:mm a')
+                          .format(entry.viewedAt.toLocal()),
+                      onTap: () async {
+                        try {
+                          final recipe =
+                              await recipeVm.loadDetails(entry.recipeId);
+                          if (!context.mounted) return;
+                          if (recipe != null) {
+                            onOpen(recipe);
+                          } else {
+                            showError(context, recipeVm.error);
+                          }
+                        } catch (_) {
+                          if (context.mounted) {
+                            showError(
+                              context,
+                              'Could not load this recipe. Please try again.',
+                            );
+                          }
+                        }
+                      },
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
 }
 
 class _AddRecipeTile extends StatelessWidget {
