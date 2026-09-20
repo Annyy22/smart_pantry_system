@@ -13,6 +13,7 @@ import '../widgets/common_widgets.dart';
 import '../widgets/recipe_image.dart';
 import 'cooking_history_screen.dart';
 import 'profile_screen.dart';
+import 'recent_history_screen.dart';
 
 class MeScreen extends StatelessWidget {
   const MeScreen({required this.onBrowseRecipes, super.key});
@@ -52,6 +53,39 @@ class MeScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _openRecentHistory(BuildContext context) async {
+    final recentVm = context.read<RecentRecipeHistoryViewModel>();
+    await recentVm.load();
+    if (!context.mounted) return;
+
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: recentVm),
+            ChangeNotifierProvider.value(
+              value: context.read<RecipeViewModel>(),
+            ),
+            ChangeNotifierProvider.value(
+              value: context.read<RecipeLibraryViewModel>(),
+            ),
+            ChangeNotifierProvider.value(
+              value: context.read<PantryViewModel>(),
+            ),
+            ChangeNotifierProvider.value(
+              value: context.read<ShoppingViewModel>(),
+            ),
+            ChangeNotifierProvider.value(
+              value: context.read<CookingHistoryViewModel>(),
+            ),
+          ],
+          child: const RecentHistoryScreen(),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openProfileSettings(BuildContext context) async {
     await Navigator.push<void>(
       context,
@@ -75,69 +109,6 @@ class MeScreen extends StatelessWidget {
     if (context.mounted) {
       await context.read<ProfileViewModel>().load();
     }
-  }
-
-  Future<void> _openMenu(BuildContext context) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(8, 0, 8, 18),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const ListTile(
-              title: Text(
-                'Profile & Settings',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-              ),
-              subtitle: Text(
-                'Manage your Smart Pantry account and preferences',
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.manage_accounts_outlined),
-              title: const Text('Edit Profile & Preferences'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _openProfileSettings(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.favorite_outline),
-              title: const Text('Health Connect & History'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _openHealth(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.history),
-              title: const Text('Cooking History'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _openHistory(context);
-              },
-            ),
-            const Divider(),
-            ListTile(
-              iconColor: AppColors.red,
-              textColor: AppColors.red,
-              leading: const Icon(Icons.logout),
-              title: const Text('Logout'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                context.read<AuthViewModel>().signOut();
-              },
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   Future<void> _openRecipe(BuildContext context, Recipe recipe) async {
@@ -180,7 +151,6 @@ class MeScreen extends StatelessWidget {
     final profile = profileVm.profile;
     final recipeVm = context.watch<RecipeViewModel>();
     final library = context.watch<RecipeLibraryViewModel>();
-    final recentHistory = context.watch<RecentRecipeHistoryViewModel>();
     final history = context.watch<CookingHistoryViewModel>();
 
     if (profile == null) {
@@ -204,8 +174,16 @@ class MeScreen extends StatelessWidget {
         ? 'Smart Pantry User'
         : profile.displayName.trim();
 
-    return DefaultTabController(
-      length: 4,
+    return Scaffold(
+      endDrawer: _ProfileSettingsDrawer(
+        onEditProfile: () => _openProfileSettings(context),
+        onHealth: () => _openHealth(context),
+        onRecent: () => _openRecentHistory(context),
+        onCookingHistory: () => _openHistory(context),
+        onLogout: () => context.read<AuthViewModel>().signOut(),
+      ),
+      body: DefaultTabController(
+      length: 3,
       child: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           SliverToBoxAdapter(
@@ -224,10 +202,13 @@ class MeScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Profile settings',
-                        onPressed: () => _openMenu(context),
-                        icon: const Icon(Icons.menu),
+                      Builder(
+                        builder: (drawerContext) => IconButton(
+                          tooltip: 'Profile & Settings',
+                          onPressed: () =>
+                              Scaffold.of(drawerContext).openEndDrawer(),
+                          icon: const Icon(Icons.menu),
+                        ),
                       ),
                     ],
                   ),
@@ -259,8 +240,7 @@ class MeScreen extends StatelessWidget {
                         for (final stat in [
                           (library.likedRecipeIds.length, 'Liked', 0),
                           (library.savedRecipeIds.length, 'Saved', 1),
-                          (recentHistory.entries.length, 'Recent', 2),
-                          (history.entries.length, 'Cooked', 3),
+                          (history.entries.length, 'Cooked', 2),
                         ])
                           Expanded(
                             child: InkWell(
@@ -310,10 +290,6 @@ class MeScreen extends StatelessWidget {
               onBrowse: onBrowseRecipes,
               onOpen: (recipe) => _openRecipe(context, recipe),
             ),
-            _RecentHistoryGrid(
-              onBrowse: onBrowseRecipes,
-              onOpen: (recipe) => _openRecipe(context, recipe),
-            ),
             GridView.builder(
               key: const PageStorageKey<String>('me-history-grid'),
               padding: const EdgeInsets.all(12),
@@ -360,6 +336,116 @@ class MeScreen extends StatelessWidget {
           ],
         ),
       ),
+    ),
+    );
+  }
+}
+
+class _ProfileSettingsDrawer extends StatelessWidget {
+  const _ProfileSettingsDrawer({
+    required this.onEditProfile,
+    required this.onHealth,
+    required this.onRecent,
+    required this.onCookingHistory,
+    required this.onLogout,
+  });
+
+  final VoidCallback onEditProfile;
+  final VoidCallback onHealth;
+  final VoidCallback onRecent;
+  final VoidCallback onCookingHistory;
+  final VoidCallback onLogout;
+
+  void _closeThen(BuildContext context, VoidCallback action) {
+    Navigator.of(context).pop();
+    WidgetsBinding.instance.addPostFrameCallback((_) => action());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    return Drawer(
+      width: width > 430 ? 360 : width * .88,
+      child: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Profile & Settings',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Manage your Smart Pantry account and activity',
+                          style: TextStyle(color: AppColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.manage_accounts_outlined),
+                    title: const Text('Edit Profile & Preferences'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _closeThen(context, onEditProfile),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.favorite_outline),
+                    title: const Text('Health Connect & History'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _closeThen(context, onHealth),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.schedule_outlined),
+                    title: const Text('Recent History'),
+                    subtitle: const Text('Recipes viewed in the last 30 days'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _closeThen(context, onRecent),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.history),
+                    title: const Text('Cooking History'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _closeThen(context, onCookingHistory),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              iconColor: AppColors.red,
+              textColor: AppColors.red,
+              leading: const Icon(Icons.logout),
+              title: const Text('Logout'),
+              onTap: () => _closeThen(context, onLogout),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -381,7 +467,6 @@ class _LibraryTabs extends SliverPersistentHeaderDelegate {
           tabs: [
             Tab(text: 'Liked'),
             Tab(text: 'Saved'),
-            Tab(text: 'Recent'),
             Tab(text: 'Cooked'),
           ],
         ),
@@ -453,114 +538,6 @@ class _RecipeLibraryGrid extends StatelessWidget {
           );
         },
       );
-}
-
-class _RecentHistoryGrid extends StatelessWidget {
-  const _RecentHistoryGrid({
-    required this.onOpen,
-    required this.onBrowse,
-  });
-
-  final ValueChanged<Recipe> onOpen;
-  final VoidCallback onBrowse;
-
-  @override
-  Widget build(BuildContext context) {
-    final vm = context.watch<RecentRecipeHistoryViewModel>();
-    final recipeVm = context.read<RecipeViewModel>();
-    final entries = vm.entries;
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Recently viewed',
-                style: TextStyle(fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final days in const [7, 14, 30])
-                    ChoiceChip(
-                      label: Text('$days days'),
-                      selected: vm.days == days,
-                      onSelected: vm.isLoading
-                          ? null
-                          : (_) => unawaited(vm.setDays(days)),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'History is limited to the last 30 days.',
-              style: TextStyle(color: AppColors.muted, fontSize: 11),
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Expanded(
-          child: entries.isEmpty
-              ? _AddRecipeTile(
-                  title: 'No recent recipes',
-                  message: 'Recipes you open will appear here for up to 30 days.',
-                  onTap: onBrowse,
-                )
-              : GridView.builder(
-                  key: const PageStorageKey<String>('me-recent-grid'),
-                  padding: const EdgeInsets.all(12),
-                  gridDelegate:
-                      const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 200,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: .65,
-                  ),
-                  itemCount: entries.length,
-                  itemBuilder: (context, index) {
-                    final entry = entries[index];
-                    return _PortraitRecipeTile(
-                      title: entry.recipeTitle,
-                      imageUrl: entry.recipeImageUrl,
-                      subtitle: DateFormat('d MMM • h:mm a')
-                          .format(entry.viewedAt.toLocal()),
-                      onTap: () async {
-                        try {
-                          final recipe =
-                              await recipeVm.loadDetails(entry.recipeId);
-                          if (!context.mounted) return;
-                          if (recipe != null) {
-                            onOpen(recipe);
-                          } else {
-                            showError(context, recipeVm.error);
-                          }
-                        } catch (_) {
-                          if (context.mounted) {
-                            showError(
-                              context,
-                              'Could not load this recipe. Please try again.',
-                            );
-                          }
-                        }
-                      },
-                    );
-                  },
-                ),
-        ),
-      ],
-    );
-  }
 }
 
 class _AddRecipeTile extends StatelessWidget {
