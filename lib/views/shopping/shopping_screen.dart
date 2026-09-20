@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
-import '../pantry/pantry_screen.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
 
@@ -50,131 +49,39 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
     );
   }
 
-  Future<DateTime?> _chooseDateTime(
-    BuildContext context,
-    DateTime initial,
-  ) async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now().add(const Duration(days: 3650)),
-    );
-    if (date == null || !context.mounted) return null;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-      helpText: 'Choose purchase time',
-    );
-    if (time == null) return null;
-    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
-  }
+  Future<void> _reviewPurchasedItems(BuildContext context) async {
+    final shopping = context.read<ShoppingViewModel>();
+    final purchased =
+        shopping.items.where((item) => item.isPurchased).toList();
+    if (purchased.isEmpty) return;
 
-  Future<DateTime?> _confirmPurchaseTime(BuildContext context) async {
-    final now = DateTime.now();
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Row(
-          children: [
-            const Expanded(child: Text('Purchase date & time')),
-            IconButton(
-              tooltip: 'Close',
-              onPressed: () => Navigator.pop(dialogContext),
-              icon: const Icon(Icons.close),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Smart Pantry will use the current date and time for this purchase. Do you want to change it?',
-            ),
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF2EA),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                DateFormat('d MMM yyyy, h:mm a').format(now),
-                style: const TextStyle(fontWeight: FontWeight.w900),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 52),
-                    backgroundColor: const Color(0xFFE3F2E8),
-                    foregroundColor: AppColors.green,
-                  ),
-                  onPressed: () => Navigator.pop(dialogContext, 'change'),
-                  child: const Text(
-                    'Change date/time',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-                  onPressed: () => Navigator.pop(dialogContext, 'current'),
-                  child: const Text('Use current', textAlign: TextAlign.center),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-    if (choice == null || choice == 'cancel' || !context.mounted) return null;
-    if (choice == 'current') return now;
-    return _chooseDateTime(context, now);
-  }
-
-  Future<void> _moveToPantry(BuildContext context, ShoppingItem item) async {
-    final purchaseTime = await _confirmPurchaseTime(context);
-    if (purchaseTime == null || !context.mounted) return;
-
-    final pantry = context.read<PantryViewModel>();
-    final saved = await showModalBottomSheet<bool>(
+    final added = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => ChangeNotifierProvider.value(
-        value: pantry,
-        child: PantryItemForm(
-          item: PantryItem(
-            id: 'new',
-            name: item.name,
-            quantity: item.quantity,
-            unit: item.unit,
-            purchaseDate: purchaseTime,
-            source: 'shopping_list',
+      showDragHandle: true,
+      builder: (_) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(
+            value: context.read<PantryViewModel>(),
           ),
-          confirmBeforeSave: true,
-          reviewMessage: 'This item came from your shopping list. The purchase date and time are prefilled; change anything before adding it to Pantry.',
+          ChangeNotifierProvider.value(value: shopping),
+        ],
+        child: _PurchasedPantryReviewSheet(items: purchased),
+      ),
+    );
+
+    if (added == null || added == 0 || !context.mounted) return;
+    context.read<RecipeViewModel>().refreshRecommendations();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          added == 1
+              ? '1 purchased item was added to Pantry.'
+              : '$added purchased items were added to Pantry.',
         ),
       ),
     );
-    if (saved == true && context.mounted) {
-      await context.read<ShoppingViewModel>().delete(item.id);
-      if (!context.mounted) return;
-      context.read<RecipeViewModel>().refreshRecommendations();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${item.name} was added to Pantry.')),
-      );
-    }
   }
 
   @override
@@ -309,7 +216,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                           onToggle: () => vm.toggle(item),
                           onEdit: () => _openEditor(context, item),
                           onDelete: () => vm.delete(item.id),
-                          onMoveToPantry: () => _moveToPantry(context, item),
+                          onMoveToPantry: () => _reviewPurchasedItems(context),
                           selected: _selected.contains(item.id),
                           selectionMode: selectionMode,
                           onSelect: () => _toggleSelection(item.id),
@@ -495,14 +402,6 @@ class _ShoppingTile extends StatelessWidget {
                         fontSize: 12,
                       ),
                     ),
-                    if (item.purchasedAt != null)
-                      Text(
-                        'Purchased ${DateFormat('d MMM, h:mm a').format(item.purchasedAt!.toLocal())}',
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 10,
-                        ),
-                      ),
                   ],
                 ),
               ),
