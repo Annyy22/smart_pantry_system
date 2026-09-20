@@ -121,30 +121,10 @@ class RecipeImage extends StatelessWidget {
                 height: 28,
                 child: CircularProgressIndicator(strokeWidth: 2.4),
               )
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.ramen_dining,
-                    size: 54,
-                    color: AppColors.primary,
-                  ),
-                  const SizedBox(height: 6),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ),
-                ],
+            : const Icon(
+                Icons.ramen_dining,
+                size: 54,
+                color: AppColors.primary,
               ),
       );
 
