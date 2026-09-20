@@ -471,25 +471,28 @@ class _RecentHistoryGrid extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Expanded(
-                child: Text(
-                  'Recently viewed',
-                  style: TextStyle(fontWeight: FontWeight.w900),
-                ),
+              const Text(
+                'Recently viewed',
+                style: TextStyle(fontWeight: FontWeight.w900),
               ),
-              for (final days in const [7, 14, 30])
-                Padding(
-                  padding: const EdgeInsets.only(left: 6),
-                  child: ChoiceChip(
-                    label: Text('$days days'),
-                    selected: vm.days == days,
-                    onSelected: vm.isLoading
-                        ? null
-                        : (_) => unawaited(vm.setDays(days)),
-                  ),
-                ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final days in const [7, 14, 30])
+                    ChoiceChip(
+                      label: Text('$days days'),
+                      selected: vm.days == days,
+                      onSelected: vm.isLoading
+                          ? null
+                          : (_) => unawaited(vm.setDays(days)),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
