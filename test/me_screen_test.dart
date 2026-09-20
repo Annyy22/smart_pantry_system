@@ -59,47 +59,118 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
-  testWidgets('Newest liked recipe appears first and add tile hides above five',
+  testWidgets(
+      'Liked saved and history stay newest-first with add tile at the back',
       (tester) async {
     final repo = SmartPantryRepository(client);
     final recipes = RecipeViewModel(repo)
       ..recipes = List.generate(
-          6,
-          (i) => Recipe.fromJson({
-                'id': '$i',
-                'title': 'Dish $i',
-                'instructions': ['Cook'],
-              }));
+        6,
+        (i) => Recipe.fromJson({
+          'id': '$i',
+          'title': 'Dish $i',
+          'instructions': ['Cook'],
+        }),
+      );
     final library = RecipeLibraryViewModel(repo);
     for (var i = 0; i < 6; i++) {
       library.likedRecipeIds.add('$i');
       library.actionTimes['$i'] = DateTime(2026, 9, i + 1);
     }
-    await tester.pumpWidget(MultiProvider(
+    library.savedRecipeIds
+      ..add('1')
+      ..add('4');
+
+    final history = CookingHistoryViewModel(repo)
+      ..entries = [
+        CookingHistoryEntry(
+          id: 'old',
+          recipeId: '1',
+          recipeTitle: 'Older meal',
+          selectedServings: 1,
+          status: 'confirmed',
+          confirmedAt: DateTime(2026, 9, 1),
+        ),
+        CookingHistoryEntry(
+          id: 'new',
+          recipeId: '4',
+          recipeTitle: 'Newest meal',
+          selectedServings: 2,
+          status: 'confirmed',
+          confirmedAt: DateTime(2026, 9, 20),
+        ),
+      ];
+
+    await tester.pumpWidget(
+      MultiProvider(
         providers: [
           ChangeNotifierProvider(
-              create: (_) => ProfileViewModel(repo)
-                ..profile = const Profile(id: 'test', displayName: 'Cook')),
+            create: (_) => ProfileViewModel(repo)
+              ..profile = const Profile(id: 'test', displayName: 'Cook'),
+          ),
           ChangeNotifierProvider.value(value: recipes),
           ChangeNotifierProvider.value(value: library),
-          ChangeNotifierProvider(create: (_) => CookingHistoryViewModel(repo)),
+          ChangeNotifierProvider.value(value: history),
         ],
         child: MaterialApp(
-            home: Scaffold(body: MeScreen(onBrowseRecipes: () {})))));
+          home: Scaffold(body: MeScreen(onBrowseRecipes: () {})),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
+
+    // Six liked recipes: latest is first and the add tile is hidden (> 5).
     expect(find.byIcon(Icons.add_circle_outline), findsNothing);
-    expect(tester.getTopLeft(find.text('Dish 5')).dy,
-        lessThanOrEqualTo(tester.getTopLeft(find.text('Dish 4')).dy));
-    expect(tester.getTopLeft(find.text('Dish 5')).dx,
-        lessThan(tester.getTopLeft(find.text('Dish 4')).dx));
+    expect(
+      tester.getTopLeft(find.text('Dish 5')).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.text('Dish 4')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Dish 5')).dx,
+      lessThan(tester.getTopLeft(find.text('Dish 4')).dx),
+    );
+
+    // Five liked recipes: the add tile returns at the end of the grid.
     library.likedRecipeIds.remove('0');
     library.notifyListeners();
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byIcon(Icons.add_circle_outline), 250,
-        scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(
+      find.byIcon(Icons.add_circle_outline),
+      250,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.byIcon(Icons.add_circle_outline), findsOneWidget);
+
+    // Saved recipes also use latest activity first and keep + after recipes.
+    await tester.tap(find.text('Saved').last);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Dish 4')).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.text('Dish 1')).dy),
+    );
+    final savedAddY =
+        tester.getTopLeft(find.byIcon(Icons.add_circle_outline)).dy;
+    expect(savedAddY, greaterThan(tester.getTopLeft(find.text('Dish 1')).dy));
+
+    // History is explicitly sorted by confirmed time, newest first.
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Newest meal')).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.text('Older meal')).dy),
+    );
+    final historyAddY =
+        tester.getTopLeft(find.byIcon(Icons.add_circle_outline)).dy;
+    expect(
+      historyAddY,
+      greaterThan(tester.getTopLeft(find.text('Older meal')).dy),
+    );
+
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     library.dispose();
     recipes.dispose();
+    history.dispose();
   });
+
 }
