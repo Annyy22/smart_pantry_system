@@ -430,21 +430,31 @@ class SmartPantryRepository {
   }
 
   Future<List<Recipe>> getRecipes() async {
-    final data = await _client
-        .from('recipes')
-        .select('''
-      *, recipe_ingredients(
-        quantity, unit, preparation_note, is_optional,
-        ingredients(name)
-      )
-    ''')
-        .eq('is_active', true)
-        .order('title')
-        .limit(1000);
-    final recipes = data
-        .map(Recipe.fromJson)
-        .where((r) => r.instructions.isNotEmpty)
-        .toList();
+    const pageSize = 1000;
+    final recipes = <Recipe>[];
+
+    for (var from = 0;; from += pageSize) {
+      final data = await _client
+          .from('recipes')
+          .select('''
+        *, recipe_ingredients(
+          quantity, unit, preparation_note, is_optional,
+          ingredients(name)
+        )
+      ''')
+          .eq('is_active', true)
+          .order('title')
+          .range(from, from + pageSize - 1);
+
+      recipes.addAll(
+        data
+            .map(Recipe.fromJson)
+            .where((recipe) => recipe.instructions.isNotEmpty),
+      );
+
+      if (data.length < pageSize) break;
+    }
+
     final actions = await getRecipeActions();
     final existingIds = recipes.map((r) => r.id).toSet();
     final oldIds = actions
