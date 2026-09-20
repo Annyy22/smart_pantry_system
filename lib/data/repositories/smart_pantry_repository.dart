@@ -439,7 +439,6 @@ class SmartPantryRepository {
       )
     ''')
         .eq('is_active', true)
-        .eq('dataset_source', 'howtocook')
         .order('title')
         .limit(1000);
     final recipes = data
@@ -476,6 +475,62 @@ class SmartPantryRepository {
         .eq('id', id)
         .single();
     return Recipe.fromJson(data);
+  }
+
+  Future<void> recordRecipeView(String recipeId) async {
+    final cutoff = DateTime.now()
+        .toUtc()
+        .subtract(const Duration(days: 30))
+        .toIso8601String();
+
+    try {
+      await _client
+          .from('recipe_view_history')
+          .delete()
+          .eq('user_id', _userId)
+          .lt('viewed_at', cutoff);
+
+      await _client.from('recipe_view_history').upsert(
+        {
+          'user_id': _userId,
+          'recipe_id': recipeId,
+          'viewed_at': DateTime.now().toUtc().toIso8601String(),
+        },
+        onConflict: 'user_id,recipe_id',
+      );
+    } on PostgrestException catch (error) {
+      if (error.code == '42P01' || error.code == 'PGRST205') return;
+      rethrow;
+    }
+  }
+
+  Future<List<RecipeViewHistoryEntry>> getRecentRecipeViews({
+    int days = 7,
+  }) async {
+    final safeDays = days <= 7 ? 7 : (days <= 14 ? 14 : 30);
+    final cutoff = DateTime.now()
+        .toUtc()
+        .subtract(Duration(days: safeDays))
+        .toIso8601String();
+
+    try {
+      final data = await _client
+          .from('recipe_view_history')
+          .select('recipe_id, viewed_at, recipes(title, image_url)')
+          .eq('user_id', _userId)
+          .gte('viewed_at', cutoff)
+          .order('viewed_at', ascending: false)
+          .limit(100);
+      return data.map(RecipeViewHistoryEntry.fromJson).toList();
+    } on PostgrestException catch (error) {
+      if (error.code == '42P01' ||
+          error.code == '42703' ||
+          error.code == 'PGRST200' ||
+          error.code == 'PGRST205') {
+        return [];
+      }
+      rethrow;
+    }
   }
 
   Future<List<Map<String, dynamic>>> getRecipeActions() async {
