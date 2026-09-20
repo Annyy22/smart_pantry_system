@@ -49,10 +49,20 @@ void main() {
       expect(find.text('Your liked recipes'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.add_circle_outline).first);
       expect(opened, 1);
-      await tester.tap(find.text('Saved').last);
+      await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('Saved'),
+      ),
+    );
       await tester.pumpAndSettle();
       expect(find.text('Your saved recipes'), findsOneWidget);
-      await tester.tap(find.text('History'));
+      await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('History'),
+      ),
+    );
       await tester.pumpAndSettle();
       expect(find.text('Cook something new'), findsOneWidget);
       expect(tester.takeException(), isNull);
