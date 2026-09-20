@@ -378,12 +378,11 @@ class _LibraryTabs extends SliverPersistentHeaderDelegate {
       ColoredBox(
         color: Theme.of(context).scaffoldBackgroundColor,
         child: const TabBar(
-          isScrollable: true,
           tabs: [
-            Tab(icon: Icon(Icons.favorite_outline), text: 'Liked'),
-            Tab(icon: Icon(Icons.bookmark_outline), text: 'Saved'),
-            Tab(icon: Icon(Icons.schedule), text: 'Recent'),
-            Tab(icon: Icon(Icons.history), text: 'Cooked'),
+            Tab(text: 'Liked'),
+            Tab(text: 'Saved'),
+            Tab(text: 'Recent'),
+            Tab(text: 'Cooked'),
           ],
         ),
       );
