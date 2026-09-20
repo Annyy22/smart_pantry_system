@@ -8,6 +8,7 @@ import '../../viewmodels/viewmodels.dart';
 import '../recipes/recipe_detail_screen.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
+import '../widgets/recipe_image.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({required this.onNavigate, super.key});
@@ -448,13 +449,14 @@ class _RecipeCard extends StatelessWidget {
                 SizedBox(
                   height: 115,
                   width: double.infinity,
-                  child: recipe.imageUrl?.isNotEmpty == true
-                      ? Image.network(
-                          recipe.imageUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const _RecipeFallback(),
-                        )
-                      : const _RecipeFallback(),
+                  child: RecipeImage(
+                    title: recipe.title,
+                    imageUrl: recipe.imageUrl,
+                    ingredientNames:
+                        recipe.ingredients.map((ingredient) => ingredient.name),
+                    width: double.infinity,
+                    height: 115,
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.all(11),
@@ -504,14 +506,4 @@ class _RecipeCard extends StatelessWidget {
       );
 }
 
-class _RecipeFallback extends StatelessWidget {
-  const _RecipeFallback();
 
-  @override
-  Widget build(BuildContext context) => Container(
-        color: AppColors.peach,
-        alignment: Alignment.center,
-        child:
-            const Icon(Icons.ramen_dining, size: 48, color: AppColors.primary),
-      );
-}
