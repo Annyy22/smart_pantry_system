@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/recipe_image.dart';
 import 'recipe_detail_screen.dart';
 
 Widget _withRecipeProviders(BuildContext context, Widget child) {
@@ -532,7 +533,12 @@ class _RecipeTile extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  _RecipeImage(url: recipe.imageUrl),
+                  RecipeImage(
+                    title: recipe.title,
+                    imageUrl: recipe.imageUrl,
+                    ingredientNames:
+                        recipe.ingredients.map((ingredient) => ingredient.name),
+                  ),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -705,38 +711,6 @@ class _RecipeActionButton extends StatelessWidget {
       );
 }
 
-class _RecipeImage extends StatelessWidget {
-  const _RecipeImage({this.url});
-  final String? url;
-
-  @override
-  Widget build(BuildContext context) {
-    if (url == null || url!.trim().isEmpty) return const _ImageFallback();
-    return Image.network(
-      url!,
-      fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => const _ImageFallback(),
-      loadingBuilder: (context, child, progress) =>
-          progress == null ? child : const _ImageFallback(showProgress: true),
-    );
-  }
-}
-
-class _ImageFallback extends StatelessWidget {
-  const _ImageFallback({this.showProgress = false});
-  final bool showProgress;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        color: const Color(0xFFFFECDD),
-        alignment: Alignment.center,
-        child: showProgress
-            ? const CircularProgressIndicator()
-            : const Icon(Icons.ramen_dining,
-                size: 64, color: AppColors.primary),
-      );
-}
-
 class _RecipeError extends StatelessWidget {
   const _RecipeError({required this.message, required this.onRetry});
   final String message;
@@ -852,7 +826,12 @@ class _SurpriseRecipeScreenState extends State<_SurpriseRecipeScreen> {
                                   borderRadius: const BorderRadius.vertical(
                                     top: Radius.circular(32),
                                   ),
-                                  child: _RecipeImage(url: _revealed!.imageUrl),
+                                  child: RecipeImage(
+                                    title: _revealed!.title,
+                                    imageUrl: _revealed!.imageUrl,
+                                    ingredientNames: _revealed!.ingredients
+                                        .map((ingredient) => ingredient.name),
+                                  ),
                                 ),
                               ),
                               Padding(
