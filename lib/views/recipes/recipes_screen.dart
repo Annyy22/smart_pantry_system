@@ -211,6 +211,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Expanded(
                         child: Column(
@@ -224,24 +225,30 @@ class _RecipesScreenState extends State<RecipesScreen> {
                               ),
                             ),
                             Text(
-                              'Recalculated from your pantry, health and weather',
+                              'Pantry, health and weather recommendations',
                               style: TextStyle(color: AppColors.muted),
                             ),
                           ],
                         ),
                       ),
-                      if (vm.isRefreshingRecommendations)
-                        const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                      if (vm.weather != null) ...[
+                        const SizedBox(width: 8),
+                        _WeatherDiscoveryBadge(weather: vm.weather!),
+                      ],
+                      if (vm.isRefreshingRecommendations) ...[
+                        const SizedBox(width: 8),
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child:
+                                CircularProgressIndicator(strokeWidth: 2.4),
+                          ),
                         ),
+                      ],
                     ],
                   ),
-                  if (vm.weather != null) ...[
-                    const SizedBox(height: 12),
-                    _WeatherRecommendationCard(weather: vm.weather!),
-                  ],
                   if (vm.lastRecommendationRefresh != null) ...[
                     const SizedBox(height: 8),
                     Text(
@@ -395,49 +402,63 @@ class _RecipesScreenState extends State<RecipesScreen> {
   }
 }
 
-class _WeatherRecommendationCard extends StatelessWidget {
-  const _WeatherRecommendationCard({required this.weather});
+class _WeatherDiscoveryBadge extends StatelessWidget {
+  const _WeatherDiscoveryBadge({required this.weather});
   final WeatherSnapshot weather;
 
-  @override
-  Widget build(BuildContext context) {
-    final local = weather.recordedAt.toLocal();
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF3DE),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          const CircleAvatar(
-            backgroundColor: Colors.white,
-            foregroundColor: AppColors.amber,
-            child: Icon(Icons.wb_sunny_outlined),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${weather.locationName} • ${weather.condition} • ${weather.temperatureC.toStringAsFixed(0)}°C',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  'Weather updated ${DateFormat('d MMM yyyy • h:mm a').format(local)} • Humidity ${weather.humidityPercent.toStringAsFixed(0)}%',
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+  IconData get _icon {
+    final condition = weather.condition.toLowerCase();
+    if (condition.contains('rain') || condition.contains('drizzle')) {
+      return Icons.water_drop_outlined;
+    }
+    if (condition.contains('cloud')) return Icons.cloud_outlined;
+    if (condition.contains('storm') || condition.contains('thunder')) {
+      return Icons.thunderstorm_outlined;
+    }
+    return Icons.wb_sunny_outlined;
   }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        constraints: const BoxConstraints(maxWidth: 126),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF3DE),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(_icon, size: 20, color: AppColors.amber),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${weather.temperatureC.toStringAsFixed(0)}°C · ${weather.condition}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                    ),
+                  ),
+                  Text(
+                    weather.locationName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 class _DiscoveryAction extends StatelessWidget {
@@ -911,16 +932,200 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
   final Set<String> _selected = {};
   String _query = '';
 
-  List<String> get _ingredients {
+  static const _categoryOrder = [
+    'Vegetables',
+    'Meat',
+    'Seafood',
+    'Staple Foods',
+    'Eggs & Dairy',
+    'Plant Protein',
+    'Fruits',
+    'Herbs & Seasonings',
+    'Other',
+  ];
+
+  String _categoryForIngredient(String value) {
+    final name = value.toLowerCase();
+
+    bool containsAny(List<String> words) =>
+        words.any((word) => name.contains(word));
+
+    if (containsAny([
+      'tomato',
+      'carrot',
+      'onion',
+      'garlic',
+      'broccoli',
+      'cabbage',
+      'spinach',
+      'lettuce',
+      'cucumber',
+      'capsicum',
+      'bell pepper',
+      'mushroom',
+      'eggplant',
+      'aubergine',
+      'zucchini',
+      'pumpkin',
+      'celery',
+      'bean sprout',
+      'bok choy',
+      'pak choy',
+      'cauliflower',
+      'radish',
+      'okra',
+      'green bean',
+      'snow pea',
+    ])) {
+      return 'Vegetables';
+    }
+    if (containsAny([
+      'chicken',
+      'beef',
+      'pork',
+      'lamb',
+      'mutton',
+      'turkey',
+      'duck',
+      'bacon',
+      'sausage',
+      'ham',
+    ])) {
+      return 'Meat';
+    }
+    if (containsAny([
+      'fish',
+      'salmon',
+      'tuna',
+      'prawn',
+      'shrimp',
+      'crab',
+      'squid',
+      'mussel',
+      'clam',
+      'anchov',
+      'sardine',
+    ])) {
+      return 'Seafood';
+    }
+    if (containsAny([
+      'rice',
+      'noodle',
+      'pasta',
+      'bread',
+      'flour',
+      'potato',
+      'sweet potato',
+      'corn',
+      'oat',
+      'cereal',
+      'tortilla',
+      'couscous',
+      'quinoa',
+      'vermicelli',
+    ])) {
+      return 'Staple Foods';
+    }
+    if (containsAny([
+      'egg',
+      'milk',
+      'cheese',
+      'butter',
+      'yogurt',
+      'yoghurt',
+      'cream',
+    ])) {
+      return 'Eggs & Dairy';
+    }
+    if (containsAny([
+      'tofu',
+      'tempeh',
+      'lentil',
+      'chickpea',
+      'edamame',
+      'black bean',
+      'kidney bean',
+      'soy bean',
+    ])) {
+      return 'Plant Protein';
+    }
+    if (containsAny([
+      'apple',
+      'banana',
+      'orange',
+      'lemon',
+      'lime',
+      'mango',
+      'pineapple',
+      'papaya',
+      'watermelon',
+      'berry',
+      'strawberry',
+      'grape',
+      'pear',
+      'peach',
+      'avocado',
+    ])) {
+      return 'Fruits';
+    }
+    if (containsAny([
+      'salt',
+      'sugar',
+      'soy sauce',
+      'oyster sauce',
+      'vinegar',
+      'oil',
+      'ginger',
+      'turmeric',
+      'cumin',
+      'coriander',
+      'paprika',
+      'curry',
+      'chili',
+      'chilli',
+      'basil',
+      'oregano',
+      'thyme',
+      'rosemary',
+      'parsley',
+      'sesame',
+      'honey',
+      'stock',
+      'broth',
+      'pepper',
+    ])) {
+      return 'Herbs & Seasonings';
+    }
+    return 'Other';
+  }
+
+  Map<String, List<String>> get _groupedIngredients {
+    final query = _query.trim().toLowerCase();
+    final grouped = <String, List<String>>{
+      for (final category in _categoryOrder) category: [],
+    };
+
     final names = <String>{
       for (final recipe in widget.recipes)
         for (final ingredient in recipe.ingredients)
           if (ingredient.name.trim().isNotEmpty) ingredient.name.trim(),
-    }.toList()
-      ..sort();
-    if (_query.trim().isEmpty) return names;
-    final query = _query.trim().toLowerCase();
-    return names.where((name) => name.toLowerCase().contains(query)).toList();
+    };
+
+    for (final ingredient in names) {
+      if (query.isNotEmpty && !ingredient.toLowerCase().contains(query)) {
+        continue;
+      }
+      grouped[_categoryForIngredient(ingredient)]!.add(ingredient);
+    }
+
+    for (final values in grouped.values) {
+      values.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    }
+
+    return {
+      for (final category in _categoryOrder)
+        if (grouped[category]!.isNotEmpty) category: grouped[category]!,
+    };
   }
 
   List<Recipe> get _matches {
@@ -937,8 +1142,9 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ingredients = _ingredients;
+    final groups = _groupedIngredients;
     final matches = _matches;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Cook by Ingredients')),
       body: Column(
@@ -954,7 +1160,7 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 20),
             child: Text(
-              'Select one or more ingredients you have. Recipes must contain every selected ingredient.',
+              'Ingredients are grouped by food category. Select everything you want the recipe to contain.',
               style: TextStyle(color: AppColors.muted),
             ),
           ),
@@ -970,12 +1176,12 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
           ),
           if (_selected.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
+              padding: const EdgeInsets.fromLTRB(18, 2, 18, 6),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
-                      '${_selected.length} ingredient${_selected.length == 1 ? '' : 's'} selected • ${matches.length} recipe${matches.length == 1 ? '' : 's'} found',
+                      '${_selected.length} selected · ${matches.length} recipe${matches.length == 1 ? '' : 's'} found',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -987,89 +1193,124 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
               ),
             ),
           Expanded(
-            child: ingredients.isEmpty
-                ? EmptyState(
+            child: groups.isEmpty
+                ? const EmptyState(
                     icon: Icons.search_off,
-                    title: _query.isEmpty
-                        ? 'Ingredient catalogue unavailable'
-                        : 'No ingredient found',
-                    message: _query.isEmpty
-                        ? 'Recipe ingredients are not available yet.'
-                        : 'Try another ingredient name.',
+                    title: 'No ingredient found',
+                    message: 'Try another ingredient name.',
                   )
-                : GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 180,
-                      mainAxisExtent: 96,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                    ),
-                    itemCount: ingredients.length,
-                    itemBuilder: (context, index) {
-                      final ingredient = ingredients[index];
-                      final selected = _selected.contains(ingredient);
-                      return Card(
-                        color: selected ? const Color(0xFFE3F2E8) : null,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(18),
-                          onTap: () => setState(
-                            () => selected
-                                ? _selected.remove(ingredient)
-                                : _selected.add(ingredient),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              children: [
-                                Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    IngredientThumbnail(
-                                      name: ingredient,
-                                      size: 58,
-                                      borderRadius: 18,
-                                    ),
-                                    if (selected)
-                                      const Positioned(
-                                        right: -5,
-                                        top: -5,
-                                        child: CircleAvatar(
-                                          radius: 10,
-                                          backgroundColor: AppColors.green,
-                                          foregroundColor: Colors.white,
-                                          child: Icon(Icons.check, size: 13),
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 20),
+                    children: [
+                      for (final group in groups.entries)
+                        Card(
+                          elevation: 0,
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: ExpansionTile(
+                            initiallyExpanded: _query.trim().isNotEmpty ||
+                                group.key == 'Vegetables' ||
+                                group.key == 'Meat' ||
+                                group.key == 'Staple Foods',
+                            leading: Icon(_ingredientCategoryIcon(group.key)),
+                            title: Text(
+                              group.key,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w900),
+                            ),
+                            subtitle:
+                                Text('${group.value.length} ingredients'),
+                            children: [
+                              GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                padding:
+                                    const EdgeInsets.fromLTRB(12, 0, 12, 14),
+                                gridDelegate:
+                                    const SliverGridDelegateWithMaxCrossAxisExtent(
+                                  maxCrossAxisExtent: 210,
+                                  mainAxisExtent: 88,
+                                  mainAxisSpacing: 8,
+                                  crossAxisSpacing: 8,
+                                ),
+                                itemCount: group.value.length,
+                                itemBuilder: (context, index) {
+                                  final ingredient = group.value[index];
+                                  final selected =
+                                      _selected.contains(ingredient);
+                                  return Material(
+                                    color: selected
+                                        ? const Color(0xFFE3F2E8)
+                                        : Theme.of(context).cardColor,
+                                    borderRadius: BorderRadius.circular(16),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(16),
+                                      onTap: () => setState(
+                                        () => selected
+                                            ? _selected.remove(ingredient)
+                                            : _selected.add(ingredient),
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(10),
+                                        child: Row(
+                                          children: [
+                                            Stack(
+                                              clipBehavior: Clip.none,
+                                              children: [
+                                                IngredientThumbnail(
+                                                  name: ingredient,
+                                                  size: 52,
+                                                  borderRadius: 15,
+                                                ),
+                                                if (selected)
+                                                  const Positioned(
+                                                    right: -4,
+                                                    top: -4,
+                                                    child: CircleAvatar(
+                                                      radius: 9,
+                                                      backgroundColor:
+                                                          AppColors.green,
+                                                      foregroundColor:
+                                                          Colors.white,
+                                                      child: Icon(
+                                                        Icons.check,
+                                                        size: 12,
+                                                      ),
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Text(
+                                                ingredient,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 12,
+                                                  color: selected
+                                                      ? AppColors.green
+                                                      : null,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                  ],
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    ingredient,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      color: selected
-                                          ? AppColors.green
-                                          : null,
                                     ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                                  );
+                                },
+                              ),
+                            ],
                           ),
                         ),
-                      );
-                    },
+                    ],
                   ),
           ),
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton(
@@ -1099,6 +1340,18 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
       ),
     );
   }
+
+  IconData _ingredientCategoryIcon(String category) => switch (category) {
+        'Vegetables' => Icons.eco_outlined,
+        'Meat' => Icons.restaurant_outlined,
+        'Seafood' => Icons.set_meal_outlined,
+        'Staple Foods' => Icons.rice_bowl_outlined,
+        'Eggs & Dairy' => Icons.egg_alt_outlined,
+        'Plant Protein' => Icons.spa_outlined,
+        'Fruits' => Icons.apple_outlined,
+        'Herbs & Seasonings' => Icons.grass_outlined,
+        _ => Icons.category_outlined,
+      };
 }
 
 class _IngredientResultsScreen extends StatelessWidget {
