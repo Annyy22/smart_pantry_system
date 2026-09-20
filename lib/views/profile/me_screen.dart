@@ -255,7 +255,6 @@ class MeScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                   Builder(
                     builder: (tabContext) => Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         for (final stat in [
                           (library.likedRecipeIds.length, 'Liked', 0),
@@ -263,12 +262,16 @@ class MeScreen extends StatelessWidget {
                           (recentHistory.entries.length, 'Recent', 2),
                           (history.entries.length, 'Cooked', 3),
                         ])
-                          InkWell(
-                            onTap: () => DefaultTabController.of(tabContext)
-                                .animateTo(stat.$3),
-                            child: Padding(
-                              padding: const EdgeInsets.all(10),
-                              child: _CountStat(value: stat.$1, label: stat.$2),
+                          Expanded(
+                            child: InkWell(
+                              onTap: () => DefaultTabController.of(tabContext)
+                                  .animateTo(stat.$3),
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                child:
+                                    _CountStat(value: stat.$1, label: stat.$2),
+                              ),
                             ),
                           ),
                       ],
@@ -375,6 +378,7 @@ class _LibraryTabs extends SliverPersistentHeaderDelegate {
       ColoredBox(
         color: Theme.of(context).scaffoldBackgroundColor,
         child: const TabBar(
+          isScrollable: true,
           tabs: [
             Tab(icon: Icon(Icons.favorite_outline), text: 'Liked'),
             Tab(icon: Icon(Icons.bookmark_outline), text: 'Saved'),
