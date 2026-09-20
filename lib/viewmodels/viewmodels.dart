@@ -328,9 +328,7 @@ class RecipeViewModel extends LoadableViewModel {
 
   List<Recipe> get rankedRecipes {
     final result = recipes
-        .where(
-          (recipe) => recipe.isHowToCook && insights.containsKey(recipe.id),
-        )
+        .where((recipe) => insights.containsKey(recipe.id))
         .toList();
     result.sort(
       (a, b) =>
@@ -468,8 +466,14 @@ class RecipeViewModel extends LoadableViewModel {
     }
   }
 
-  Future<Recipe?> loadDetails(String recipeId) =>
-      _repository.getRecipeById(recipeId).timeout(const Duration(seconds: 20));
+  Future<Recipe?> loadDetails(String recipeId) async {
+    for (final recipe in recipes) {
+      if (recipe.id == recipeId) return recipe;
+    }
+    return _repository
+        .getRecipeById(recipeId)
+        .timeout(const Duration(seconds: 8));
+  }
 
   Future<bool> confirmCooking(Recipe recipe, double servings) async {
     final result = await guard(
@@ -547,6 +551,33 @@ class RecipeLibraryViewModel extends LoadableViewModel {
     actionTimes[recipeId] = DateTime.now();
     notifyListeners();
     return true;
+  }
+}
+
+class RecentRecipeHistoryViewModel extends LoadableViewModel {
+  RecentRecipeHistoryViewModel(this._repository);
+  final SmartPantryRepository _repository;
+
+  List<RecipeViewHistoryEntry> entries = [];
+  int days = 7;
+
+  Future<void> load() async {
+    final loaded = await guard(() => _repository.getRecentRecipeViews(days: days));
+    if (loaded != null) {
+      entries = loaded;
+      notifyListeners();
+    }
+  }
+
+  Future<void> setDays(int value) async {
+    days = value <= 7 ? 7 : (value <= 14 ? 14 : 30);
+    notifyListeners();
+    await load();
+  }
+
+  Future<void> record(String recipeId) async {
+    final ok = await command(() => _repository.recordRecipeView(recipeId));
+    if (ok) await load();
   }
 }
 
