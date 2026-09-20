@@ -579,6 +579,9 @@ class RecentRecipeHistoryViewModel extends LoadableViewModel {
     final ok = await command(() => _repository.recordRecipeView(recipeId));
     if (ok) await load();
   }
+
+  Future<Recipe?> loadRecipe(String recipeId) =>
+      guard(() => _repository.getRecipeById(recipeId));
 }
 
 class CookingHistoryViewModel extends LoadableViewModel {
