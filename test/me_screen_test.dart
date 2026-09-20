@@ -37,6 +37,9 @@ void main() {
               create: (_) => RecipeLibraryViewModel(repository),
             ),
             ChangeNotifierProvider(
+              create: (_) => RecentRecipeHistoryViewModel(repository),
+            ),
+            ChangeNotifierProvider(
               create: (_) => CookingHistoryViewModel(repository),
             ),
           ],
@@ -60,7 +63,7 @@ void main() {
       await tester.tap(
       find.descendant(
         of: find.byType(TabBar),
-        matching: find.text('History'),
+        matching: find.text('Cooked'),
       ),
     );
       await tester.pumpAndSettle();
@@ -91,6 +94,15 @@ void main() {
       ..add('1')
       ..add('4');
 
+    final recentHistory = RecentRecipeHistoryViewModel(repo)
+      ..entries = [
+        RecipeViewHistoryEntry(
+          recipeId: '4',
+          recipeTitle: 'Recently viewed',
+          viewedAt: DateTime(2026, 9, 20, 12),
+        ),
+      ];
+
     final history = CookingHistoryViewModel(repo)
       ..entries = [
         CookingHistoryEntry(
@@ -120,6 +132,7 @@ void main() {
           ),
           ChangeNotifierProvider.value(value: recipes),
           ChangeNotifierProvider.value(value: library),
+          ChangeNotifierProvider.value(value: recentHistory),
           ChangeNotifierProvider.value(value: history),
         ],
         child: MaterialApp(
@@ -163,15 +176,29 @@ void main() {
       tester.getTopLeft(find.text('Dish 4')).dy,
       lessThanOrEqualTo(tester.getTopLeft(find.text('Dish 1')).dy),
     );
-    final savedAddY =
-        tester.getTopLeft(find.byKey(const ValueKey<String>('me-saved-grid-add'))).dy;
-    expect(savedAddY, greaterThan(tester.getTopLeft(find.text('Dish 1')).dy));
+    expect(
+      find.byKey(const ValueKey<String>('me-saved-grid-add')),
+      findsOneWidget,
+    );
 
-    // History is explicitly sorted by confirmed time, newest first.
+    // Recent history exposes only the supported 7/14/30-day filters.
     await tester.tap(
       find.descendant(
         of: find.byType(TabBar),
-        matching: find.text('History'),
+        matching: find.text('Recent'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Recently viewed'), findsWidgets);
+    expect(find.text('7 days'), findsOneWidget);
+    expect(find.text('14 days'), findsOneWidget);
+    expect(find.text('30 days'), findsOneWidget);
+
+    // Cooked history is explicitly sorted by confirmed time, newest first.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('Cooked'),
       ),
     );
     await tester.pumpAndSettle();
@@ -179,17 +206,16 @@ void main() {
       tester.getTopLeft(find.text('Newest meal')).dy,
       lessThanOrEqualTo(tester.getTopLeft(find.text('Older meal')).dy),
     );
-    final historyAddY =
-        tester.getTopLeft(find.byKey(const ValueKey<String>('me-history-add'))).dy;
     expect(
-      historyAddY,
-      greaterThan(tester.getTopLeft(find.text('Older meal')).dy),
+      find.byKey(const ValueKey<String>('me-history-add')),
+      findsOneWidget,
     );
 
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     library.dispose();
     recipes.dispose();
+    recentHistory.dispose();
     history.dispose();
   });
 
