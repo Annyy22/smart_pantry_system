@@ -1,6 +1,7 @@
 enum ExpiryStatus { fresh, expiringSoon, expired, unknown }
 
 double _double(dynamic value) => value == null ? 0 : (value as num).toDouble();
+int _int(dynamic value) => value == null ? 0 : (value as num).toInt();
 
 DateTime? _date(dynamic value) {
   if (value == null) return null;
@@ -342,6 +343,30 @@ class CookingHistoryEntry {
   }
 }
 
+class RecipeViewHistoryEntry {
+  const RecipeViewHistoryEntry({
+    required this.recipeId,
+    required this.recipeTitle,
+    required this.viewedAt,
+    this.recipeImageUrl,
+  });
+
+  final String recipeId;
+  final String recipeTitle;
+  final String? recipeImageUrl;
+  final DateTime viewedAt;
+
+  factory RecipeViewHistoryEntry.fromJson(Map<String, dynamic> json) {
+    final recipe = json['recipes'] as Map<String, dynamic>?;
+    return RecipeViewHistoryEntry(
+      recipeId: json['recipe_id'] as String,
+      recipeTitle: (recipe?['title'] ?? 'Recipe') as String,
+      recipeImageUrl: recipe?['image_url'] as String?,
+      viewedAt: DateTime.parse(json['viewed_at'] as String),
+    );
+  }
+}
+
 class RecipeIngredient {
   const RecipeIngredient({
     required this.name,
@@ -434,10 +459,10 @@ class Recipe {
         ingredients: _ingredientsFromJson(json),
         mealType: (json['meal_type'] ?? 'dinner') as String,
         difficulty: (json['difficulty'] ?? 'easy') as String,
-        prepTime: (json['prep_time'] ?? 0) as int,
-        cookTime: (json['cook_time'] ?? 0) as int,
+        prepTime: _int(json['prep_time']),
+        cookTime: _int(json['cook_time']),
         baseServings: _double(json['base_servings'] ?? 1),
-        calories: json['calories'] as int?,
+        calories: json['calories'] == null ? null : _int(json['calories']),
         protein: json['protein_content'] == null
             ? null
             : _double(json['protein_content']),
