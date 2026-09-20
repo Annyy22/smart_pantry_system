@@ -930,203 +930,106 @@ class CookByIngredientScreen extends StatefulWidget {
 
 class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
   final Set<String> _selected = {};
-  String _query = '';
 
-  static const _categoryOrder = [
-    'Vegetables',
-    'Meat',
-    'Seafood',
-    'Staple Foods',
-    'Eggs & Dairy',
-    'Plant Protein',
-    'Fruits',
-    'Herbs & Seasonings',
-    'Other',
-  ];
-
-  String _categoryForIngredient(String value) {
+  bool _containsAny(String value, List<String> words) {
     final name = value.toLowerCase();
-
-    bool containsAny(List<String> words) =>
-        words.any((word) => name.contains(word));
-
-    if (containsAny([
-      'tomato',
-      'carrot',
-      'onion',
-      'garlic',
-      'broccoli',
-      'cabbage',
-      'spinach',
-      'lettuce',
-      'cucumber',
-      'capsicum',
-      'bell pepper',
-      'mushroom',
-      'eggplant',
-      'aubergine',
-      'zucchini',
-      'pumpkin',
-      'celery',
-      'bean sprout',
-      'bok choy',
-      'pak choy',
-      'cauliflower',
-      'radish',
-      'okra',
-      'green bean',
-      'snow pea',
-    ])) {
-      return 'Vegetables';
-    }
-    if (containsAny([
-      'chicken',
-      'beef',
-      'pork',
-      'lamb',
-      'mutton',
-      'turkey',
-      'duck',
-      'bacon',
-      'sausage',
-      'ham',
-    ])) {
-      return 'Meat';
-    }
-    if (containsAny([
-      'fish',
-      'salmon',
-      'tuna',
-      'prawn',
-      'shrimp',
-      'crab',
-      'squid',
-      'mussel',
-      'clam',
-      'anchov',
-      'sardine',
-    ])) {
-      return 'Seafood';
-    }
-    if (containsAny([
-      'rice',
-      'noodle',
-      'pasta',
-      'bread',
-      'flour',
-      'potato',
-      'sweet potato',
-      'corn',
-      'oat',
-      'cereal',
-      'tortilla',
-      'couscous',
-      'quinoa',
-      'vermicelli',
-    ])) {
-      return 'Staple Foods';
-    }
-    if (containsAny([
-      'egg',
-      'milk',
-      'cheese',
-      'butter',
-      'yogurt',
-      'yoghurt',
-      'cream',
-    ])) {
-      return 'Eggs & Dairy';
-    }
-    if (containsAny([
-      'tofu',
-      'tempeh',
-      'lentil',
-      'chickpea',
-      'edamame',
-      'black bean',
-      'kidney bean',
-      'soy bean',
-    ])) {
-      return 'Plant Protein';
-    }
-    if (containsAny([
-      'apple',
-      'banana',
-      'orange',
-      'lemon',
-      'lime',
-      'mango',
-      'pineapple',
-      'papaya',
-      'watermelon',
-      'berry',
-      'strawberry',
-      'grape',
-      'pear',
-      'peach',
-      'avocado',
-    ])) {
-      return 'Fruits';
-    }
-    if (containsAny([
-      'salt',
-      'sugar',
-      'soy sauce',
-      'oyster sauce',
-      'vinegar',
-      'oil',
-      'ginger',
-      'turmeric',
-      'cumin',
-      'coriander',
-      'paprika',
-      'curry',
-      'chili',
-      'chilli',
-      'basil',
-      'oregano',
-      'thyme',
-      'rosemary',
-      'parsley',
-      'sesame',
-      'honey',
-      'stock',
-      'broth',
-      'pepper',
-    ])) {
-      return 'Herbs & Seasonings';
-    }
-    return 'Other';
+    return words.any((word) => name.contains(word));
   }
 
-  Map<String, List<String>> get _groupedIngredients {
-    final query = _query.trim().toLowerCase();
-    final grouped = <String, List<String>>{
-      for (final category in _categoryOrder) category: [],
-    };
+  bool _isStaple(String value) => _containsAny(value, const [
+        'rice',
+        'noodle',
+        'pasta',
+        'bread',
+        'flour',
+        'potato',
+        'sweet potato',
+        'corn',
+        'oat',
+        'cereal',
+        'tortilla',
+        'couscous',
+        'quinoa',
+        'vermicelli',
+        'ramen',
+        'mee',
+        'spaghetti',
+        'macaroni',
+      ]);
 
+  bool _isProtein(String value) => _containsAny(value, const [
+        'chicken',
+        'beef',
+        'pork',
+        'lamb',
+        'mutton',
+        'turkey',
+        'duck',
+        'bacon',
+        'sausage',
+        'ham',
+        'fish',
+        'salmon',
+        'tuna',
+        'prawn',
+        'shrimp',
+        'crab',
+        'squid',
+        'mussel',
+        'clam',
+        'anchov',
+        'sardine',
+        'egg',
+        'tofu',
+        'tempeh',
+        'lentil',
+        'chickpea',
+        'edamame',
+        'bean',
+        'milk',
+        'cheese',
+        'yogurt',
+        'yoghurt',
+      ]);
+
+  bool _isSeasoning(String value) => _containsAny(value, const [
+        'salt',
+        'sugar',
+        'soy sauce',
+        'oyster sauce',
+        'vinegar',
+        'oil',
+        'pepper',
+        'stock',
+        'broth',
+        'honey',
+        'sauce',
+        'seasoning',
+        'spice',
+        'powder',
+      ]);
+
+  List<String> get _allIngredientNames {
     final names = <String>{
       for (final recipe in widget.recipes)
         for (final ingredient in recipe.ingredients)
           if (ingredient.name.trim().isNotEmpty) ingredient.name.trim(),
-    };
-
-    for (final ingredient in names) {
-      if (query.isNotEmpty && !ingredient.toLowerCase().contains(query)) {
-        continue;
-      }
-      grouped[_categoryForIngredient(ingredient)]!.add(ingredient);
-    }
-
-    for (final values in grouped.values) {
-      values.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-    }
-
-    return {
-      for (final category in _categoryOrder)
-        if (grouped[category]!.isNotEmpty) category: grouped[category]!,
-    };
+    }.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return names;
   }
+
+  List<String> get _vegetables => _allIngredientNames
+      .where(
+        (name) => !_isStaple(name) && !_isProtein(name) && !_isSeasoning(name),
+      )
+      .toList();
+
+  List<String> get _proteins =>
+      _allIngredientNames.where(_isProtein).toList();
+
+  List<String> get _staples =>
+      _allIngredientNames.where(_isStaple).toList();
 
   List<Recipe> get _matches {
     if (_selected.isEmpty) return const [];
@@ -1140,218 +1043,273 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
     }).toList();
   }
 
+  String _emojiFor(String ingredient, _IngredientTagType type) {
+    final name = ingredient.toLowerCase();
+    if (name.contains('tomato')) return '🍅';
+    if (name.contains('carrot')) return '🥕';
+    if (name.contains('onion')) return '🧅';
+    if (name.contains('garlic')) return '🧄';
+    if (name.contains('broccoli')) return '🥦';
+    if (name.contains('mushroom')) return '🍄';
+    if (name.contains('eggplant') || name.contains('aubergine')) return '🍆';
+    if (name.contains('cucumber')) return '🥒';
+    if (name.contains('lettuce') ||
+        name.contains('cabbage') ||
+        name.contains('spinach') ||
+        name.contains('bok choy') ||
+        name.contains('pak choy')) {
+      return '🥬';
+    }
+    if (name.contains('potato')) return '🥔';
+    if (name.contains('corn')) return '🌽';
+    if (name.contains('chicken')) return '🐔';
+    if (name.contains('beef')) return '🐮';
+    if (name.contains('pork')) return '🐷';
+    if (name.contains('lamb') || name.contains('mutton')) return '🐑';
+    if (name.contains('fish') ||
+        name.contains('salmon') ||
+        name.contains('tuna') ||
+        name.contains('sardine')) {
+      return '🐟';
+    }
+    if (name.contains('prawn') || name.contains('shrimp')) return '🦐';
+    if (name.contains('crab')) return '🦀';
+    if (name.contains('egg')) return '🥚';
+    if (name.contains('tofu')) return '🍲';
+    if (name.contains('rice')) return '🍚';
+    if (name.contains('noodle') ||
+        name.contains('ramen') ||
+        name.contains('vermicelli') ||
+        name.contains('mee')) {
+      return '🍜';
+    }
+    if (name.contains('pasta') ||
+        name.contains('spaghetti') ||
+        name.contains('macaroni')) {
+      return '🍝';
+    }
+    if (name.contains('bread')) return '🍞';
+    if (name.contains('apple')) return '🍎';
+    if (name.contains('banana')) return '🍌';
+    if (name.contains('orange')) return '🍊';
+    if (name.contains('lemon') || name.contains('lime')) return '🍋';
+    if (name.contains('mango')) return '🥭';
+    if (name.contains('avocado')) return '🥑';
+    return switch (type) {
+      _IngredientTagType.vegetable => '🥬',
+      _IngredientTagType.protein => '🥩',
+      _IngredientTagType.staple => '🍚',
+    };
+  }
+
+  void _toggle(String ingredient) {
+    setState(() {
+      if (!_selected.add(ingredient)) {
+        _selected.remove(ingredient);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final groups = _groupedIngredients;
     final matches = _matches;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Cook by Ingredients')),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 8, 20, 4),
-            child: Text(
-              'Choose your ingredients',
-              style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
-            ),
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20),
-            child: Text(
-              'Ingredients are grouped by food category. Select everything you want the recipe to contain.',
-              style: TextStyle(color: AppColors.muted),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
-            child: TextField(
-              onChanged: (value) => setState(() => _query = value),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search ingredients',
-              ),
-            ),
-          ),
+      appBar: AppBar(
+        title: const Text('Cook by Ingredients'),
+        actions: [
           if (_selected.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 2, 18, 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${_selected.length} selected · ${matches.length} recipe${matches.length == 1 ? '' : 's'} found',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => setState(_selected.clear),
-                    child: const Text('Clear'),
-                  ),
-                ],
-              ),
+            TextButton(
+              onPressed: () => setState(_selected.clear),
+              child: const Text('Clear'),
             ),
-          Expanded(
-            child: groups.isEmpty
-                ? const EmptyState(
-                    icon: Icons.search_off,
-                    title: 'No ingredient found',
-                    message: 'Try another ingredient name.',
-                  )
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 20),
-                    children: [
-                      for (final group in groups.entries)
-                        Card(
-                          elevation: 0,
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: ExpansionTile(
-                            initiallyExpanded: _query.trim().isNotEmpty ||
-                                group.key == 'Vegetables' ||
-                                group.key == 'Meat' ||
-                                group.key == 'Staple Foods',
-                            leading: Icon(_ingredientCategoryIcon(group.key)),
-                            title: Text(
-                              group.key,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w900),
-                            ),
-                            subtitle:
-                                Text('${group.value.length} ingredients'),
-                            children: [
-                              GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                padding:
-                                    const EdgeInsets.fromLTRB(12, 0, 12, 14),
-                                gridDelegate:
-                                    const SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: 210,
-                                  mainAxisExtent: 88,
-                                  mainAxisSpacing: 8,
-                                  crossAxisSpacing: 8,
-                                ),
-                                itemCount: group.value.length,
-                                itemBuilder: (context, index) {
-                                  final ingredient = group.value[index];
-                                  final selected =
-                                      _selected.contains(ingredient);
-                                  return Material(
-                                    color: selected
-                                        ? const Color(0xFFE3F2E8)
-                                        : Theme.of(context).cardColor,
-                                    borderRadius: BorderRadius.circular(16),
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(16),
-                                      onTap: () => setState(
-                                        () => selected
-                                            ? _selected.remove(ingredient)
-                                            : _selected.add(ingredient),
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(10),
-                                        child: Row(
-                                          children: [
-                                            Stack(
-                                              clipBehavior: Clip.none,
-                                              children: [
-                                                IngredientThumbnail(
-                                                  name: ingredient,
-                                                  size: 52,
-                                                  borderRadius: 15,
-                                                ),
-                                                if (selected)
-                                                  const Positioned(
-                                                    right: -4,
-                                                    top: -4,
-                                                    child: CircleAvatar(
-                                                      radius: 9,
-                                                      backgroundColor:
-                                                          AppColors.green,
-                                                      foregroundColor:
-                                                          Colors.white,
-                                                      child: Icon(
-                                                        Icons.check,
-                                                        size: 12,
-                                                      ),
-                                                    ),
-                                                  ),
-                                              ],
-                                            ),
-                                            const SizedBox(width: 10),
-                                            Expanded(
-                                              child: Text(
-                                                ingredient,
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  fontWeight: FontWeight.w800,
-                                                  fontSize: 12,
-                                                  color: selected
-                                                      ? AppColors.green
-                                                      : null,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 120),
+        children: [
+          const Text(
+            '🥘 Choose Your Ingredients',
+            style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _selected.isEmpty || matches.isEmpty
-                      ? null
-                      : () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => _withRecipeProviders(
-                                context,
-                                _IngredientResultsScreen(recipes: matches),
-                              ),
-                            ),
-                          ),
-                  child: Text(
-                    _selected.isEmpty
-                        ? 'Select ingredients first'
-                        : matches.isEmpty
-                            ? 'No matching recipes'
-                            : 'View ${matches.length} matching recipe${matches.length == 1 ? '' : 's'}',
-                  ),
-                ),
-              ),
-            ),
+          const SizedBox(height: 6),
+          const Text(
+            'Tap the ingredients you already have.',
+            style: TextStyle(color: AppColors.muted),
+          ),
+          const SizedBox(height: 22),
+          _IngredientTagSection(
+            title: '🥬 Vegetables',
+            ingredients: _vegetables,
+            selected: _selected,
+            type: _IngredientTagType.vegetable,
+            emojiFor: _emojiFor,
+            onTap: _toggle,
+          ),
+          const SizedBox(height: 18),
+          _IngredientTagSection(
+            title: '🥩 Meat & Protein',
+            ingredients: _proteins,
+            selected: _selected,
+            type: _IngredientTagType.protein,
+            emojiFor: _emojiFor,
+            onTap: _toggle,
+          ),
+          const SizedBox(height: 18),
+          _IngredientTagSection(
+            title: '🍚 Staple Foods (optional)',
+            ingredients: _staples,
+            selected: _selected,
+            type: _IngredientTagType.staple,
+            emojiFor: _emojiFor,
+            onTap: _toggle,
           ),
         ],
       ),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+        child: FilledButton(
+          onPressed: _selected.isEmpty || matches.isEmpty
+              ? null
+              : () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => _withRecipeProviders(
+                        context,
+                        _IngredientResultsScreen(recipes: matches),
+                      ),
+                    ),
+                  ),
+          child: Text(
+            _selected.isEmpty
+                ? 'Choose ingredients'
+                : matches.isEmpty
+                    ? 'No matching recipes'
+                    : 'Show ${matches.length} matching recipe${matches.length == 1 ? '' : 's'}',
+          ),
+        ),
+      ),
     );
   }
+}
 
-  IconData _ingredientCategoryIcon(String category) => switch (category) {
-        'Vegetables' => Icons.eco_outlined,
-        'Meat' => Icons.restaurant_outlined,
-        'Seafood' => Icons.set_meal_outlined,
-        'Staple Foods' => Icons.rice_bowl_outlined,
-        'Eggs & Dairy' => Icons.egg_alt_outlined,
-        'Plant Protein' => Icons.spa_outlined,
-        'Fruits' => Icons.apple_outlined,
-        'Herbs & Seasonings' => Icons.grass_outlined,
-        _ => Icons.category_outlined,
+enum _IngredientTagType { vegetable, protein, staple }
+
+class _IngredientTagSection extends StatelessWidget {
+  const _IngredientTagSection({
+    required this.title,
+    required this.ingredients,
+    required this.selected,
+    required this.type,
+    required this.emojiFor,
+    required this.onTap,
+  });
+
+  final String title;
+  final List<String> ingredients;
+  final Set<String> selected;
+  final _IngredientTagType type;
+  final String Function(String, _IngredientTagType) emojiFor;
+  final ValueChanged<String> onTap;
+
+  Color _baseColor() => switch (type) {
+        _IngredientTagType.vegetable => const Color(0xFF2E7D32),
+        _IngredientTagType.protein => const Color(0xFFC44747),
+        _IngredientTagType.staple => const Color(0xFFB98600),
       };
+
+  Color _softColor() => switch (type) {
+        _IngredientTagType.vegetable => const Color(0xFFE6F4E8),
+        _IngredientTagType.protein => const Color(0xFFFFE9E9),
+        _IngredientTagType.staple => const Color(0xFFFFF3C7),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    if (ingredients.isEmpty) return const SizedBox.shrink();
+    final base = _baseColor();
+    final soft = _softColor();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final ingredient in ingredients)
+              _IngredientTag(
+                label: ingredient,
+                emoji: emojiFor(ingredient, type),
+                selected: selected.contains(ingredient),
+                baseColor: base,
+                softColor: soft,
+                onTap: () => onTap(ingredient),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _IngredientTag extends StatelessWidget {
+  const _IngredientTag({
+    required this.label,
+    required this.emoji,
+    required this.selected,
+    required this.baseColor,
+    required this.softColor,
+    required this.onTap,
+  });
+
+  final String label;
+  final String emoji;
+  final bool selected;
+  final Color baseColor;
+  final Color softColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: selected ? baseColor : softColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(9),
+          side: BorderSide(
+            color: selected ? baseColor : baseColor.withValues(alpha: .35),
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(9),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(emoji),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: selected ? Colors.white : baseColor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 class _IngredientResultsScreen extends StatelessWidget {
