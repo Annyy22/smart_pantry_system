@@ -366,9 +366,9 @@ class MeScreen extends StatelessWidget {
 
 class _LibraryTabs extends SliverPersistentHeaderDelegate {
   @override
-  double get minExtent => 72;
+  double get minExtent => 48;
   @override
-  double get maxExtent => 72;
+  double get maxExtent => 48;
   @override
   Widget build(
     BuildContext context,
