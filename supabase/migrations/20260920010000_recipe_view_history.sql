@@ -2,16 +2,26 @@
 -- The client only exposes 7, 14, or 30 days and prunes older rows.
 
 create table if not exists public.recipe_view_history (
+  id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   recipe_id uuid not null references public.recipes(id) on delete cascade,
   viewed_at timestamptz not null default now(),
-  primary key (user_id, recipe_id)
+  unique (user_id, recipe_id)
 );
 
 alter table public.recipe_view_history enable row level security;
 
 revoke all on table public.recipe_view_history from anon, authenticated;
 grant select, insert, update, delete on table public.recipe_view_history to authenticated;
+
+drop policy if exists "Users can view their own recipe history"
+  on public.recipe_view_history;
+drop policy if exists "Users can create their own recipe history"
+  on public.recipe_view_history;
+drop policy if exists "Users can update their own recipe history"
+  on public.recipe_view_history;
+drop policy if exists "Users can delete their own recipe history"
+  on public.recipe_view_history;
 
 create policy "Users can view their own recipe history"
 on public.recipe_view_history for select
