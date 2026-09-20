@@ -695,7 +695,7 @@ class _CookingGuidePreviewState extends State<_CookingGuidePreview>
     _animation = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
-    )..repeat();
+    )..forward();
   }
 
   @override
@@ -763,9 +763,7 @@ class _CookingGuidePreviewState extends State<_CookingGuidePreview>
                       tooltip: 'Replay animation',
                       visualDensity: VisualDensity.compact,
                       onPressed: () {
-                        _animation
-                          ..reset()
-                          ..repeat();
+                        _animation.forward(from: 0);
                       },
                       icon: const Icon(Icons.replay, size: 19),
                     ),
