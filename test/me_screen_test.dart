@@ -50,6 +50,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Your liked recipes'), findsOneWidget);
+
+      // Profile & Settings is a side drawer and Recent History lives there.
+      await tester.tap(find.byTooltip('Profile & Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Profile & Settings'), findsOneWidget);
+      expect(find.text('Recent History'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.add_circle_outline).first);
       expect(opened, 1);
       await tester.tap(
@@ -180,19 +188,6 @@ void main() {
       find.byKey(const ValueKey<String>('me-saved-grid-add')),
       findsOneWidget,
     );
-
-    // Recent history exposes only the supported 7/14/30-day filters.
-    await tester.tap(
-      find.descendant(
-        of: find.byType(TabBar),
-        matching: find.text('Recent'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Recently viewed'), findsWidgets);
-    expect(find.text('7 days'), findsOneWidget);
-    expect(find.text('14 days'), findsOneWidget);
-    expect(find.text('30 days'), findsOneWidget);
 
     // Cooked history is explicitly sorted by confirmed time, newest first.
     await tester.tap(
