@@ -56,7 +56,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
           await context.read<RecipeViewModel>().loadDetails(widget.recipe.id);
       if (!mounted) return;
       if (detail == null) throw StateError('Recipe unavailable');
-      setState(() => _loadedRecipe = detail);
+      setState(() {
+        _loadedRecipe = detail;
+        _servings = detail.baseServings > 0 ? detail.baseServings : 1;
+      });
     } catch (_) {
       if (mounted)
         setState(() => _detailError =
