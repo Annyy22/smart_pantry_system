@@ -315,7 +315,6 @@ class _PantryReviewDraft {
   _PantryReviewDraft({
     required this.item,
     required this.purchaseDate,
-    this.expiryDate,
   });
 
   final ShoppingItem item;
