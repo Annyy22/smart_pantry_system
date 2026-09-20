@@ -152,7 +152,12 @@ void main() {
     expect(find.byIcon(Icons.add_circle_outline), findsOneWidget);
 
     // Saved recipes also use latest activity first and keep + after recipes.
-    await tester.tap(find.text('Saved').last);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('Saved'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.text('Dish 4')).dy,
@@ -163,7 +168,12 @@ void main() {
     expect(savedAddY, greaterThan(tester.getTopLeft(find.text('Dish 1')).dy));
 
     // History is explicitly sorted by confirmed time, newest first.
-    await tester.tap(find.text('History'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text('History'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.text('Newest meal')).dy,
