@@ -149,7 +149,7 @@ void main() {
       lessThanOrEqualTo(tester.getTopLeft(find.text('Dish 1')).dy),
     );
     final savedAddY =
-        tester.getTopLeft(find.byIcon(Icons.add_circle_outline)).dy;
+        tester.getTopLeft(find.byKey(const ValueKey<String>('me-saved-grid-add'))).dy;
     expect(savedAddY, greaterThan(tester.getTopLeft(find.text('Dish 1')).dy));
 
     // History is explicitly sorted by confirmed time, newest first.
@@ -160,7 +160,7 @@ void main() {
       lessThanOrEqualTo(tester.getTopLeft(find.text('Older meal')).dy),
     );
     final historyAddY =
-        tester.getTopLeft(find.byIcon(Icons.add_circle_outline)).dy;
+        tester.getTopLeft(find.byKey(const ValueKey<String>('me-history-add'))).dy;
     expect(
       historyAddY,
       greaterThan(tester.getTopLeft(find.text('Older meal')).dy),
