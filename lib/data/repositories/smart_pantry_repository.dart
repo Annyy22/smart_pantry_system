@@ -595,20 +595,26 @@ class SmartPantryRepository {
     final ordered = insights.entries.toList()
       ..sort((a, b) => b.value.score.compareTo(a.value.score));
     if (ordered.isEmpty) return;
+
+    // The recipe catalogue can contain many thousands of rows. Persist only
+    // the highest-ranked recommendations; the complete catalogue remains
+    // available locally for browsing, searching and ingredient matching.
+    final persisted = ordered.take(200).toList();
+
     await _client.from('recommendations').insert([
-      for (var index = 0; index < ordered.length; index++)
+      for (var index = 0; index < persisted.length; index++)
         {
           'user_id': _userId,
-          'recipe_id': ordered[index].key,
+          'recipe_id': persisted[index].key,
           'rank_position': index + 1,
-          'match_score': ordered[index].value.score,
-          'explanation': ordered[index].value.reasons.join('. '),
+          'match_score': persisted[index].value.score,
+          'explanation': persisted[index].value.reasons.join('. '),
           'factors': {
-            'pantry_match': ordered[index].value.pantryMatch,
+            'pantry_match': persisted[index].value.pantryMatch,
             'available_ingredients':
-                ordered[index].value.availableIngredientCount,
+                persisted[index].value.availableIngredientCount,
             'required_ingredients':
-                ordered[index].value.requiredIngredientCount,
+                persisted[index].value.requiredIngredientCount,
           },
         },
     ]);
