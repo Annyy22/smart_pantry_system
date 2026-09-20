@@ -167,6 +167,12 @@ class _FeatureProviders extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (context) =>
+              RecentRecipeHistoryViewModel(
+                context.read<SmartPantryRepository>(),
+              )..load(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
               CookingHistoryViewModel(context.read<SmartPantryRepository>())
                 ..load(),
         ),
