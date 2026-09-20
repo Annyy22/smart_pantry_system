@@ -8,6 +8,7 @@ import '../../viewmodels/viewmodels.dart';
 import '../health/health_screen.dart';
 import '../recipes/recipe_detail_screen.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/recipe_image.dart';
 import 'cooking_history_screen.dart';
 import 'profile_screen.dart';
 
@@ -188,6 +189,8 @@ class MeScreen extends StatelessWidget {
         .where((recipe) => library.likedRecipeIds.contains(recipe.id)));
     final saved = library.newestFirst(recipeVm.recipes
         .where((recipe) => library.savedRecipeIds.contains(recipe.id)));
+    final historyEntries = [...history.entries]
+      ..sort((a, b) => b.confirmedAt.compareTo(a.confirmedAt));
     final name = profile.displayName.trim().isEmpty
         ? 'Smart Pantry User'
         : profile.displayName.trim();
@@ -308,16 +311,16 @@ class MeScreen extends StatelessWidget {
                 crossAxisSpacing: 8,
                 childAspectRatio: .65,
               ),
-              itemCount: history.entries.length +
-                  (history.entries.length <= 5 ? 1 : 0),
+              itemCount: historyEntries.length +
+                  (historyEntries.length <= 5 ? 1 : 0),
               itemBuilder: (context, index) {
-                if (index == history.entries.length)
+                if (index == historyEntries.length)
                   return _AddRecipeTile(
                     title: 'Cook something new',
                     message: 'Completed recipes appear here.',
                     onTap: onBrowseRecipes,
                   );
-                final entry = history.entries[index];
+                final entry = historyEntries[index];
                 return _PortraitRecipeTile(
                   title: entry.recipeTitle,
                   imageUrl: entry.recipeImageUrl,
@@ -501,14 +504,12 @@ class _PortraitRecipeTile extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (imageUrl?.isNotEmpty == true)
-                Image.network(
-                  imageUrl!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const _FallbackImage(),
-                )
-              else
-                const _FallbackImage(),
+              RecipeImage(
+                title: title,
+                imageUrl: imageUrl,
+                width: double.infinity,
+                height: double.infinity,
+              ),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -546,16 +547,5 @@ class _PortraitRecipeTile extends StatelessWidget {
             ],
           ),
         ),
-      );
-}
-
-class _FallbackImage extends StatelessWidget {
-  const _FallbackImage();
-  @override
-  Widget build(BuildContext context) => Container(
-        color: AppColors.peach,
-        alignment: Alignment.center,
-        child:
-            const Icon(Icons.ramen_dining, color: AppColors.primary, size: 40),
       );
 }
