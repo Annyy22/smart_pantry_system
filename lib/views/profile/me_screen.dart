@@ -319,6 +319,7 @@ class MeScreen extends StatelessWidget {
               itemBuilder: (context, index) {
                 if (index == historyEntries.length)
                   return _AddRecipeTile(
+                    key: const ValueKey<String>('me-history-add'),
                     title: 'Cook something new',
                     message: 'Completed recipes appear here.',
                     onTap: onBrowseRecipes,
@@ -428,6 +429,7 @@ class _RecipeLibraryGrid extends StatelessWidget {
         itemBuilder: (context, index) {
           if (index == recipes.length)
             return _AddRecipeTile(
+              key: ValueKey<String>('${storageKey}-add'),
               title: emptyTitle,
               message: emptyMessage,
               onTap: onBrowse,
@@ -446,6 +448,7 @@ class _RecipeLibraryGrid extends StatelessWidget {
 class _AddRecipeTile extends StatelessWidget {
   const _AddRecipeTile({
     required this.title,
+    super.key,
     required this.message,
     required this.onTap,
   });
