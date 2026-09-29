@@ -41,8 +41,9 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       if (!mounted ||
           widget.recipe.instructions.isEmpty ||
           _actions.length < 2 ||
-          MediaQuery.disableAnimationsOf(context))
+          MediaQuery.disableAnimationsOf(context)) {
         return;
+      }
       setState(() => _actionIndex = (_actionIndex + 1) % _actions.length);
       _animation
         ..reset()
@@ -154,11 +155,9 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
           final name = ingredient.name.trim().toLowerCase();
           if (name.isEmpty) return false;
           return instruction.contains(name) ||
-              name
-                  .split(' ')
-                  .any(
-                    (part) => part.length >= 4 && instruction.contains(part),
-                  );
+              name.split(' ').any(
+                (part) => part.length >= 4 && instruction.contains(part),
+              );
         })
         .take(5)
         .toList();
@@ -167,19 +166,28 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   String _guidance(CookingAction action) => switch (action) {
     CookingAction.crackEgg =>
       'Crack on a flat surface, open over the bowl and check for shell pieces.',
-    CookingAction.season => 'Add seasoning gradually, distribute it evenly, then taste before adding more.',
-    CookingAction.fry => 'Keep the pan at the required heat and watch the colour change shown in the animation.',
+    CookingAction.season =>
+      'Add seasoning gradually, distribute it evenly, then taste before adding more.',
+    CookingAction.fry =>
+      'Keep the pan at the required heat and watch the colour change shown in the animation.',
     CookingAction.chop =>
       'Use a stable board, curl your fingertips back and make even cuts.',
-    CookingAction.mix => 'Move around the full bowl so ingredients combine evenly, including the bottom.',
-    CookingAction.pour => 'Pour gradually and watch the amount so the mixture does not become too wet.',
-    CookingAction.boil => 'Watch the bubbles and reduce the heat if the instruction calls for a simmer.',
-    CookingAction.bake => 'Preheat first when required and avoid opening the oven repeatedly while cooking.',
-    CookingAction.steam => 'Keep enough water below the steamer and avoid lifting the lid too often.',
+    CookingAction.mix =>
+      'Move around the full bowl so ingredients combine evenly, including the bottom.',
+    CookingAction.pour =>
+      'Pour gradually and watch the amount so the mixture does not become too wet.',
+    CookingAction.boil =>
+      'Watch the bubbles and reduce the heat if the instruction calls for a simmer.',
+    CookingAction.bake =>
+      'Preheat first when required and avoid opening the oven repeatedly while cooking.',
+    CookingAction.steam =>
+      'Keep enough water below the steamer and avoid lifting the lid too often.',
     CookingAction.wash =>
       'Rinse thoroughly and drain excess water before moving to the next step.',
-    CookingAction.serve => 'Plate carefully, add the final garnish and check the serving temperature.',
-    CookingAction.prepare => 'Read the full instruction first, prepare the needed ingredients, then complete the action.',
+    CookingAction.serve =>
+      'Plate carefully, add the final garnish and check the serving temperature.',
+    CookingAction.prepare =>
+      'Read the full instruction first, prepare the needed ingredients, then complete the action.',
   };
 
   String _formatTimer(int seconds) {
@@ -391,7 +399,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                   left: 18,
                                   bottom: 18,
                                   child: AnimatedTeachingMascot(
-                                    action: _action,
                                     progress: _animation.value,
                                   ),
                                 ),
@@ -404,9 +411,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                       vertical: 6,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: .94,
-                                      ),
+                                      color: Colors.white.withValues(alpha: .94),
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                     child: Row(
@@ -605,87 +610,30 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
 
 class AnimatedTeachingMascot extends StatelessWidget {
   const AnimatedTeachingMascot({
-    required this.action,
     required this.progress,
     super.key,
   });
 
-  final CookingAction action;
   final double progress;
 
   @override
   Widget build(BuildContext context) {
     final bounce = math.sin(progress * math.pi * 2).abs() * 4;
-    final message = switch (action) {
-      CookingAction.crackEgg => 'Tap-tap! Crack it gently.',
-      CookingAction.season => 'Shake, shake! Add a little.',
-      CookingAction.fry => 'Watch it sizzle!',
-      CookingAction.chop => 'Slow cuts. Fingers safe!',
-      CookingAction.mix => 'Stir round and round!',
-      CookingAction.pour => 'Pour slowly. Great!',
-      CookingAction.boil => 'Bubble, bubble! Watch the heat.',
-      CookingAction.bake => 'Into the oven. Nice and steady!',
-      CookingAction.steam => 'Let the steam do the work.',
-      CookingAction.wash => 'Rinse it clean!',
-      CookingAction.serve => 'Almost done! Plate it nicely.',
-      CookingAction.prepare => 'Ready? Let\'s do it together!',
-    };
 
     return Transform.translate(
       offset: Offset(0, -bounce),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Container(
-            constraints: const BoxConstraints(maxWidth: 190),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: .18),
-                width: 2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: .08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Text(
-              message,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                height: 1.2,
-              ),
-            ),
-          ),
-          const SizedBox(width: 7),
-          CustomPaint(
-            size: const Size(58, 72),
-            painter: _TeachingMascotPainter(
-              progress: progress,
-              action: action,
-            ),
-          ),
-        ],
+      child: CustomPaint(
+        size: const Size(58, 72),
+        painter: _TeachingMascotPainter(progress: progress),
       ),
     );
   }
 }
 
 class _TeachingMascotPainter extends CustomPainter {
-  const _TeachingMascotPainter({
-    required this.progress,
-    required this.action,
-  });
+  const _TeachingMascotPainter({required this.progress});
 
   final double progress;
-  final CookingAction action;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -704,7 +652,6 @@ class _TeachingMascotPainter extends CustomPainter {
     canvas.drawCircle(Offset(cx, 22 + bob), 17, fill);
     canvas.drawCircle(Offset(cx, 22 + bob), 17, outline);
 
-    // Friendly face.
     canvas.drawCircle(Offset(cx - 6, 20 + bob), 2, outline);
     canvas.drawCircle(Offset(cx + 6, 20 + bob), 2, outline);
     canvas.drawArc(
@@ -733,7 +680,6 @@ class _TeachingMascotPainter extends CustomPainter {
     );
     canvas.drawRRect(body, outline);
 
-    // Point toward the animated action to reinforce "watch me".
     final handY = 49 + bob;
     canvas.drawLine(
       Offset(cx - 10, handY),
@@ -745,44 +691,11 @@ class _TeachingMascotPainter extends CustomPainter {
       4,
       Paint()..color = const Color(0xFFFFCC80),
     );
-
-    // Tiny action badge changes with the current cooking action.
-    final badge = switch (action) {
-      CookingAction.crackEgg => Icons.egg_alt,
-      CookingAction.season => Icons.grain,
-      CookingAction.fry => Icons.local_fire_department,
-      CookingAction.chop => Icons.content_cut,
-      CookingAction.mix => Icons.rotate_right,
-      CookingAction.pour => Icons.water_drop,
-      CookingAction.boil => Icons.bubble_chart,
-      CookingAction.bake => Icons.local_fire_department,
-      CookingAction.steam => Icons.cloud,
-      CookingAction.wash => Icons.water,
-      CookingAction.serve => Icons.restaurant,
-      CookingAction.prepare => Icons.lightbulb,
-    };
-
-    final badgePaint = Paint()..color = Colors.white;
-    canvas.drawCircle(Offset(cx + 19, 43 + bob), 9, badgePaint);
-    // Paint the icon using a small text glyph so the mascot remains asset-free.
-    final painter = TextPainter(
-      text: TextSpan(
-        text: String.fromCharCode(badge.codePoint),
-        style: TextStyle(
-          fontSize: 12,
-          fontFamily: badge.fontFamily,
-          package: badge.fontPackage,
-          color: AppColors.primary,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    painter.paint(canvas, Offset(cx + 19 - painter.width / 2, 43 + bob - painter.height / 2));
   }
 
   @override
   bool shouldRepaint(covariant _TeachingMascotPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.action != action;
+      oldDelegate.progress != progress;
 }
 
 class _TimerPanel extends StatelessWidget {
