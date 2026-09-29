@@ -388,6 +388,14 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                   ),
                                 ),
                                 Positioned(
+                                  left: 18,
+                                  bottom: 18,
+                                  child: AnimatedTeachingMascot(
+                                    action: _action,
+                                    progress: _animation.value,
+                                  ),
+                                ),
+                                Positioned(
                                   left: 14,
                                   top: 14,
                                   child: Container(
@@ -593,6 +601,188 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       ),
     );
   }
+}
+
+class AnimatedTeachingMascot extends StatelessWidget {
+  const AnimatedTeachingMascot({
+    required this.action,
+    required this.progress,
+    super.key,
+  });
+
+  final CookingAction action;
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final bounce = math.sin(progress * math.pi * 2).abs() * 4;
+    final message = switch (action) {
+      CookingAction.crackEgg => 'Tap-tap! Crack it gently.',
+      CookingAction.season => 'Shake, shake! Add a little.',
+      CookingAction.fry => 'Watch it sizzle!',
+      CookingAction.chop => 'Slow cuts. Fingers safe!',
+      CookingAction.mix => 'Stir round and round!',
+      CookingAction.pour => 'Pour slowly. Great!',
+      CookingAction.boil => 'Bubble, bubble! Watch the heat.',
+      CookingAction.bake => 'Into the oven. Nice and steady!',
+      CookingAction.steam => 'Let the steam do the work.',
+      CookingAction.wash => 'Rinse it clean!',
+      CookingAction.serve => 'Almost done! Plate it nicely.',
+      CookingAction.prepare => 'Ready? Let\'s do it together!',
+    };
+
+    return Transform.translate(
+      offset: Offset(0, -bounce),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Container(
+            constraints: const BoxConstraints(maxWidth: 190),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: .18),
+                width: 2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .08),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Text(
+              message,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                height: 1.2,
+              ),
+            ),
+          ),
+          const SizedBox(width: 7),
+          CustomPaint(
+            size: const Size(58, 72),
+            painter: _TeachingMascotPainter(
+              progress: progress,
+              action: action,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TeachingMascotPainter extends CustomPainter {
+  const _TeachingMascotPainter({
+    required this.progress,
+    required this.action,
+  });
+
+  final double progress;
+  final CookingAction action;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final bob = math.sin(progress * math.pi * 2) * 2;
+    final outline = Paint()
+      ..color = const Color(0xFF4E342E)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+
+    final fill = Paint()
+      ..color = const Color(0xFFFFCC80)
+      ..style = PaintingStyle.fill;
+
+    canvas.drawCircle(Offset(cx, 22 + bob), 17, fill);
+    canvas.drawCircle(Offset(cx, 22 + bob), 17, outline);
+
+    // Friendly face.
+    canvas.drawCircle(Offset(cx - 6, 20 + bob), 2, outline);
+    canvas.drawCircle(Offset(cx + 6, 20 + bob), 2, outline);
+    canvas.drawArc(
+      Rect.fromCenter(
+        center: Offset(cx, 25 + bob),
+        width: 12,
+        height: 8,
+      ),
+      0,
+      math.pi,
+      false,
+      outline,
+    );
+
+    final body = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(cx, 52 + bob),
+        width: 28,
+        height: 28,
+      ),
+      const Radius.circular(9),
+    );
+    canvas.drawRRect(
+      body,
+      Paint()..color = const Color(0xFF81C784),
+    );
+    canvas.drawRRect(body, outline);
+
+    // Point toward the animated action to reinforce "watch me".
+    final handY = 49 + bob;
+    canvas.drawLine(
+      Offset(cx - 10, handY),
+      Offset(cx - 25, handY - 13),
+      outline,
+    );
+    canvas.drawCircle(
+      Offset(cx - 27, handY - 15),
+      4,
+      Paint()..color = const Color(0xFFFFCC80),
+    );
+
+    // Tiny action badge changes with the current cooking action.
+    final badge = switch (action) {
+      CookingAction.crackEgg => Icons.egg_alt,
+      CookingAction.season => Icons.grain,
+      CookingAction.fry => Icons.local_fire_department,
+      CookingAction.chop => Icons.content_cut,
+      CookingAction.mix => Icons.rotate_right,
+      CookingAction.pour => Icons.water_drop,
+      CookingAction.boil => Icons.bubble_chart,
+      CookingAction.bake => Icons.local_fire_department,
+      CookingAction.steam => Icons.cloud,
+      CookingAction.wash => Icons.water,
+      CookingAction.serve => Icons.restaurant,
+      CookingAction.prepare => Icons.lightbulb,
+    };
+
+    final badgePaint = Paint()..color = Colors.white;
+    canvas.drawCircle(Offset(cx + 19, 43 + bob), 9, badgePaint);
+    // Paint the icon using a small text glyph so the mascot remains asset-free.
+    final painter = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(badge.codePoint),
+        style: TextStyle(
+          fontSize: 12,
+          fontFamily: badge.fontFamily,
+          package: badge.fontPackage,
+          color: AppColors.primary,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter.paint(canvas, Offset(cx + 19 - painter.width / 2, 43 + bob - painter.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(covariant _TeachingMascotPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.action != action;
 }
 
 class _TimerPanel extends StatelessWidget {
