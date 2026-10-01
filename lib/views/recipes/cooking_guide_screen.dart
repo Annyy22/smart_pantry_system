@@ -428,6 +428,7 @@ class CookingActionPainter extends CustomPainter {
       RRect.fromRectAndRadius(board, const Radius.circular(16)),
       _paint(const Color(0xFFD7A86E)),
     );
+    _paintCutPieces(canvas, Offset(center.dx, center.dy + 42), Curves.easeInOut.transform(progress));
     final pieces = 4;
     for (var i = 0; i < pieces; i++) {
       final spread = progress * 12;
@@ -463,6 +464,7 @@ class CookingActionPainter extends CustomPainter {
 
   void _paintMix(Canvas canvas, Size size, Offset center) {
     _bowl(canvas, center, width: 180);
+    _paintCutPieces(canvas, Offset(center.dx, center.dy + 55), .35);
     final angle = progress * math.pi * 2;
     final spoonTop = Offset(
       center.dx + math.cos(angle) * 42,
@@ -478,6 +480,7 @@ class CookingActionPainter extends CustomPainter {
 
   void _paintPour(Canvas canvas, Size size, Offset center) {
     _bowl(canvas, center);
+    _paintRecognizableIngredient(canvas, Offset(center.dx + 55, center.dy - 62), size: 48, cooked: 0);
     canvas.save();
     final angle = -0.45 - 0.35 * math.sin(progress * math.pi).abs();
     canvas.translate(center.dx - 20, center.dy - 75);
@@ -663,62 +666,52 @@ class CookingActionPainter extends CustomPainter {
   void _paintStepHeader(Canvas canvas, Size size) {
     final name = (ingredientName ?? 'Ingredient').trim();
     final q = ingredientQuantity;
-    final amount = q == null || q == 0 ? '' : q.toString().replaceFirst(RegExp(r'\\.0 =>
-      oldDelegate.progress != progress ||
-      oldDelegate.action != action ||
-      oldDelegate.instruction != instruction ||
-      oldDelegate.ingredientName != ingredientName ||
-      oldDelegate.ingredientQuantity != ingredientQuantity ||
-      oldDelegate.ingredientUnit != ingredientUnit ||
-      oldDelegate.timerSeconds != timerSeconds;
-}
-
-extension on Canvas {
-  void rotateAt(double x, double y, double radians) {
-    translate(x, y);
-    rotate(radians);
-    translate(-x, -y);
-  }
-}
-), '') + ' ' + (ingredientUnit ?? '');
-    _paintText(canvas, amount.trim().isEmpty ? name : name + '  •  ' + amount.trim(), Offset(size.width / 2, 22), fontSize: 15, weight: FontWeight.w900);
+    final amount = q == null || q == 0 ? '' : q.toString().replaceFirst(RegExp(r'\\.0$'), '') + ' ' + (ingredientUnit ?? '');
+    final label = amount.trim().isEmpty ? name : name + '  •  ' + amount.trim();
+    _paintText(canvas, label, Offset(size.width / 2, 22), fontSize: 15, weight: FontWeight.w900);
     if (timerSeconds != null) {
       final mins = timerSeconds! ~/ 60;
       final secs = timerSeconds!.remainder(60);
-      final time = mins > 0 ? mins.toString() + 'm ' + secs.toString() + 's' : secs.toString() + 's';
+      final time = mins > 0 ? mins.toString() + 'm ' + secs.toString() : secs.toString() + 's';
       _paintText(canvas, 'Cooking time: ' + time, Offset(size.width / 2, 45), fontSize: 11, weight: FontWeight.w700);
     }
   }
 
   void _paintText(Canvas canvas, String text, Offset center, {double fontSize = 12, FontWeight weight = FontWeight.w600}) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: TextStyle(color: const Color(0xFF3E2723), fontSize: fontSize, fontWeight: weight)),
-      textDirection: TextDirection.ltr,
-    )..layout(maxWidth: 280);
+    final painter = TextPainter(text: TextSpan(text: text, style: TextStyle(color: const Color(0xFF3E2723), fontSize: fontSize, fontWeight: weight)), textDirection: TextDirection.ltr)..layout(maxWidth: 280);
     painter.paint(canvas, Offset(center.dx - painter.width / 2, center.dy - painter.height / 2));
+  }
+
+  Color _rawColor(String name) {
+    final n = name.toLowerCase();
+    if (n.contains('tomato')) return const Color(0xFFF28B82);
+    if (n.contains('carrot')) return const Color(0xFFFFB74D);
+    if (n.contains('broccoli') || n.contains('bok choy')) return const Color(0xFF81C784);
+    if (n.contains('onion')) return const Color(0xFFF5E0C3);
+    if (n.contains('beef') || n.contains('pork') || n.contains('chicken')) return const Color(0xFFE58B8B);
+    if (n.contains('fish')) return const Color(0xFFFFCCBC);
+    if (n.contains('egg')) return const Color(0xFFFFF8E1);
+    if (n.contains('garlic')) return const Color(0xFFF5F5DC);
+    if (n.contains('potato')) return const Color(0xFFD7A86E);
+    if (n.contains('pepper') || n.contains('chili')) return const Color(0xFFE53935);
+    if (n.contains('rice')) return const Color(0xFFFFF8E1);
+    return const Color(0xFFF3A6A6);
+  }
+
+  Color _cookedColor(String name) {
+    final n = name.toLowerCase();
+    if (n.contains('tomato')) return const Color(0xFFC62828);
+    if (n.contains('carrot')) return const Color(0xFFE65100);
+    if (n.contains('broccoli') || n.contains('bok choy')) return const Color(0xFF2E7D32);
+    if (n.contains('onion')) return const Color(0xFFD6A85F);
+    if (n.contains('egg')) return const Color(0xFFFFB300);
+    if (n.contains('rice')) return const Color(0xFFFFF3C4);
+    return const Color(0xFFB56B3A);
   }
 
   void _paintRecognizableIngredient(Canvas canvas, Offset center, {required double size, required double cooked}) {
     final name = (ingredientName ?? '').toLowerCase();
-    final raw = name.contains('tomato') ? const Color(0xFFF28B82)
-        : name.contains('carrot') ? const Color(0xFFFFB74D)
-        : name.contains('broccoli') || name.contains('bok choy') ? const Color(0xFF81C784)
-        : name.contains('onion') ? const Color(0xFFF5E0C3)
-        : name.contains('beef') || name.contains('pork') ? const Color(0xFFE58B8B)
-        : name.contains('fish') ? const Color(0xFFFFCCBC)
-        : name.contains('egg') ? const Color(0xFFFFF8E1)
-        : name.contains('garlic') ? const Color(0xFFF5F5DC)
-        : name.contains('potato') ? const Color(0xFFD7A86E)
-        : name.contains('pepper') || name.contains('chili') ? const Color(0xFFE53935)
-        : const Color(0xFFF3A6A6);
-    final cookedColor = name.contains('tomato') ? const Color(0xFFC62828)
-        : name.contains('carrot') ? const Color(0xFFE65100)
-        : name.contains('broccoli') || name.contains('bok choy') ? const Color(0xFF2E7D32)
-        : name.contains('onion') ? const Color(0xFFD6A85F)
-        : name.contains('egg') ? const Color(0xFFFFB300)
-        : const Color(0xFFB56B3A);
-    final color = Color.lerp(raw, cookedColor, cooked)!;
-
+    final color = Color.lerp(_rawColor(name), _cookedColor(name), cooked)!;
     if (name.contains('egg')) {
       canvas.drawOval(Rect.fromCenter(center: center, width: size * .62, height: size * .78), _paint(Colors.white));
       canvas.drawCircle(center, size * .18, _paint(color));
@@ -744,10 +737,7 @@ extension on Canvas {
     } else if (name.contains('potato')) {
       canvas.drawOval(Rect.fromCenter(center:center,width:size*.85,height:size*.65),_paint(color));
     } else if (name.contains('rice')) {
-      for (var i=0;i<10;i++) {
-        final dx=(i%5-2)*12.0, dy=(i~/5-1)*13.0;
-        canvas.drawOval(Rect.fromCenter(center:Offset(center.dx+dx,center.dy+dy),width:20,height:11),_paint(const Color(0xFFFFF8E1)));
-      }
+      for (var i=0;i<12;i++) { final dx=(i%4-1.5)*18.0, dy=(i~/4-1)*16.0; canvas.drawOval(Rect.fromCenter(center:Offset(center.dx+dx,center.dy+dy),width:22,height:12),_paint(const Color(0xFFFFF8E1))); }
     } else {
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center:center,width:size*.8,height:size*.55),const Radius.circular(16)),_paint(color));
     }
@@ -763,11 +753,25 @@ extension on Canvas {
     _paintText(canvas, 'Aroma', Offset(center.dx + 78, center.dy - 82), fontSize: 10, weight: FontWeight.w700);
   }
 
+  void _paintCutPieces(Canvas canvas, Offset center, double cooked) {
+    final name = (ingredientName ?? '').toLowerCase();
+    final color = Color.lerp(_rawColor(name), _cookedColor(name), cooked)!;
+    for (var i = 0; i < 6; i++) {
+      final x = center.dx - 65 + (i % 3) * 50;
+      final y = center.dy + (i ~/ 3) * 30;
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, y), width: 35, height: 26), const Radius.circular(7)), _paint(color));
+    }
+  }
+
   @override
   bool shouldRepaint(covariant CookingActionPainter oldDelegate) =>
       oldDelegate.progress != progress ||
       oldDelegate.action != action ||
-      oldDelegate.instruction != instruction;
+      oldDelegate.instruction != instruction ||
+      oldDelegate.ingredientName != ingredientName ||
+      oldDelegate.ingredientQuantity != ingredientQuantity ||
+      oldDelegate.ingredientUnit != ingredientUnit ||
+      oldDelegate.timerSeconds != timerSeconds;
 }
 
 extension on Canvas {
