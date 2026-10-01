@@ -393,13 +393,16 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                     progress: _animation.value,
                                     action: _action,
                                     instruction: _instruction,
-                                  ),
-                                ),
-                                Positioned(
-                                  left: 18,
-                                  bottom: 18,
-                                  child: AnimatedTeachingMascot(
-                                    progress: _animation.value,
+                                    ingredientName: mentioned.isEmpty
+                                        ? null
+                                        : mentioned.first.name,
+                                    ingredientQuantity: mentioned.isEmpty
+                                        ? null
+                                        : mentioned.first.quantity,
+                                    ingredientUnit: mentioned.isEmpty
+                                        ? null
+                                        : mentioned.first.unit,
+                                    timerSeconds: _timerTotalSeconds,
                                   ),
                                 ),
                                 Positioned(
@@ -606,96 +609,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       ),
     );
   }
-}
-
-class AnimatedTeachingMascot extends StatelessWidget {
-  const AnimatedTeachingMascot({
-    required this.progress,
-    super.key,
-  });
-
-  final double progress;
-
-  @override
-  Widget build(BuildContext context) {
-    final bounce = math.sin(progress * math.pi * 2).abs() * 4;
-
-    return Transform.translate(
-      offset: Offset(0, -bounce),
-      child: CustomPaint(
-        size: const Size(58, 72),
-        painter: _TeachingMascotPainter(progress: progress),
-      ),
-    );
-  }
-}
-
-class _TeachingMascotPainter extends CustomPainter {
-  const _TeachingMascotPainter({required this.progress});
-
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final bob = math.sin(progress * math.pi * 2) * 2;
-    final outline = Paint()
-      ..color = const Color(0xFF4E342E)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-
-    final fill = Paint()
-      ..color = const Color(0xFFFFCC80)
-      ..style = PaintingStyle.fill;
-
-    canvas.drawCircle(Offset(cx, 22 + bob), 17, fill);
-    canvas.drawCircle(Offset(cx, 22 + bob), 17, outline);
-
-    canvas.drawCircle(Offset(cx - 6, 20 + bob), 2, outline);
-    canvas.drawCircle(Offset(cx + 6, 20 + bob), 2, outline);
-    canvas.drawArc(
-      Rect.fromCenter(
-        center: Offset(cx, 25 + bob),
-        width: 12,
-        height: 8,
-      ),
-      0,
-      math.pi,
-      false,
-      outline,
-    );
-
-    final body = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(cx, 52 + bob),
-        width: 28,
-        height: 28,
-      ),
-      const Radius.circular(9),
-    );
-    canvas.drawRRect(
-      body,
-      Paint()..color = const Color(0xFF81C784),
-    );
-    canvas.drawRRect(body, outline);
-
-    final handY = 49 + bob;
-    canvas.drawLine(
-      Offset(cx - 10, handY),
-      Offset(cx - 25, handY - 13),
-      outline,
-    );
-    canvas.drawCircle(
-      Offset(cx - 27, handY - 15),
-      4,
-      Paint()..color = const Color(0xFFFFCC80),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _TeachingMascotPainter oldDelegate) =>
-      oldDelegate.progress != progress;
 }
 
 class _TimerPanel extends StatelessWidget {
