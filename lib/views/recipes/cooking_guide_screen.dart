@@ -234,18 +234,18 @@ class CookingActionDetector {
       detectAll(instruction).first;
 
   static String label(CookingAction action) => switch (action) {
-    CookingAction.crackEgg => 'Animated action: crack and add the egg',
-    CookingAction.season => 'Animated action: shake seasoning into the bowl',
-    CookingAction.fry => 'Animated action: cook until the food changes colour',
-    CookingAction.chop => 'Animated action: chop the ingredient',
-    CookingAction.mix => 'Animated action: stir and combine',
-    CookingAction.pour => 'Animated action: pour the ingredient',
-    CookingAction.boil => 'Animated action: boil or simmer',
-    CookingAction.bake => 'Animated action: bake or roast',
-    CookingAction.steam => 'Animated action: steam',
-    CookingAction.wash => 'Animated action: wash or rinse',
-    CookingAction.serve => 'Animated action: plate and serve',
-    CookingAction.prepare => 'Animated action: prepare this step',
+    CookingAction.crackEgg => 'Crack and add the egg',
+    CookingAction.season => 'Add seasoning',
+    CookingAction.fry => 'Cook and change colour',
+    CookingAction.chop => 'Chop the ingredient',
+    CookingAction.mix => 'Stir and combine',
+    CookingAction.pour => 'Pour the ingredient',
+    CookingAction.boil => 'Boil or simmer',
+    CookingAction.bake => 'Bake or roast',
+    CookingAction.steam => 'Steam',
+    CookingAction.wash => 'Wash or rinse',
+    CookingAction.serve => 'Plate and serve',
+    CookingAction.prepare => 'Prepare this step',
   };
 }
 
@@ -398,7 +398,9 @@ class CookingActionPainter extends CustomPainter {
 
   void _paintFry(Canvas canvas, Size size, Offset center) {
     final panCenter = Offset(center.dx, center.dy + 35);
-    final shake = math.sin(progress * math.pi * 4) * 8;
+    final flipping = RegExp(r'flip|toss|翻面|翻炒', caseSensitive: false).hasMatch(instruction);
+    final flip = flipping ? math.sin(progress * math.pi) : 0.0;
+    final shake = flipping ? math.sin(progress * math.pi * 6) * 5 : math.sin(progress * math.pi * 4) * 8;
     canvas.drawOval(
       Rect.fromCenter(center: Offset(panCenter.dx + shake, panCenter.dy), width: 205, height: 105),
       _paint(const Color(0xFF424242)),
@@ -408,12 +410,23 @@ class CookingActionPainter extends CustomPainter {
       Offset(center.dx + 155 + shake, center.dy - 8),
       _paint(const Color(0xFF424242), width: 18),
     );
+    final foodCenter = Offset(
+      panCenter.dx + shake,
+      panCenter.dy - flip * 75,
+    );
+    canvas.save();
+    canvas.translate(foodCenter.dx, foodCenter.dy);
+    if (flipping) {
+      canvas.rotate(flip * math.pi * 1.5);
+    }
+    canvas.translate(-foodCenter.dx, -foodCenter.dy);
     _paintRecognizableIngredient(
       canvas,
-      Offset(panCenter.dx + shake, panCenter.dy),
+      foodCenter,
       size: 100,
       cooked: Curves.easeInOut.transform(progress),
     );
+    canvas.restore();
     _paintAroma(canvas, Offset(panCenter.dx + shake, panCenter.dy));
     _paintText(canvas, 'RAW  →  COOKED', Offset(center.dx, center.dy + 115), fontSize: 12, weight: FontWeight.w800);
   }
@@ -494,11 +507,20 @@ class CookingActionPainter extends CustomPainter {
     );
     canvas.restore();
     final streamHeight = 75 * math.sin(progress * math.pi).abs();
+    final pourColor = _rawColor((ingredientName ?? '').toLowerCase());
     canvas.drawLine(
       Offset(center.dx + 10, center.dy - 40),
       Offset(center.dx + 10, center.dy - 40 + streamHeight),
-      _paint(const Color(0xFF42A5F5), width: 7),
+      _paint(pourColor, width: 7),
     );
+    for (var i = 0; i < 4; i++) {
+      final t = (progress + i * .18) % 1;
+      canvas.drawCircle(
+        Offset(center.dx + 10 + math.sin(i * 2) * 8, center.dy - 40 + t * streamHeight),
+        3.5,
+        _paint(pourColor),
+      );
+    }
   }
 
   void _paintBoil(Canvas canvas, Size size, Offset center) {
