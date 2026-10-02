@@ -11,7 +11,7 @@ Deno.serve(async (request) => {
   }
 
   try {
-    const apiKey = Deno.env.get('GEMINI_API_KEY') || 'AQ.Ab8RN6ISnYba20vfBXFj7EUy-bUyD2eZ1XfI1p_peYFWJH4AlA';
+    const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) {
       return new Response(JSON.stringify({ error: 'Recognition is not configured' }), {
         status: 503,
@@ -28,13 +28,15 @@ Deno.serve(async (request) => {
     }
 
     const prompt = [
-      'Identify only edible pantry ingredients visible in this image.',
-      'Return strict JSON in this form: {"ingredients":["Carrot"],"confidence":0.95}.',
+      'Identify every clearly visible edible pantry or grocery ingredient in this image.',
+      'Ignore cookware, packaging text, logos, people, and non-food objects.',
+      'Return strict JSON in this form: {"ingredients":["Carrot","Egg"],"confidence":0.95}.',
       'Use common singular English ingredient names. Do not include explanations.',
+      'Only include an ingredient when there is reasonable visual evidence. If uncertain, leave it out.',
     ].join(' ');
 
     const geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: jsonHeaders,
@@ -45,7 +47,10 @@ Deno.serve(async (request) => {
               { inline_data: { mime_type: mimeType, data: imageBase64 } },
             ],
           }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.1,
+          },
         }),
       },
     );
@@ -61,7 +66,12 @@ Deno.serve(async (request) => {
     const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
     const parsed = JSON.parse(text ?? '{"ingredients":[]}');
     const ingredients = Array.isArray(parsed.ingredients)
-      ? parsed.ingredients.filter((value: unknown) => typeof value === 'string').slice(0, 10)
+      ? [...new Set(
+          parsed.ingredients
+            .filter((value: unknown) => typeof value === 'string')
+            .map((value: string) => value.trim())
+            .filter(Boolean),
+        )].slice(0, 10)
       : [];
 
     return new Response(JSON.stringify({
