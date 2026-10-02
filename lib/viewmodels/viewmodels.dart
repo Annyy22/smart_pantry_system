@@ -224,7 +224,7 @@ class PantryViewModel extends LoadableViewModel {
     await load();
   }
 
-  Future<String?> recognize(Uint8List bytes, String mimeType) =>
+  Future<List<String>?> recognize(Uint8List bytes, String mimeType) =>
       guard(() => _repository.recognizeIngredient(bytes, mimeType));
 }
 
