@@ -534,7 +534,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       const SizedBox(height: 10),
                       if (recipe.instructions.isNotEmpty) ...[
                         const Text(
-                          'Follow these simple steps, or tap Start Cooking for the animated guide.',
+                          'Follow the steps below, or use the cooking guide when you are ready.',
                           style: TextStyle(
                             color: AppColors.muted,
                             height: 1.4,
@@ -573,16 +573,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                 ),
                               ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            key: const ValueKey('start-cooking-button'),
-                            onPressed: loading ? null : _startCooking,
-                            icon: const Icon(Icons.play_arrow_rounded),
-                            label: const Text('Start Cooking'),
                           ),
                         ),
                         const SizedBox(height: 10),
