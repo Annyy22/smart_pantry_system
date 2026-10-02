@@ -137,6 +137,7 @@ class PantryScreen extends StatelessWidget {
   Future<void> _scan(BuildContext context) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
+      showDragHandle: true,
       builder: (context) => SafeArea(
         child: Wrap(
           children: [
@@ -146,12 +147,12 @@ class PantryScreen extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.w800),
               ),
               subtitle: Text(
-                'Capture or choose a food image. Smart Pantry will prefill likely details for you to review.',
+                'Take a photo of your groceries. AI will identify visible food items for you to review.',
               ),
             ),
             ListTile(
               leading: const Icon(Icons.camera_alt_outlined),
-              title: const Text('Use camera'),
+              title: const Text('Take a photo'),
               onTap: () => Navigator.pop(context, ImageSource.camera),
             ),
             ListTile(
@@ -176,38 +177,127 @@ class PantryScreen extends StatelessWidget {
     );
     if (!context.mounted) return;
 
-    if (recognized == null) {
+    if (recognized == null || recognized.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             vm.error ??
-                'Recognition unavailable. You can enter the item manually.',
+                'AI could not identify any food in this photo. Try a clearer photo.',
           ),
         ),
-      );
-      await _openForm(
-        context,
-        PantryItem(
-          id: 'new',
-          name: '',
-          quantity: 1,
-          unit: 'piece',
-          purchaseDate: DateTime.now(),
-          source: 'ai_scan',
-          remark: 'AI recognition was unavailable for ${image.name}.',
-        ),
-        true,
-        'AI could not confidently identify this item. Please correct the details before saving.',
       );
       return;
     }
 
-    final detected = _scanDefaults(recognized, image.name);
-    await _openForm(
+    final selected = await _reviewScanResults(
       context,
-      detected,
-      true,
-      'AI detected “$recognized” and filled suggested pantry details. Change anything that looks incorrect before saving.',
+      recognized,
+      image.name,
+    );
+    if (!context.mounted || selected == null || selected.isEmpty) return;
+
+    var savedCount = 0;
+    for (final name in selected) {
+      final item = _scanDefaults(name, image.name);
+      if (await vm.save(item, isNew: true)) {
+        savedCount++;
+      }
+    }
+
+    if (!context.mounted) return;
+    if (savedCount > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '\$savedCount \${savedCount == 1 ? 'item' : 'items'} added to your pantry. You can edit quantity or expiry anytime.',
+          ),
+        ),
+      );
+      context.read<RecipeViewModel>().refreshRecommendations();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(vm.error ?? 'Could not save the scanned items.')),
+      );
+    }
+  }
+
+  Future<List<String>?> _reviewScanResults(
+    BuildContext context,
+    List<String> detected,
+    String imageName,
+  ) async {
+    final selected = {...detected};
+    return showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Review scanned items',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'AI found \${detected.length} \${detected.length == 1 ? 'item' : 'items'}. Remove anything that is not correct.',
+                style: const TextStyle(color: AppColors.muted),
+              ),
+              const SizedBox(height: 12),
+              ...detected.map(
+                (name) => Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: CheckboxListTile(
+                    value: selected.contains(name),
+                    onChanged: (value) {
+                      setState(() {
+                        if (value == true) {
+                          selected.add(name);
+                        } else {
+                          selected.remove(name);
+                        }
+                      });
+                    },
+                    secondary: IngredientThumbnail(
+                      name: name,
+                      size: 44,
+                      borderRadius: 14,
+                    ),
+                    title: Text(
+                      name,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: const Text('Quantity starts at 1 piece'),
+                    controlAffinity: ListTileControlAffinity.trailing,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: selected.isEmpty
+                      ? null
+                      : () => Navigator.pop(context, selected.toList()),
+                  icon: const Icon(Icons.add),
+                  label: Text(
+                    'Add \${selected.length} \${selected.length == 1 ? 'item' : 'items'} to Pantry',
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
