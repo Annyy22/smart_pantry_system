@@ -311,15 +311,44 @@ class _ShoppingEmptyState extends StatelessWidget {
   );
 }
 
+int _estimatedShelfLifeDays(String name) {
+  final lower = name.trim().toLowerCase();
+  if (lower.contains('bread')) return 5;
+  if (lower.contains('milk') || lower.contains('yogurt')) return 7;
+  if (lower.contains('cheese')) return 14;
+  if (lower.contains('egg')) return 21;
+  if (lower.contains('chicken') || lower.contains('beef') ||
+      lower.contains('pork') || lower.contains('fish') ||
+      lower.contains('meat') || lower.contains('shrimp') ||
+      lower.contains('prawn')) return 2;
+  if (lower.contains('spinach') || lower.contains('lettuce') ||
+      lower.contains('bok choy') || lower.contains('broccoli') ||
+      lower.contains('cabbage') || lower.contains('cucumber') ||
+      lower.contains('tomato') || lower.contains('pepper') ||
+      lower.contains('onion')) return 5;
+  if (lower.contains('carrot') || lower.contains('potato') ||
+      lower.contains('garlic')) return 14;
+  if (lower.contains('banana') || lower.contains('apple') ||
+      lower.contains('orange') || lower.contains('mango') ||
+      lower.contains('grape')) return 7;
+  if (lower.contains('rice') || lower.contains('flour') ||
+      lower.contains('pasta') || lower.contains('noodle')) return 90;
+  return 7;
+}
+
+DateTime _estimatedExpiry(String name, DateTime purchaseDate) =>
+    purchaseDate.add(Duration(days: _estimatedShelfLifeDays(name)));
+
 class _PantryReviewDraft {
   _PantryReviewDraft({
     required this.item,
     required this.purchaseDate,
-  });
+  }) : expiryDate = _estimatedExpiry(item.name, purchaseDate);
 
   final ShoppingItem item;
   DateTime purchaseDate;
   DateTime? expiryDate;
+  bool expiryEdited = false;
 }
 
 class _PurchasedPantryReviewSheet extends StatefulWidget {
@@ -496,21 +525,28 @@ class _PurchasedPantryReviewSheetState
 
   Future<void> _changePurchase(_PantryReviewDraft draft) async {
     final value = await _showDateTimeEditor(
-      title: 'Purchase date & time',
+      title: 'When did you buy it?',
       initial: draft.purchaseDate,
     );
     if (value == null || !mounted) return;
-    setState(() => draft.purchaseDate = value);
+    setState(() {
+      draft.purchaseDate = value;
+      if (!draft.expiryEdited) {
+        draft.expiryDate = _estimatedExpiry(draft.item.name, value);
+      }
+    });
   }
 
   Future<void> _changeExpiry(_PantryReviewDraft draft) async {
     final value = await _showDateTimeEditor(
-      title: 'Expiry date & time',
-      initial: draft.expiryDate ??
-          draft.purchaseDate.add(const Duration(days: 7)),
+      title: 'Expiry date',
+      initial: draft.expiryDate ?? _estimatedExpiry(draft.item.name, draft.purchaseDate),
     );
     if (value == null || !mounted) return;
-    setState(() => draft.expiryDate = value);
+    setState(() {
+      draft.expiryDate = value;
+      draft.expiryEdited = true;
+    });
   }
 
   Future<void> _addAllToPantry() async {
@@ -594,7 +630,7 @@ class _PurchasedPantryReviewSheetState
               children: [
                 Expanded(
                   child: Text(
-                    'Review pantry items',
+                    'Add to Pantry',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w900,
                         ),
@@ -610,8 +646,7 @@ class _PurchasedPantryReviewSheetState
             const Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'All purchased shopping items are listed below. '
-                'Change purchase or expiry date and time before adding them to Pantry.',
+                'Expiry is estimated automatically. Change it only if you know the actual date.',
                 style: TextStyle(color: AppColors.muted),
               ),
             ),
@@ -658,18 +693,16 @@ class _PurchasedPantryReviewSheetState
                           ),
                           const SizedBox(height: 10),
                           _PantryReviewDateTimeField(
-                            label: 'Purchase date & time',
+                            label: 'Bought',
                             value: draft.purchaseDate,
                             onTap: () => _changePurchase(draft),
                           ),
                           const SizedBox(height: 8),
                           _PantryReviewDateTimeField(
-                            label: 'Expiry date & time',
+                            label: draft.expiryEdited ? 'Expiry' : 'Estimated expiry',
                             value: draft.expiryDate,
                             onTap: () => _changeExpiry(draft),
-                            allowClear: true,
-                            onClear: () =>
-                                setState(() => draft.expiryDate = null),
+                            allowClear: false,
                           ),
                         ],
                       ),
