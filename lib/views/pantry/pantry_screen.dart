@@ -249,31 +249,42 @@ class PantryScreen extends StatelessWidget {
                 style: const TextStyle(color: AppColors.muted),
               ),
               const SizedBox(height: 12),
-              ...detected.map(
-                (name) => Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: CheckboxListTile(
-                    value: selected.contains(name),
-                    onChanged: (value) {
-                      setState(() {
-                        if (value == true) {
-                          selected.add(name);
-                        } else {
-                          selected.remove(name);
-                        }
-                      });
-                    },
-                    secondary: IngredientThumbnail(
-                      name: name,
-                      size: 44,
-                      borderRadius: 14,
-                    ),
-                    title: Text(
-                      name,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: const Text('Quantity starts at 1 piece'),
-                    controlAffinity: ListTileControlAffinity.trailing,
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.48,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: detected
+                        .map(
+                          (name) => Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: CheckboxListTile(
+                              value: selected.contains(name),
+                              onChanged: (value) {
+                                setState(() {
+                                  if (value == true) {
+                                    selected.add(name);
+                                  } else {
+                                    selected.remove(name);
+                                  }
+                                });
+                              },
+                              secondary: IngredientThumbnail(
+                                name: name,
+                                size: 44,
+                                borderRadius: 14,
+                              ),
+                              title: Text(
+                                name,
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              subtitle: const Text('Quantity starts at 1 piece'),
+                              controlAffinity: ListTileControlAffinity.trailing,
+                            ),
+                          ),
+                        )
+                        .toList(),
                   ),
                 ),
               ),
