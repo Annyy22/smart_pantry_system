@@ -455,6 +455,33 @@ class _PantryTile extends StatelessWidget {
   }
 }
 
+DateTime _pantryEstimatedExpiry(String name, DateTime purchaseDate) {
+  final lower = name.trim().toLowerCase();
+  final days = lower.contains('bread')
+      ? 5
+      : (lower.contains('milk') || lower.contains('yogurt'))
+          ? 7
+          : lower.contains('egg')
+              ? 21
+              : (lower.contains('chicken') ||
+                      lower.contains('beef') ||
+                      lower.contains('pork') ||
+                      lower.contains('fish') ||
+                      lower.contains('meat'))
+                  ? 2
+                  : (lower.contains('carrot') ||
+                          lower.contains('potato') ||
+                          lower.contains('garlic'))
+                      ? 14
+                      : (lower.contains('rice') ||
+                              lower.contains('flour') ||
+                              lower.contains('pasta') ||
+                              lower.contains('noodle'))
+                          ? 90
+                          : 7;
+  return purchaseDate.add(Duration(days: days));
+}
+
 class PantryItemForm extends StatefulWidget {
   const PantryItemForm({
     super.key,
@@ -563,7 +590,8 @@ class _PantryItemFormState extends State<PantryItemForm> {
       quantity: double.parse(_quantity.text),
       unit: _unit.text.trim(),
       purchaseDate: _purchaseDate,
-      expiryDate: _expiryDate,
+      expiryDate: _expiryDate ??
+          (_purchaseDate == null ? null : _pantryEstimatedExpiry(_name.text, _purchaseDate!)),
       category: _category,
       brand: _brand.text.trim(),
       remark: _remark.text.trim(),
@@ -757,7 +785,7 @@ class _PantryItemFormState extends State<PantryItemForm> {
               ),
               const SizedBox(height: 10),
               _DateTimeField(
-                label: 'Expiry date & time',
+                label: 'Expiry date (estimated if left blank)',
                 value: _expiryDate,
                 icon: Icons.event_outlined,
                 onTap: () => _chooseDateTime(true),
