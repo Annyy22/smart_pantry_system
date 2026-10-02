@@ -209,7 +209,7 @@ class PantryScreen extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '\$savedCount \${savedCount == 1 ? 'item' : 'items'} added to your pantry. You can edit quantity or expiry anytime.',
+            '$savedCount ${savedCount == 1 ? 'item' : 'items'} added to your pantry. You can edit quantity or expiry anytime.',
           ),
         ),
       );
@@ -245,7 +245,7 @@ class PantryScreen extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'AI found \${detected.length} \${detected.length == 1 ? 'item' : 'items'}. Remove anything that is not correct.',
+                'AI found ${detected.length} ${detected.length == 1 ? 'item' : 'items'}. Remove anything that is not correct.',
                 style: const TextStyle(color: AppColors.muted),
               ),
               const SizedBox(height: 12),
@@ -286,7 +286,7 @@ class PantryScreen extends StatelessWidget {
                       : () => Navigator.pop(context, selected.toList()),
                   icon: const Icon(Icons.add),
                   label: Text(
-                    'Add \${selected.length} \${selected.length == 1 ? 'item' : 'items'} to Pantry',
+                    'Add ${selected.length} ${selected.length == 1 ? 'item' : 'items'} to Pantry',
                   ),
                 ),
               ),
