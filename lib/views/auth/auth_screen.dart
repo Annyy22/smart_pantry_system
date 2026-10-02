@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../viewmodels/viewmodels.dart';
@@ -46,7 +47,7 @@ class _AuthScreenState extends State<AuthScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Account created. Check your email if confirmation is enabled.',
+            'Account created. Check your email and confirm your email address before signing in.',
           ),
         ),
       );
@@ -125,7 +126,7 @@ class _AuthScreenState extends State<AuthScreen> {
     if (!mounted) return;
     if (ok) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Reset email sent.')));
+          .showSnackBar(const SnackBar(content: Text('Password reset email sent. Check your email to continue.')));
     } else {
       showError(context, vm.error);
     }
@@ -278,6 +279,10 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
 
   Future<void> _save() async {
     if (!_key.currentState!.validate()) return;
+    if (Supabase.instance.client.auth.currentSession == null) {
+      showError(context, 'Please open the password reset link from your email first.');
+      return;
+    }
     final vm = context.read<AuthViewModel>();
     final ok = await vm.updateRecoveredPassword(_password.text);
     if (!mounted) return;
