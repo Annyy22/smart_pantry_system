@@ -320,7 +320,7 @@ class SmartPantryRepository {
     if (ingredients.isEmpty) {
       throw Exception('No ingredient was recognised. Enter the item manually.');
     }
-    return ingredients.first;
+    return ingredients;
   }
 
   Future<List<ShoppingItem>> getShoppingItems() async {
