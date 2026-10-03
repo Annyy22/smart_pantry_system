@@ -50,7 +50,7 @@ class AuthRepository {
     // Supabase Auth creates auth.users, hashes the password and sends a
     // unique confirmation email. The database trigger creates the profile.
     await _client.auth.signUp(
-      email: email.trim(),
+      email: _canonicalEmail(email),
       password: password,
       emailRedirectTo: _emailRedirectTo,
       data: {
