@@ -10,12 +10,34 @@ class AuthRepository {
 
   String? get currentEmail => _client.auth.currentUser?.email;
 
+  /// Gmail treats addresses with a "+tag" suffix as the same mailbox.
+  /// Normalize that alias before sending it to Supabase so one person cannot
+  /// create separate Smart Pantry accounts with:
+  ///   shinwen0002@gmail.com
+  ///   shinwen0002+a@gmail.com
+  String _canonicalEmail(String email) {
+    final normalized = email.trim().toLowerCase();
+    final at = normalized.lastIndexOf('@');
+    if (at <= 0) return normalized;
+
+    final local = normalized.substring(0, at);
+    final domain = normalized.substring(at + 1);
+
+    if (domain == 'gmail.com' || domain == 'googlemail.com') {
+      final plus = local.indexOf('+');
+      final baseLocal = plus >= 0 ? local.substring(0, plus) : local;
+      return '$baseLocal@gmail.com';
+    }
+
+    return normalized;
+  }
+
   String get _emailRedirectTo =>
       kIsWeb ? '${Uri.base.origin}/' : 'com.anny.smartpantry://login-callback/';
 
   Future<void> signIn(String email, String password) async {
     await _client.auth.signInWithPassword(
-      email: email.trim(),
+      email: _canonicalEmail(email),
       password: password,
     );
   }
@@ -40,13 +62,13 @@ class AuthRepository {
   Future<void> resendConfirmation(String email) async {
     await _client.auth.resend(
       type: OtpType.signup,
-      email: email.trim(),
+      email: _canonicalEmail(email),
       emailRedirectTo: _emailRedirectTo,
     );
   }
 
   Future<void> sendPasswordReset(String email) => _client.auth
-      .resetPasswordForEmail(email.trim(), redirectTo: _emailRedirectTo);
+      .resetPasswordForEmail(_canonicalEmail(email), redirectTo: _emailRedirectTo);
 
   Future<void> updatePassword(String password) async {
     await _client.auth.updateUser(UserAttributes(password: password));
