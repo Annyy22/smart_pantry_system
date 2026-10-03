@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase.dart';
 
 class AuthRepository {
   AuthRepository(this._client);
@@ -10,11 +10,11 @@ class AuthRepository {
 
   String? get currentEmail => _client.auth.currentUser?.email;
 
-  /// Gmail treats addresses with a "+tag" suffix as the same mailbox.
-  /// Normalize that alias before sending it to Supabase so one person cannot
-  /// create separate Smart Pantry accounts with:
-  ///   shinwen0002@gmail.com
-  ///   shinwen0002+a@gmail.com
+  /// Canonicalize email aliases before sending them to Supabase Auth.
+  ///
+  /// Smart Pantry treats "user+tag@example.com" as the same account as
+  /// "user@example.com" for every email domain. This keeps registration,
+  /// login, verification resend and password reset consistent.
   String _canonicalEmail(String email) {
     final normalized = email.trim().toLowerCase();
     final at = normalized.lastIndexOf('@');
@@ -23,17 +23,16 @@ class AuthRepository {
     final local = normalized.substring(0, at);
     final domain = normalized.substring(at + 1);
 
-    if (domain == 'gmail.com' || domain == 'googlemail.com') {
-      final plus = local.indexOf('+');
-      final baseLocal = plus >= 0 ? local.substring(0, plus) : local;
-      return '$baseLocal@gmail.com';
+    final plus = local.indexOf('+');
+    if (plus >= 0) {
+      return local.substring(0, plus) + '@' + domain;
     }
 
     return normalized;
   }
 
   String get _emailRedirectTo =>
-      kIsWeb ? '${Uri.base.origin}/' : 'com.anny.smartpantry://login-callback/';
+      kIsWeb ? Uri.base.origin + '/' : 'com.anny.smartpantry://login-callback/';
 
   Future<void> signIn(String email, String password) async {
     await _client.auth.signInWithPassword(
@@ -47,8 +46,6 @@ class AuthRepository {
     required String password,
     required String displayName,
   }) async {
-    // Supabase Auth creates auth.users, hashes the password and sends a
-    // unique confirmation email. The database trigger creates the profile.
     await _client.auth.signUp(
       email: _canonicalEmail(email),
       password: password,
@@ -83,7 +80,6 @@ class AuthRepository {
       throw const AuthException('Please sign in again.');
     }
 
-    // Re-authenticate before changing a sensitive credential (FN107).
     await _client.auth.signInWithPassword(
       email: email,
       password: currentPassword,
