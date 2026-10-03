@@ -50,16 +50,32 @@ class SmartPantryApp extends StatelessWidget {
   }
 }
 
-class AuthGate extends StatelessWidget {
+class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  bool _passwordRecoveryActive = false;
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<AuthState>(
       stream: context.read<AuthRepository>().authChanges,
       builder: (context, snapshot) {
-        if (snapshot.data?.event == AuthChangeEvent.passwordRecovery) {
-          return const PasswordRecoveryScreen();
+        final event = snapshot.data?.event;
+        if (event == AuthChangeEvent.passwordRecovery) {
+          _passwordRecoveryActive = true;
+        } else if (event == AuthChangeEvent.signedOut) {
+          _passwordRecoveryActive = false;
+        }
+
+        if (_passwordRecoveryActive) {
+          return PasswordRecoveryScreen(
+            onCompleted: () => setState(() => _passwordRecoveryActive = false),
+          );
         }
 
         final signedIn =
