@@ -305,7 +305,7 @@ class SmartPantryRepository {
     return fuzzy?['id'] as String?;
   }
 
-  Future<String> recognizeIngredient(Uint8List bytes, String mimeType) async {
+  Future<List<String>> recognizeIngredient(Uint8List bytes, String mimeType) async {
     final response = await _client.functions.invoke(
       'recognize-ingredients',
       body: {'mimeType': mimeType, 'imageBase64': base64Encode(bytes)},
