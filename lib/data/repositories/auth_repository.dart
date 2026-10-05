@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthRepository {
   AuthRepository(this._client);
@@ -13,8 +13,7 @@ class AuthRepository {
   /// Canonicalize email aliases before sending them to Supabase Auth.
   ///
   /// Smart Pantry treats "user+tag@example.com" as the same account as
-  /// "user@example.com" for every email domain. This keeps registration,
-  /// login, verification resend and password reset consistent.
+  /// "user@example.com" for every email domain.
   String _canonicalEmail(String email) {
     final normalized = email.trim().toLowerCase();
     final at = normalized.lastIndexOf('@');
@@ -22,12 +21,10 @@ class AuthRepository {
 
     final local = normalized.substring(0, at);
     final domain = normalized.substring(at + 1);
-
     final plus = local.indexOf('+');
     if (plus >= 0) {
       return local.substring(0, plus) + '@' + domain;
     }
-
     return normalized;
   }
 
@@ -79,7 +76,6 @@ class AuthRepository {
     if (email == null) {
       throw const AuthException('Please sign in again.');
     }
-
     await _client.auth.signInWithPassword(
       email: email,
       password: currentPassword,
