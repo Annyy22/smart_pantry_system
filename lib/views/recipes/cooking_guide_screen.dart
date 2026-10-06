@@ -271,7 +271,6 @@ class CookingActionPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    _paintStepHeader(canvas, size);
     switch (action) {
       case CookingAction.crackEgg:
         _paintCrackEgg(canvas, size, center);
@@ -428,7 +427,6 @@ class CookingActionPainter extends CustomPainter {
     );
     canvas.restore();
     _paintAroma(canvas, Offset(panCenter.dx + shake, panCenter.dy));
-    _paintText(canvas, 'RAW  →  COOKED', Offset(center.dx, center.dy + 115), fontSize: 12, weight: FontWeight.w800);
   }
 
   void _paintChop(Canvas canvas, Size size, Offset center) {
@@ -763,7 +761,6 @@ class CookingActionPainter extends CustomPainter {
     } else {
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center:center,width:size*.8,height:size*.55),const Radius.circular(16)),_paint(color));
     }
-    _paintText(canvas, name.isEmpty ? 'Ingredient' : name, Offset(center.dx, center.dy + size*.72), fontSize: 11, weight: FontWeight.w800);
   }
 
   void _paintAroma(Canvas canvas, Offset center, {bool strong = false}) {
@@ -772,7 +769,6 @@ class CookingActionPainter extends CustomPainter {
       final path = Path()..moveTo(x, center.dy - 28)..cubicTo(x - 12, center.dy - 55, x + 12, center.dy - 70, x, center.dy - 100);
       canvas.drawPath(path, _paint(const Color(0xFFB0BEC5), style: PaintingStyle.stroke, width: strong ? 5 : 4));
     }
-    _paintText(canvas, 'Aroma', Offset(center.dx + 78, center.dy - 82), fontSize: 10, weight: FontWeight.w700);
   }
 
   void _paintCutPieces(Canvas canvas, Offset center, double cooked) {
