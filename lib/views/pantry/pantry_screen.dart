@@ -312,6 +312,53 @@ class PantryScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _deleteExpired(BuildContext context) async {
+    final vm = context.read<PantryViewModel>();
+    if (vm.expiredCount == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No expired items found.')),
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Expired Items?'),
+        content: Text(
+          'You have ${vm.expiredCount} expired ${vm.expiredCount == 1 ? 'item' : 'items'} in your pantry. Are you sure you want to delete all expired items?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+    final deleted = await vm.deleteExpired();
+    if (!context.mounted) return;
+    if (deleted != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            deleted == 0
+                ? 'No expired items found.'
+                : '$deleted expired ${deleted == 1 ? 'item' : 'items'} deleted.',
+          ),
+        ),
+      );
+      context.read<RecipeViewModel>().refreshRecommendations();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<PantryViewModel>();
