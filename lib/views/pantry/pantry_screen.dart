@@ -491,6 +491,15 @@ class PantryScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               FloatingActionButton.small(
+                heroTag: 'clear-expired-pantry',
+                onPressed: () => _deleteExpired(context),
+                tooltip: 'Delete all expired items',
+                backgroundColor: AppColors.red,
+                foregroundColor: Colors.white,
+                child: const Icon(Icons.delete_sweep_outlined),
+              ),
+              const SizedBox(height: 10),
+              FloatingActionButton.small(
                 heroTag: 'scan-pantry',
                 onPressed: () => _scan(context),
                 backgroundColor: AppColors.green,
