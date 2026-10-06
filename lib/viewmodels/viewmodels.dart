@@ -224,6 +224,12 @@ class PantryViewModel extends LoadableViewModel {
     await load();
   }
 
+  Future<int?> deleteExpired() async {
+    final count = await command(() => _repository.deleteExpiredPantryItems());
+    if (count != null) await load();
+    return count;
+  }
+
   Future<List<String>?> recognize(Uint8List bytes, String mimeType) =>
       guard(() => _repository.recognizeIngredient(bytes, mimeType));
 }
