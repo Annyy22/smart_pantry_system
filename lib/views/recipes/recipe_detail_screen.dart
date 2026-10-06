@@ -471,43 +471,13 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       if (recipe.isHowToCook) ...[
                         const SizedBox(height: 16),
                         const Text(
-                          'HowToCook · Chinese home cooking',
+                          'Chinese home cooking',
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                         const Text(
-                          'Use the original quantities below. Formula-based amounts cannot be scaled automatically.',
+                          'Use the original recipe quantities. Portions are shown without automatic quantity scaling.',
+                          style: TextStyle(color: AppColors.muted),
                         ),
-                        if (recipe.quantityNotes?.isNotEmpty == true)
-                          Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Quantities from the recipe',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  SelectableText(recipe.quantityNotes!),
-                                ],
-                              ),
-                            ),
-                          ),
-                        if (recipe.sourceText != null)
-                          ExpansionTile(
-                            title: const Text(
-                              'Original recipe, quantities & notes',
-                            ),
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: SelectableText(recipe.sourceText!),
-                              ),
-                            ],
-                          ),
                       ],
                       const SizedBox(height: 24),
                       Row(
