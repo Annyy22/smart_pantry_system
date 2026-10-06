@@ -61,6 +61,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         _loadedRecipe = detail;
         _servings = detail.baseServings > 0 ? detail.baseServings : 1;
       });
+      // A successful Recipe Details view always updates Recent History.
+      unawaited(context.read<RecipeViewModel>().recordRecipeView(detail.id));
     } catch (_) {
       if (mounted)
         setState(() => _detailError =
@@ -88,6 +90,15 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     _heartTimer = Timer(const Duration(milliseconds: 800), () {
       if (mounted) setState(() => _showHeart = false);
     });
+  }
+
+  Future<void> _saveRecipe() async {
+    final library = context.read<RecipeLibraryViewModel>();
+    final ok = await library.toggleSaved(_recipe.id);
+    if (!mounted) return;
+    if (!ok) {
+      showError(context, library.error);
+    }
   }
 
   Future<void> _shareRecipe() async {
@@ -296,10 +307,35 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       appBar: AppBar(
         title: const Text('Recipe details'),
         actions: [
-          IconButton(
-            tooltip: 'Share recipe',
-            onPressed: loading ? null : _shareRecipe,
-            icon: const Icon(Icons.share_outlined),
+          Builder(
+            builder: (context) {
+              final library = context.watch<RecipeLibraryViewModel>();
+              final saved = library.isSaved(recipe.id);
+              final liked = library.isLiked(recipe.id);
+              return Row(
+                children: [
+                  IconButton(
+                    tooltip: liked ? 'Unlike recipe' : 'Like recipe',
+                    onPressed: loading ? null : _likeRecipe,
+                    icon: Icon(
+                      liked ? Icons.favorite : Icons.favorite_border,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: saved ? 'Remove saved recipe' : 'Save recipe',
+                    onPressed: loading ? null : _saveRecipe,
+                    icon: Icon(
+                      saved ? Icons.bookmark : Icons.bookmark_border,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Share recipe',
+                    onPressed: loading ? null : _shareRecipe,
+                    icon: const Icon(Icons.share_outlined),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
