@@ -466,6 +466,10 @@ class RecipeViewModel extends LoadableViewModel {
     }
   }
 
+  Future<void> recordRecipeView(String recipeId) async {
+    await _repository.recordRecipeView(recipeId);
+  }
+
   Future<Recipe?> loadDetails(String recipeId) async {
     Recipe? cached;
     for (final recipe in recipes) {
