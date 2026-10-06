@@ -268,6 +268,17 @@ class SmartPantryRepository {
     await _localDb.upsertPantryItem(PantryItem.fromJson(updated));
   }
 
+  Future<int> deleteExpiredPantryItems() async {
+    final items = await getPantryItems();
+    final expired = items
+        .where((item) => item.expiryStatus == ExpiryStatus.expired)
+        .toList();
+    for (final item in expired) {
+      await deletePantryItem(item.id);
+    }
+    return expired.length;
+  }
+
   Future<void> deletePantryItem(String id) async {
     await _client
         .from('pantry_items')
