@@ -163,6 +163,28 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
         .toList();
   }
 
+  String _ingredientEmoji(String name) {
+    final value = name.toLowerCase();
+    if (value.contains('tomato')) return '🍅';
+    if (value.contains('carrot')) return '🥕';
+    if (value.contains('onion')) return '🧅';
+    if (value.contains('garlic')) return '🧄';
+    if (value.contains('broccoli')) return '🥦';
+    if (value.contains('mushroom')) return '🍄';
+    if (value.contains('potato')) return '🥔';
+    if (value.contains('chicken')) return '🐔';
+    if (value.contains('beef')) return '🥩';
+    if (value.contains('pork')) return '🥩';
+    if (value.contains('fish')) return '🐟';
+    if (value.contains('prawn') || value.contains('shrimp')) return '🦐';
+    if (value.contains('egg')) return '🥚';
+    if (value.contains('rice')) return '🍚';
+    if (value.contains('noodle')) return '🍜';
+    if (value.contains('bread')) return '🍞';
+    if (value.contains('milk')) return '🥛';
+    return '🥘';
+  }
+
   String _guidance(CookingAction action) => switch (action) {
     CookingAction.crackEgg =>
       'Crack on a flat surface, open over the bowl and check for shell pieces.',
@@ -362,6 +384,49 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     ],
                   ),
                   const SizedBox(height: 12),
+                  if (mentioned.isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAF4ED),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            _ingredientEmoji(mentioned.first.name),
+                            style: const TextStyle(fontSize: 30),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Ingredient',
+                                  style: TextStyle(
+                                    color: AppColors.muted,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  mentioned.first.name,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   AnimatedBuilder(
                     animation: _animation,
                     builder: (context, _) {
@@ -405,43 +470,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                     timerSeconds: _timerTotalSeconds,
                                   ),
                                 ),
-                                Positioned(
-                                  left: 14,
-                                  top: 14,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: .94),
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.animation,
-                                          size: 17,
-                                          color: AppColors.primary,
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          CookingActionDetector.label(_action)
-                                              .replaceFirst(
-                                                'Animated action: ',
-                                                '',
-                                              ),
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 11,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
                           ),
                         ),
                       );
