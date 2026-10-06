@@ -450,26 +450,23 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(28),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                CustomPaint(
-                                  painter: CookingActionPainter(
-                                    progress: _animation.value,
-                                    action: _action,
-                                    instruction: _instruction,
-                                    ingredientName: mentioned.isEmpty
-                                        ? null
-                                        : mentioned.first.name,
-                                    ingredientQuantity: mentioned.isEmpty
-                                        ? null
-                                        : mentioned.first.quantity,
-                                    ingredientUnit: mentioned.isEmpty
-                                        ? null
-                                        : mentioned.first.unit,
-                                    timerSeconds: _timerTotalSeconds,
-                                  ),
-                                ),
+                            child: CustomPaint(
+                              painter: CookingActionPainter(
+                                progress: _animation.value,
+                                action: _action,
+                                instruction: _instruction,
+                                ingredientName: mentioned.isEmpty
+                                    ? null
+                                    : mentioned.first.name,
+                                ingredientQuantity: mentioned.isEmpty
+                                    ? null
+                                    : mentioned.first.quantity,
+                                ingredientUnit: mentioned.isEmpty
+                                    ? null
+                                    : mentioned.first.unit,
+                                timerSeconds: _timerTotalSeconds,
+                              ),
+                            ),
                           ),
                         ),
                       );
