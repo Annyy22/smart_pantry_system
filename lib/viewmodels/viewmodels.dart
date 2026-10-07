@@ -389,7 +389,11 @@ class RecipeViewModel extends LoadableViewModel {
         ),
     };
     notifyListeners();
-    await refreshRecommendations();
+
+    // The recipe catalogue is enough for Cook by Ingredients and recipe
+    // browsing. Do not make those screens wait for profile/pantry/health/
+    // weather recommendation work to finish.
+    unawaited(refreshRecommendations());
   }
 
   int _recommendationOffset = 0;
