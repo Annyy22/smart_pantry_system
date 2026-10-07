@@ -343,7 +343,7 @@ class CookingActionPainter extends CustomPainter {
     // Small game-board dots give the scene the illustrated/storyboard feel.
     for (var i = 0; i < 5; i++) {
       canvas.drawCircle(
-        Offset(28 + i * 58, 24),
+        Offset(28.0 + i * 58.0, 24.0),
         2.5,
         _paint(const Color(0xFFE8D3BE)),
       );
@@ -418,7 +418,7 @@ class CookingActionPainter extends CustomPainter {
     if (length <= 0) return;
     final direction = delta / length;
     for (double d = 0; d < length; d += dash + gap) {
-      final end = math.min(d + dash, length);
+      final end = math.min(d + dash, length).toDouble();
       canvas.drawLine(
         a + direction * d,
         a + direction * end,
