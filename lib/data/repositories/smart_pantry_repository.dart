@@ -635,49 +635,146 @@ class SmartPantryRepository {
     String recipeId,
     double servings, {
     bool originalQuantities = false,
+    Recipe? recipe,
   }) async {
-    final result = await _client.rpc(
-      originalQuantities ? 'record_source_recipe_cooking' : 'confirm_cooking',
-      params: {'p_recipe_id': recipeId, 'p_servings': servings},
-    );
-    return result.toString();
+    try {
+      final result = await _client
+          .rpc(
+            originalQuantities
+                ? 'record_source_recipe_cooking'
+                : 'confirm_cooking',
+            params: {'p_recipe_id': recipeId, 'p_servings': servings},
+          )
+          .timeout(const Duration(seconds: 5));
+      return result.toString();
+    } catch (_) {
+      return _confirmCookingClientFallback(
+        recipeId,
+        servings,
+        originalQuantities: originalQuantities,
+        recipe: recipe,
+      );
+    }
+  }
+
+  Future<String> _confirmCookingClientFallback(
+    String recipeId,
+    double servings, {
+    required bool originalQuantities,
+    Recipe? recipe,
+  }) async {
+    Recipe? targetRecipe = recipe;
+    if (targetRecipe == null) {
+      try {
+        targetRecipe = await getRecipeById(recipeId);
+      } catch (_) {}
+    }
+
+    if (!originalQuantities && targetRecipe != null) {
+      try {
+        final pantry = await getPantryItems();
+        final scale = targetRecipe.baseServings <= 0
+            ? 1.0
+            : servings / targetRecipe.baseServings;
+
+        for (final ingredient in targetRecipe.ingredients) {
+          final req = ingredient.quantity * scale;
+          if (req <= 0) continue;
+
+          var remainingToDeduct = req;
+          final normName = ingredient.name.trim().toLowerCase();
+
+          for (final item in pantry) {
+            if (remainingToDeduct <= 0) break;
+            if (item.name.trim().toLowerCase() == normName) {
+              if (item.quantity <= remainingToDeduct) {
+                remainingToDeduct -= item.quantity;
+                await deletePantryItem(item.id);
+              } else {
+                await updatePantryItem(
+                  PantryItem(
+                    id: item.id,
+                    name: item.name,
+                    quantity: item.quantity - remainingToDeduct,
+                    unit: item.unit,
+                    purchaseDate: item.purchaseDate,
+                    expiryDate: item.expiryDate,
+                    category: item.category,
+                    brand: item.brand,
+                    remark: item.remark,
+                    lowStockThreshold: item.lowStockThreshold,
+                    source: item.source,
+                  ),
+                );
+                remainingToDeduct = 0;
+              }
+            }
+          }
+        }
+      } catch (_) {
+        // Fallthrough if offline
+      }
+    }
+
+    try {
+      await _client.from('cooking_history').insert({
+        'user_id': _userId,
+        'recipe_id': recipeId,
+        'selected_servings': servings,
+        'status': 'completed',
+        'confirmed_at': DateTime.now().toIso8601String(),
+      });
+    } catch (_) {
+      // Ignore if history table not available
+    }
+
+    return 'cooked';
   }
 
   Future<int> generateRecipeShoppingList(
     String recipeId,
-    double servings,
-  ) async {
+    double servings, {
+    Recipe? recipe,
+  }) async {
     try {
-      final result = await _client.rpc(
-        'generate_recipe_shopping_list',
-        params: {'p_recipe_id': recipeId, 'p_servings': servings},
-      );
+      final result = await _client
+          .rpc(
+            'generate_recipe_shopping_list',
+            params: {'p_recipe_id': recipeId, 'p_servings': servings},
+          )
+          .timeout(const Duration(seconds: 5));
       return (result as num).toInt();
-    } on PostgrestException catch (error) {
-      if (error.code == '42703' &&
-          error.message.contains('shopping_list_items.recipe_id')) {
-        return _generateRecipeShoppingListWithoutRecipeColumn(
-          recipeId,
-          servings,
-        );
-      }
-      rethrow;
+    } catch (_) {
+      return _generateRecipeShoppingListWithoutRecipeColumn(
+        recipeId,
+        servings,
+        recipe: recipe,
+      );
     }
   }
 
   Future<int> _generateRecipeShoppingListWithoutRecipeColumn(
     String recipeId,
-    double servings,
-  ) async {
-    final recipe = await getRecipeById(recipeId);
+    double servings, {
+    Recipe? recipe,
+  }) async {
+    Recipe? targetRecipe = recipe;
+    if (targetRecipe == null) {
+      try {
+        targetRecipe = await getRecipeById(recipeId);
+      } catch (_) {
+        return 0;
+      }
+    }
+
     final pantry = await getPantryItems();
     final shopping = await getShoppingItems();
-    final factor = recipe.baseServings <= 0
-        ? 1
-        : servings / recipe.baseServings;
+    final factor = targetRecipe.baseServings <= 0
+        ? 1.0
+        : servings / targetRecipe.baseServings;
     var count = 0;
 
-    for (final ingredient in recipe.ingredients) {
+    for (final ingredient in targetRecipe.ingredients) {
       final normalizedName = ingredient.name.trim().toLowerCase();
       final normalizedUnit = ingredient.unit.trim().toLowerCase();
       final required = ingredient.quantity * factor;
@@ -685,7 +782,9 @@ class SmartPantryRepository {
           .where(
             (item) =>
                 item.name.trim().toLowerCase() == normalizedName &&
-                item.unit.trim().toLowerCase() == normalizedUnit,
+                (item.unit.trim().toLowerCase() == normalizedUnit ||
+                    item.unit.isEmpty ||
+                    ingredient.unit.isEmpty),
           )
           .fold<double>(0, (sum, item) => sum + item.quantity);
       final missing = (required - available)
@@ -695,7 +794,6 @@ class SmartPantryRepository {
       ShoppingItem? existing;
       for (final item in shopping) {
         if (!item.isPurchased &&
-            item.source == 'recipe' &&
             item.name.trim().toLowerCase() == normalizedName) {
           existing = item;
           break;
@@ -708,7 +806,8 @@ class SmartPantryRepository {
           await addShoppingItem(
             name: ingredient.name,
             quantity: missing,
-            unit: ingredient.unit,
+            unit: ingredient.unit.isEmpty ? 'pcs' : ingredient.unit,
+            recipeId: targetRecipe.id,
             source: 'recipe',
           );
         } else {
@@ -717,8 +816,9 @@ class SmartPantryRepository {
               id: existing.id,
               name: ingredient.name,
               quantity: missing,
-              unit: ingredient.unit,
+              unit: ingredient.unit.isEmpty ? existing.unit : ingredient.unit,
               isPurchased: false,
+              recipeId: targetRecipe.id,
               source: 'recipe',
             ),
           );

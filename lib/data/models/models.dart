@@ -1,3 +1,5 @@
+import '../../core/utils/recipe_sanitizer.dart';
+
 enum ExpiryStatus { fresh, expiringSoon, expired, unknown }
 
 double _double(dynamic value) => value == null ? 0 : (value as num).toDouble();
@@ -451,31 +453,42 @@ class Recipe {
   String get timeLabel =>
       hasKnownTime ? '${prepTime + cookTime} min' : 'Time not specified';
 
-  factory Recipe.fromJson(Map<String, dynamic> json) => Recipe(
-        id: json['id'] as String,
-        title: json['title'] as String,
-        description: (json['description'] ?? '') as String,
-        instructions: _instructionSteps(json),
-        ingredients: _ingredientsFromJson(json),
-        mealType: (json['meal_type'] ?? 'dinner') as String,
-        difficulty: (json['difficulty'] ?? 'easy') as String,
-        prepTime: _int(json['prep_time']),
-        cookTime: _int(json['cook_time']),
-        baseServings: _double(json['base_servings'] ?? 1),
-        calories: json['calories'] == null ? null : _int(json['calories']),
-        protein: json['protein_content'] == null
-            ? null
-            : _double(json['protein_content']),
-        cuisine: json['cuisine_type'] as String?,
-        imageUrl: json['image_url'] as String?,
-        dietaryTags: List<String>.from(json['dietary_tags'] ?? const []),
-        allergenTags: List<String>.from(json['allergen_tags'] ?? const []),
-        weatherTags: List<String>.from(json['weather_tags'] ?? const []),
-        datasetSource: json['dataset_source'] as String?,
-        sourceRecordId: json['source_record_id'] as String?,
-        sourceText:
-            (json['nutritional_info'] as Map?)?['source_text'] as String?,
-      );
+  factory Recipe.fromJson(Map<String, dynamic> json) {
+    final rawTitle = (json['title'] ?? 'Recipe') as String;
+    final title = RecipeSanitizer.sanitizeTitle(rawTitle);
+    final rawDesc = (json['description'] ?? '') as String;
+    final description = RecipeSanitizer.sanitizeDescription(rawDesc, title);
+    final rawInstructions = _instructionSteps(json);
+    final instructions = RecipeSanitizer.sanitizeInstructions(rawInstructions);
+    final rawCuisine = json['cuisine_type'] as String?;
+    final cuisine = rawCuisine == null ? null : RecipeSanitizer.sanitizeText(rawCuisine);
+
+    return Recipe(
+      id: json['id'] as String,
+      title: title,
+      description: description,
+      instructions: instructions,
+      ingredients: _ingredientsFromJson(json),
+      mealType: (json['meal_type'] ?? 'dinner') as String,
+      difficulty: (json['difficulty'] ?? 'easy') as String,
+      prepTime: _int(json['prep_time']),
+      cookTime: _int(json['cook_time']),
+      baseServings: _double(json['base_servings'] ?? 1),
+      calories: json['calories'] == null ? null : _int(json['calories']),
+      protein: json['protein_content'] == null
+          ? null
+          : _double(json['protein_content']),
+      cuisine: cuisine,
+      imageUrl: json['image_url'] as String?,
+      dietaryTags: List<String>.from(json['dietary_tags'] ?? const []),
+      allergenTags: List<String>.from(json['allergen_tags'] ?? const []),
+      weatherTags: List<String>.from(json['weather_tags'] ?? const []),
+      datasetSource: json['dataset_source'] as String?,
+      sourceRecordId: json['source_record_id'] as String?,
+      sourceText:
+          (json['nutritional_info'] as Map?)?['source_text'] as String?,
+    );
+  }
 
   static List<String> _instructionSteps(Map<String, dynamic> json) {
     final raw = List<String>.from(json['instructions'] ?? const [])
@@ -501,13 +514,28 @@ class Recipe {
   static List<RecipeIngredient> _ingredientsFromJson(
     Map<String, dynamic> json,
   ) {
-    final result = ((json['recipe_ingredients'] ?? const []) as List)
+    final rawList = ((json['recipe_ingredients'] ?? const []) as List)
         .map((item) => RecipeIngredient.fromJson(item as Map<String, dynamic>))
         .toList();
+
+    final result = <RecipeIngredient>[];
+    for (final item in rawList) {
+      final cleanName = RecipeSanitizer.sanitizeIngredientName(item.name);
+      final cleanNote = item.note == null ? null : RecipeSanitizer.sanitizeText(item.note!);
+      result.add(
+        RecipeIngredient(
+          name: cleanName,
+          quantity: item.quantity,
+          unit: item.unit,
+          note: cleanNote,
+        ),
+      );
+    }
+
     final known = result.map((item) => item.name.trim().toLowerCase()).toSet();
 
     for (final raw in (json['ingredients'] ?? const []) as List) {
-      final name = raw.toString().trim();
+      final name = RecipeSanitizer.sanitizeIngredientName(raw.toString().trim());
       if (name.isEmpty || !known.add(name.toLowerCase())) continue;
       result.add(RecipeIngredient(name: name, quantity: 1, unit: ''));
     }

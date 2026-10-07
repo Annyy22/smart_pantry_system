@@ -500,13 +500,20 @@ class RecipeViewModel extends LoadableViewModel {
         recipe.id,
         servings,
         originalQuantities: recipe.isHowToCook,
+        recipe: recipe,
       ),
     );
     return result != null;
   }
 
   Future<int?> addMissingToShoppingList(Recipe recipe, double servings) =>
-      guard(() => _repository.generateRecipeShoppingList(recipe.id, servings));
+      guard(
+        () => _repository.generateRecipeShoppingList(
+          recipe.id,
+          servings,
+          recipe: recipe,
+        ),
+      );
 }
 
 class RecipeLibraryViewModel extends LoadableViewModel {

@@ -9,7 +9,6 @@ import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/recipe_image.dart';
-import 'cooking_guide_screen.dart';
 import 'enhanced_cooking_guide_screen.dart';
 
 class RecipeDetailScreen extends StatefulWidget {
@@ -471,11 +470,11 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       if (recipe.isHowToCook) ...[
                         const SizedBox(height: 16),
                         const Text(
-                          'Chinese home cooking',
+                          'Classic Home Cooking',
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                         const Text(
-                          'Use the original recipe quantities. Portions are shown without automatic quantity scaling.',
+                          'Original portion guide. Quantities are displayed based on the master chef recipe.',
                           style: TextStyle(color: AppColors.muted),
                         ),
                       ],
@@ -523,7 +522,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             ),
                             trailing: Text(
                               recipe.isHowToCook
-                                  ? 'See quantities'
+                                  ? 'Original amount'
                                   : '${quantityLabel(ingredient.quantity * _scale)} ${ingredient.unit}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
@@ -606,9 +605,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: loading ? null : _addMissingToShoppingList,
-                icon: const Icon(Icons.add_shopping_cart),
+                icon: const Icon(Icons.add_shopping_cart_rounded),
                 label: Text(
-                  recipe.isHowToCook ? 'Plan shopping' : 'Add missing',
+                  recipe.isHowToCook ? 'Plan Shopping' : 'Buy Missing Ingredients',
                 ),
               ),
             ),
