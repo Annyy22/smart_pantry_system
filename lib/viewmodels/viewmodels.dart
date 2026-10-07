@@ -225,7 +225,7 @@ class PantryViewModel extends LoadableViewModel {
   }
 
   Future<int?> deleteExpired() async {
-    final count = await command(() => _repository.deleteExpiredPantryItems());
+    final count = await guard<int>(_repository.deleteExpiredPantryItems);
     if (count != null) await load();
     return count;
   }
