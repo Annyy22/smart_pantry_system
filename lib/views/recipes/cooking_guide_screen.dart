@@ -270,61 +270,123 @@ class CookingActionPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
+    // This painter intentionally uses simple vector shapes instead of stock
+    // images so every recipe gets the same game-like visual language.
+    final center = Offset(size.width / 2, size.height / 2 + 4);
+
+    _paintGameBoard(canvas, size);
+
     switch (action) {
       case CookingAction.crackEgg:
         _paintCrackEgg(canvas, size, center);
-        break;
       case CookingAction.season:
         _paintSeason(canvas, size, center);
-        _paintAroma(canvas, center);
-        break;
       case CookingAction.fry:
         _paintFry(canvas, size, center);
-        break;
       case CookingAction.chop:
         _paintChop(canvas, size, center);
-        break;
       case CookingAction.mix:
         _paintMix(canvas, size, center);
-        break;
       case CookingAction.pour:
         _paintPour(canvas, size, center);
-        break;
       case CookingAction.boil:
         _paintBoil(canvas, size, center);
-        break;
       case CookingAction.bake:
         _paintBake(canvas, size, center);
-        break;
       case CookingAction.steam:
         _paintSteam(canvas, size, center);
-        break;
       case CookingAction.wash:
         _paintWash(canvas, size, center);
-        break;
       case CookingAction.serve:
         _paintServe(canvas, size, center);
-        break;
       case CookingAction.prepare:
         _paintPrepare(canvas, size, center);
-        break;
     }
+
+    _paintActionBadge(canvas, size);
   }
 
   Paint _paint(
     Color color, {
     PaintingStyle style = PaintingStyle.fill,
     double width = 4,
-  }) => Paint()
-    ..color = color
-    ..style = style
-    ..strokeWidth = width
-    ..strokeCap = StrokeCap.round;
+  }) =>
+      Paint()
+        ..color = color
+        ..style = style
+        ..strokeWidth = width
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+
+  void _paintGameBoard(Canvas canvas, Size size) {
+    // A light 2D-game "play area" with a subtle floor and corner markers.
+    final bg = _paint(const Color(0xFFFFFBF7));
+    canvas.drawRect(Offset.zero & size, bg);
+
+    final floor = _paint(const Color(0xFFF6E6D5));
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height * .78, size.width, size.height * .22),
+      floor,
+    );
+
+    final line = _paint(
+      const Color(0xFFE8D3BE),
+      style: PaintingStyle.stroke,
+      width: 2,
+    );
+    canvas.drawLine(
+      Offset(18, size.height * .78),
+      Offset(size.width - 18, size.height * .78),
+      line,
+    );
+
+    // Small game-board dots give the scene the illustrated/storyboard feel.
+    for (var i = 0; i < 5; i++) {
+      canvas.drawCircle(
+        Offset(28 + i * 58, 24),
+        2.5,
+        _paint(const Color(0xFFE8D3BE)),
+      );
+    }
+  }
+
+  void _paintActionBadge(Canvas canvas, Size size) {
+    final label = CookingActionDetector.label(action).replaceFirst(
+      'Animated action: ',
+      '',
+    );
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: const TextStyle(
+          color: Color(0xFF6D4936),
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: size.width - 50);
+
+    final width = painter.width + 24;
+    final rect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        (size.width - width) / 2,
+        size.height - 38,
+        width,
+        26,
+      ),
+      const Radius.circular(13),
+    );
+    canvas.drawRRect(rect, _paint(const Color(0xFFFFF0E3)));
+    painter.paint(
+      canvas,
+      Offset((size.width - painter.width) / 2, size.height - 33),
+    );
+  }
 
   void _bowl(Canvas canvas, Offset center, {double width = 150}) {
     final rect = Rect.fromCenter(
-      center: Offset(center.dx, center.dy + 55),
+      center: Offset(center.dx, center.dy + 52),
       width: width,
       height: 74,
     );
@@ -333,85 +395,175 @@ class CookingActionPainter extends CustomPainter {
       0,
       math.pi,
       false,
-      _paint(AppColors.primary, style: PaintingStyle.stroke, width: 7),
+      _paint(const Color(0xFFB84E32), style: PaintingStyle.stroke, width: 8),
     );
     canvas.drawLine(
-      Offset(center.dx - width / 2, center.dy + 55),
-      Offset(center.dx + width / 2, center.dy + 55),
+      Offset(center.dx - width / 2, center.dy + 52),
+      Offset(center.dx + width / 2, center.dy + 52),
       _paint(const Color(0xFF7E4B33), width: 5),
     );
   }
 
+  void _dashedLine(
+    Canvas canvas,
+    Offset a,
+    Offset b, {
+    Color color = const Color(0xFFE59B43),
+    double width = 3,
+    double dash = 8,
+    double gap = 6,
+  }) {
+    final delta = b - a;
+    final length = delta.distance;
+    if (length <= 0) return;
+    final direction = delta / length;
+    for (double d = 0; d < length; d += dash + gap) {
+      final end = math.min(d + dash, length);
+      canvas.drawLine(
+        a + direction * d,
+        a + direction * end,
+        _paint(color, style: PaintingStyle.stroke, width: width),
+      );
+    }
+  }
+
+  void _arrow(
+    Canvas canvas,
+    Offset from,
+    Offset to, {
+    Color color = const Color(0xFFE59B43),
+    double width = 4,
+  }) {
+    canvas.drawLine(
+      from,
+      to,
+      _paint(color, style: PaintingStyle.stroke, width: width),
+    );
+    final direction = to - from;
+    final length = direction.distance;
+    if (length < 1) return;
+    final unit = direction / length;
+    final side = Offset(-unit.dy, unit.dx);
+    final p1 = to - unit * 12 + side * 7;
+    final p2 = to - unit * 12 - side * 7;
+    final path = Path()
+      ..moveTo(to.dx, to.dy)
+      ..lineTo(p1.dx, p1.dy)
+      ..moveTo(to.dx, to.dy)
+      ..lineTo(p2.dx, p2.dy);
+    canvas.drawPath(
+      path,
+      _paint(color, style: PaintingStyle.stroke, width: width),
+    );
+  }
+
   void _paintCrackEgg(Canvas canvas, Size size, Offset center) {
-    _bowl(canvas, center);
-    final split = math.sin(progress * math.pi).abs() * 25;
-    final eggY = center.dy - 70 + progress * 18;
+    _bowl(canvas, center, width: 165);
+    final split = math.sin(progress * math.pi).abs() * 24;
+    final eggY = center.dy - 82 + progress * 20;
+
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(center.dx - split, eggY),
-        width: 40,
-        height: 52,
+        width: 42,
+        height: 55,
       ),
       _paint(Colors.white),
     );
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(center.dx + split, eggY),
-        width: 40,
-        height: 52,
+        width: 42,
+        height: 55,
       ),
       _paint(Colors.white),
     );
+
     final drop = Curves.easeIn.transform(progress);
     canvas.drawCircle(
-      Offset(center.dx, center.dy - 38 + drop * 90),
+      Offset(center.dx, center.dy - 48 + drop * 96),
       16,
       _paint(const Color(0xFFFFB300)),
+    );
+
+    _dashedLine(
+      canvas,
+      Offset(center.dx, center.dy - 112),
+      Offset(center.dx, center.dy - 12),
+    );
+    _arrow(
+      canvas,
+      Offset(center.dx + 56, center.dy - 86),
+      Offset(center.dx + 18, center.dy - 56),
     );
   }
 
   void _paintSeason(Canvas canvas, Size size, Offset center) {
-    _bowl(canvas, center);
-    final shake = math.sin(progress * math.pi * 6) * 9;
-    final shaker = Rect.fromCenter(
-      center: Offset(center.dx + shake, center.dy - 70),
-      width: 58,
-      height: 76,
-    );
+    _bowl(canvas, center, width: 175);
+    final shake = math.sin(progress * math.pi * 8) * 10;
+    final shakerCenter = Offset(center.dx + shake, center.dy - 74);
+
     canvas.save();
-    canvas.rotateAt(center.dx + shake, center.dy - 70, -0.25);
+    canvas.rotateAt(shakerCenter.dx, shakerCenter.dy, -0.35);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(shaker, const Radius.circular(12)),
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: shakerCenter, width: 58, height: 78),
+        const Radius.circular(12),
+      ),
+      _paint(const Color(0xFFD98255)),
+    );
+    canvas.drawCircle(
+      Offset(shakerCenter.dx, shakerCenter.dy - 45),
+      13,
       _paint(const Color(0xFF8D6E63)),
     );
     canvas.restore();
-    for (var i = 0; i < 8; i++) {
-      final t = (progress + i / 8) % 1;
+
+    for (var i = 0; i < 10; i++) {
+      final t = (progress + i / 10) % 1;
       canvas.drawCircle(
-        Offset(center.dx + (i.isEven ? -8 : 8), center.dy - 25 + t * 90),
-        2.6,
-        _paint(const Color(0xFF5D4037)),
+        Offset(
+          center.dx + math.sin(i * 1.7) * 16,
+          center.dy - 36 + t * 72,
+        ),
+        2.8,
+        _paint(const Color(0xFF7A4B31)),
       );
     }
+
+    _dashedLine(
+      canvas,
+      Offset(center.dx - 2, center.dy - 105),
+      Offset(center.dx, center.dy - 18),
+    );
   }
 
   void _paintFry(Canvas canvas, Size size, Offset center) {
-    final panCenter = Offset(center.dx, center.dy + 35);
-    final flipping = RegExp(r'flip|toss|翻面|翻炒', caseSensitive: false).hasMatch(instruction);
+    final panCenter = Offset(center.dx - 18, center.dy + 38);
+    final flipping = RegExp(
+      r'flip|toss|翻面|翻炒',
+      caseSensitive: false,
+    ).hasMatch(instruction);
     final flip = flipping ? math.sin(progress * math.pi) : 0.0;
-    final shake = flipping ? math.sin(progress * math.pi * 6) * 5 : math.sin(progress * math.pi * 4) * 8;
+    final shake = math.sin(progress * math.pi * 4) * 7;
+
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(panCenter.dx + shake, panCenter.dy), width: 205, height: 105),
-      _paint(const Color(0xFF424242)),
+      Rect.fromCenter(
+        center: Offset(panCenter.dx + shake, panCenter.dy),
+        width: 205,
+        height: 92,
+      ),
+      _paint(const Color(0xFF414141)),
     );
     canvas.drawLine(
-      Offset(center.dx + 88 + shake, center.dy + 35),
-      Offset(center.dx + 155 + shake, center.dy - 8),
-      _paint(const Color(0xFF424242), width: 18),
+      Offset(panCenter.dx + 88 + shake, panCenter.dy),
+      Offset(panCenter.dx + 168 + shake, panCenter.dy - 38),
+      _paint(const Color(0xFF4A4A4A), width: 18),
     );
+
     final foodCenter = Offset(
       panCenter.dx + shake,
-      panCenter.dy - flip * 75,
+      panCenter.dy - flip * 78,
     );
     canvas.save();
     canvas.translate(foodCenter.dx, foodCenter.dy);
@@ -422,164 +574,327 @@ class CookingActionPainter extends CustomPainter {
     _paintRecognizableIngredient(
       canvas,
       foodCenter,
-      size: 100,
+      size: 98,
       cooked: Curves.easeInOut.transform(progress),
     );
     canvas.restore();
+
     _paintAroma(canvas, Offset(panCenter.dx + shake, panCenter.dy));
+    if (flipping) {
+      _arrow(
+        canvas,
+        Offset(panCenter.dx - 72, panCenter.dy - 45),
+        Offset(panCenter.dx + 45, panCenter.dy - 105),
+      );
+    } else {
+      _dashedLine(
+        canvas,
+        Offset(panCenter.dx - 82, panCenter.dy - 66),
+        Offset(panCenter.dx + 62, panCenter.dy - 66),
+      );
+    }
   }
 
   void _paintChop(Canvas canvas, Size size, Offset center) {
-    final board = Rect.fromCenter(
-      center: Offset(center.dx, center.dy + 45),
-      width: 210,
-      height: 100,
+    final boardCenter = Offset(center.dx, center.dy + 54);
+    final board = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: boardCenter,
+        width: 238,
+        height: 112,
+      ),
+      const Radius.circular(18),
     );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(board, const Radius.circular(16)),
-      _paint(const Color(0xFFD7A86E)),
-    );
-    _paintCutPieces(canvas, Offset(center.dx, center.dy + 42), Curves.easeInOut.transform(progress));
-    final pieces = 4;
-    for (var i = 0; i < pieces; i++) {
-      final spread = progress * 12;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(
-            center: Offset(
-              center.dx - 54 + i * 36 + (i - 1.5) * spread,
-              center.dy + 42,
-            ),
-            width: 30,
-            height: 30,
-          ),
-          const Radius.circular(7),
-        ),
-        _paint(const Color(0xFF7CB342)),
-      );
-    }
-    final knifeY =
-        center.dy - 40 + (math.sin(progress * math.pi * 4).abs() * 70);
+    canvas.drawRRect(board, _paint(const Color(0xFFD7A86E)));
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(center.dx - 70, knifeY, 135, 16),
-        const Radius.circular(5),
+        Rect.fromCenter(
+          center: boardCenter,
+          width: 214,
+          height: 88,
+        ),
+        const Radius.circular(14),
       ),
-      _paint(const Color(0xFFB0BEC5)),
+      _paint(const Color(0xFFE7BF84)),
     );
-    canvas.drawRect(
-      Rect.fromLTWH(center.dx + 55, knifeY - 7, 45, 30),
-      _paint(const Color(0xFF5D4037)),
+
+    final name = (ingredientName ?? '').toLowerCase();
+    final ingredientColor = _rawColor(name);
+    final cutProgress = Curves.easeInOut.transform(progress);
+
+    // The ingredient is deliberately large and simple, like a 2D game sprite.
+    _paintRecognizableIngredient(
+      canvas,
+      Offset(center.dx, center.dy + 24),
+      size: 104,
+      cooked: 0,
+    );
+
+    // Multiple visible cutting guides. The knife follows one guide at a time.
+    final guideXs = [-34.0, 0.0, 34.0];
+    for (var i = 0; i < guideXs.length; i++) {
+      final x = center.dx + guideXs[i];
+      _dashedLine(
+        canvas,
+        Offset(x, center.dy - 35),
+        Offset(x, center.dy + 80),
+        color: i == 1
+            ? const Color(0xFFFF8F00)
+            : const Color(0xFFFFC46B),
+        width: i == 1 ? 4 : 2.5,
+        dash: i == 1 ? 7 : 5,
+        gap: 5,
+      );
+    }
+
+    final active = guideXs[(progress * guideXs.length).floor().clamp(
+      0,
+      guideXs.length - 1,
+    )];
+    final knifeX = center.dx + active + math.sin(progress * math.pi * 2) * 4;
+    final knifeY = center.dy - 92 + math.sin(progress * math.pi).abs() * 82;
+
+    canvas.save();
+    canvas.translate(knifeX, knifeY);
+    canvas.rotate(-0.12);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-10, -8, 112, 17),
+        const Radius.circular(6),
+      ),
+      _paint(const Color(0xFFCFD8DC)),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(85, -15, 42, 31),
+        const Radius.circular(8),
+      ),
+      _paint(const Color(0xFF6D4936)),
+    );
+    canvas.restore();
+
+    // Pieces separate slightly as the cutting cycle completes.
+    final separation = cutProgress * 12;
+    for (var i = 0; i < 4; i++) {
+      final x = center.dx - 48 + i * 32 + (i - 1.5) * separation;
+      final y = center.dy + 25 + (i.isEven ? -3 : 4);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(x, y), width: 26, height: 26),
+          const Radius.circular(7),
+        ),
+        _paint(ingredientColor),
+      );
+    }
+
+    _arrow(
+      canvas,
+      Offset(center.dx - 104, center.dy - 75),
+      Offset(center.dx - 64, center.dy - 48),
     );
   }
 
   void _paintMix(Canvas canvas, Size size, Offset center) {
-    _bowl(canvas, center, width: 180);
-    _paintCutPieces(canvas, Offset(center.dx, center.dy + 55), .35);
+    _bowl(canvas, center, width: 188);
+    _paintCutPieces(canvas, Offset(center.dx, center.dy + 52), .25);
+
     final angle = progress * math.pi * 2;
     final spoonTop = Offset(
-      center.dx + math.cos(angle) * 42,
-      center.dy + 20 + math.sin(angle) * 18,
+      center.dx + math.cos(angle) * 48,
+      center.dy + 8 + math.sin(angle) * 20,
     );
     canvas.drawLine(
       spoonTop,
-      Offset(spoonTop.dx + 35, spoonTop.dy - 78),
+      Offset(spoonTop.dx + 36, spoonTop.dy - 86),
       _paint(const Color(0xFF78909C), width: 9),
     );
-    canvas.drawCircle(spoonTop, 14, _paint(const Color(0xFF78909C)));
+    canvas.drawCircle(spoonTop, 15, _paint(const Color(0xFF78909C)));
+
+    final guide = Path()
+      ..moveTo(center.dx - 66, center.dy + 18)
+      ..cubicTo(
+        center.dx - 30,
+        center.dy - 25,
+        center.dx + 36,
+        center.dy - 25,
+        center.dx + 66,
+        center.dy + 18,
+      )
+      ..cubicTo(
+        center.dx + 35,
+        center.dy + 55,
+        center.dx - 35,
+        center.dy + 55,
+        center.dx - 66,
+        center.dy + 18,
+      );
+    canvas.drawPath(
+      guide,
+      _paint(
+        const Color(0xFFE59B43),
+        style: PaintingStyle.stroke,
+        width: 3,
+      ),
+    );
+    _arrow(
+      canvas,
+      Offset(center.dx + 52, center.dy + 2),
+      Offset(center.dx + 60, center.dy + 25),
+    );
   }
 
   void _paintPour(Canvas canvas, Size size, Offset center) {
-    _bowl(canvas, center);
-    _paintRecognizableIngredient(canvas, Offset(center.dx + 55, center.dy - 62), size: 48, cooked: 0);
+    _bowl(canvas, center, width: 165);
+    final pourColor = _rawColor((ingredientName ?? '').toLowerCase());
+
+    final angle = -0.55 - 0.45 * math.sin(progress * math.pi);
+    final jugCenter = Offset(center.dx - 60, center.dy - 58);
+
     canvas.save();
-    final angle = -0.45 - 0.35 * math.sin(progress * math.pi).abs();
-    canvas.translate(center.dx - 20, center.dy - 75);
+    canvas.translate(jugCenter.dx, jugCenter.dy);
     canvas.rotate(angle);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        const Rect.fromLTWH(-38, -35, 76, 70),
-        const Radius.circular(12),
+        const Rect.fromLTWH(-42, -35, 84, 72),
+        const Radius.circular(15),
       ),
       _paint(const Color(0xFF90CAF9)),
     );
-    canvas.restore();
-    final streamHeight = 75 * math.sin(progress * math.pi).abs();
-    final pourColor = _rawColor((ingredientName ?? '').toLowerCase());
     canvas.drawLine(
-      Offset(center.dx + 10, center.dy - 40),
-      Offset(center.dx + 10, center.dy - 40 + streamHeight),
+      const Offset(40, -4),
+      const Offset(70, -4),
+      _paint(const Color(0xFF90CAF9), width: 10),
+    );
+    canvas.restore();
+
+    final streamHeight = 82 * math.sin(progress * math.pi).abs();
+    final target = Offset(center.dx + 8, center.dy + 40);
+    _dashedLine(
+      canvas,
+      Offset(center.dx - 20, center.dy - 66),
+      target,
+      color: const Color(0xFFFFB74D),
+      width: 3,
+      dash: 6,
+      gap: 6,
+    );
+    canvas.drawLine(
+      Offset(center.dx - 20, center.dy - 66),
+      Offset(center.dx - 20, center.dy - 66 + streamHeight),
       _paint(pourColor, width: 7),
     );
-    for (var i = 0; i < 4; i++) {
-      final t = (progress + i * .18) % 1;
+    for (var i = 0; i < 5; i++) {
+      final t = (progress + i * .17) % 1;
       canvas.drawCircle(
-        Offset(center.dx + 10 + math.sin(i * 2) * 8, center.dy - 40 + t * streamHeight),
+        Offset(
+          center.dx - 20 + math.sin(i * 2) * 7,
+          center.dy - 66 + t * math.max(8, streamHeight),
+        ),
         3.5,
         _paint(pourColor),
       );
     }
+    _arrow(
+      canvas,
+      Offset(center.dx - 92, center.dy - 92),
+      Offset(center.dx - 58, center.dy - 66),
+    );
   }
 
   void _paintBoil(Canvas canvas, Size size, Offset center) {
-    final pot = Rect.fromCenter(center: Offset(center.dx, center.dy + 35), width: 200, height: 115);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(pot, const Radius.circular(18)),
-      _paint(const Color(0xFF607D8B)),
+    final pot = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(center.dx, center.dy + 40),
+        width: 205,
+        height: 122,
+      ),
+      const Radius.circular(20),
     );
+    canvas.drawRRect(pot, _paint(const Color(0xFF607D8B)));
     canvas.drawLine(
-      Offset(center.dx - 110, center.dy - 8),
-      Offset(center.dx + 110, center.dy - 8),
+      Offset(center.dx - 112, center.dy - 20),
+      Offset(center.dx + 112, center.dy - 20),
       _paint(const Color(0xFF455A64), width: 12),
     );
     _paintRecognizableIngredient(
       canvas,
-      Offset(center.dx, center.dy + 35),
-      size: 90,
+      Offset(center.dx, center.dy + 40),
+      size: 88,
       cooked: Curves.easeInOut.transform(progress),
     );
+
     for (var i = 0; i < 8; i++) {
       final t = (progress + i / 8) % 1;
       canvas.drawCircle(
-        Offset(center.dx - 70 + i * 20, center.dy + 58 - t * 80),
+        Offset(
+          center.dx - 70 + i * 20,
+          center.dy + 62 - t * 86,
+        ),
         5 + 4 * (1 - t),
-        _paint(const Color(0xFFBBDEFB), style: PaintingStyle.stroke, width: 3),
+        _paint(
+          const Color(0xFFBBDEFB),
+          style: PaintingStyle.stroke,
+          width: 3,
+        ),
       );
     }
     _paintAroma(canvas, center, strong: true);
+    _dashedLine(
+      canvas,
+      Offset(center.dx - 88, center.dy - 42),
+      Offset(center.dx + 88, center.dy - 42),
+      color: const Color(0xFFFFB74D),
+      width: 3,
+    );
   }
 
   void _paintBake(Canvas canvas, Size size, Offset center) {
-    final oven = Rect.fromCenter(center: center, width: 220, height: 180);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(oven, const Radius.circular(20)),
-      _paint(const Color(0xFF616161)),
+    final oven = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: center, width: 228, height: 184),
+      const Radius.circular(20),
     );
+    canvas.drawRRect(oven, _paint(const Color(0xFF616161)));
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromCenter(
           center: Offset(center.dx, center.dy + 22),
-          width: 165,
-          height: 105,
+          width: 168,
+          height: 108,
         ),
         const Radius.circular(12),
       ),
       _paint(const Color(0xFF2C2C2C)),
     );
-    final glow = 0.45 + 0.35 * math.sin(progress * math.pi * 2).abs();
+
+    final glow = .45 + .35 * math.sin(progress * math.pi * 2).abs();
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromCenter(
-          center: Offset(center.dx, center.dy + 35),
+          center: Offset(center.dx, center.dy + 36),
           width: 112,
-          height: 40,
+          height: 42,
         ),
         const Radius.circular(10),
       ),
       _paint(
-        Color.lerp(const Color(0xFFFFCC80), const Color(0xFFFF8A65), glow)!,
+        Color.lerp(
+          const Color(0xFFFFCC80),
+          const Color(0xFFFF8A65),
+          glow,
+        )!,
       ),
     );
+
+    for (var i = 0; i < 3; i++) {
+      final x = center.dx - 38 + i * 38;
+      _arrow(
+        canvas,
+        Offset(x, center.dy + 82),
+        Offset(x, center.dy + 46),
+        color: const Color(0xFFFFB74D),
+        width: 3,
+      );
+    }
   }
 
   void _paintSteam(Canvas canvas, Size size, Offset center) {
@@ -587,133 +902,228 @@ class CookingActionPainter extends CustomPainter {
     for (var i = 0; i < 3; i++) {
       final path = Path();
       final x = center.dx - 45 + i * 45;
-      path.moveTo(x, center.dy - 35);
+      path.moveTo(x, center.dy - 42);
       path.cubicTo(
         x - 18,
-        center.dy - 65 - progress * 15,
+        center.dy - 72 - progress * 15,
         x + 20,
-        center.dy - 90,
+        center.dy - 98,
         x,
-        center.dy - 120,
+        center.dy - 128,
       );
       canvas.drawPath(
         path,
-        _paint(const Color(0xFFB0BEC5), style: PaintingStyle.stroke, width: 5),
+        _paint(
+          const Color(0xFFB0BEC5),
+          style: PaintingStyle.stroke,
+          width: 5,
+        ),
       );
     }
+    _arrow(
+      canvas,
+      Offset(center.dx + 82, center.dy - 34),
+      Offset(center.dx + 54, center.dy - 76),
+    );
   }
 
   void _paintWash(Canvas canvas, Size size, Offset center) {
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: center, width: 120, height: 75),
-        const Radius.circular(24),
+    final sink = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(center.dx, center.dy + 34),
+        width: 190,
+        height: 88,
       ),
-      _paint(const Color(0xFF7CB342)),
+      const Radius.circular(20),
     );
-    for (var i = 0; i < 8; i++) {
-      final t = (progress + i / 8) % 1;
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(center.dx - 80 + i * 22, center.dy - 100 + t * 180),
-          width: 9,
-          height: 16,
+    canvas.drawRRect(sink, _paint(const Color(0xFFB0BEC5)));
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(center.dx, center.dy + 18),
+        width: 125,
+        height: 48,
+      ),
+      _paint(const Color(0xFF90CAF9)),
+    );
+
+    _paintRecognizableIngredient(
+      canvas,
+      Offset(center.dx, center.dy + 2),
+      size: 72,
+      cooked: 0,
+    );
+
+    final waterPath = Path()
+      ..moveTo(center.dx - 52, center.dy - 100)
+      ..cubicTo(
+        center.dx - 25,
+        center.dy - 74,
+        center.dx + 25,
+        center.dy - 74,
+        center.dx + 52,
+        center.dy - 100,
+      );
+    canvas.drawPath(
+      waterPath,
+      _paint(
+        const Color(0xFF64B5F6),
+        style: PaintingStyle.stroke,
+        width: 8,
+      ),
+    );
+
+    for (var i = 0; i < 9; i++) {
+      final t = (progress + i / 9) % 1;
+      canvas.drawCircle(
+        Offset(
+          center.dx - 68 + i * 17,
+          center.dy - 90 + t * 120,
         ),
+        3.5,
         _paint(const Color(0xFF64B5F6)),
       );
     }
+    _arrow(
+      canvas,
+      Offset(center.dx - 88, center.dy - 90),
+      Offset(center.dx - 50, center.dy - 55),
+    );
   }
 
   void _paintServe(Canvas canvas, Size size, Offset center) {
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(center.dx, center.dy + 38),
-        width: 220,
-        height: 90,
+        center: Offset(center.dx, center.dy + 50),
+        width: 228,
+        height: 92,
       ),
       _paint(const Color(0xFFE0E0E0)),
     );
-    final rise = 18 * math.sin(progress * math.pi).abs();
-    canvas.drawCircle(
-      Offset(center.dx - 34, center.dy + 20 - rise),
-      30,
-      _paint(const Color(0xFFFFB74D)),
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: Offset(center.dx + 35, center.dy + 18 - rise),
-          width: 72,
-          height: 45,
-        ),
-        const Radius.circular(14),
-      ),
-      _paint(const Color(0xFF8D6E63)),
+    final rise = 20 * math.sin(progress * math.pi).abs();
+    _paintRecognizableIngredient(
+      canvas,
+      Offset(center.dx - 10, center.dy + 24 - rise),
+      size: 82,
+      cooked: 1,
     );
     canvas.drawCircle(
-      Offset(center.dx + 3, center.dy - 8 - rise),
+      Offset(center.dx + 46, center.dy + 3 - rise),
       9,
       _paint(const Color(0xFF66BB6A)),
+    );
+    _arrow(
+      canvas,
+      Offset(center.dx + 94, center.dy - 54),
+      Offset(center.dx + 56, center.dy - 6),
     );
   }
 
   void _paintPrepare(Canvas canvas, Size size, Offset center) {
-    _bowl(canvas, center, width: 180);
-    final bounce = math.sin(progress * math.pi * 2).abs() * 20;
-    canvas.drawCircle(
-      Offset(center.dx - 42, center.dy - 62 - bounce),
-      22,
-      _paint(const Color(0xFF81C784)),
-    );
-    canvas.drawCircle(
-      Offset(center.dx + 18, center.dy - 78 + bounce / 2),
-      19,
-      _paint(const Color(0xFFFFB74D)),
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: Offset(center.dx + 58, center.dy - 48 - bounce / 3),
-          width: 36,
-          height: 36,
-        ),
-        const Radius.circular(8),
-      ),
-      _paint(const Color(0xFFE57373)),
-    );
-  }
+    final cards = [
+      (Offset(center.dx - 74, center.dy - 58), const Color(0xFFE57373)),
+      (Offset(center.dx, center.dy - 76), const Color(0xFFFFB74D)),
+      (Offset(center.dx + 74, center.dy - 54), const Color(0xFF81C784)),
+    ];
 
-  void _paintStepHeader(Canvas canvas, Size size) {
-    final name = (ingredientName ?? 'Ingredient').trim();
-    final q = ingredientQuantity;
-    final amount = q == null || q == 0 ? '' : q.toString().replaceFirst(RegExp(r'\\.0$'), '') + ' ' + (ingredientUnit ?? '');
-    final label = amount.trim().isEmpty ? name : name + '  •  ' + amount.trim();
-    _paintText(canvas, label, Offset(size.width / 2, 22), fontSize: 15, weight: FontWeight.w900);
-    if (timerSeconds != null) {
-      final mins = timerSeconds! ~/ 60;
-      final secs = timerSeconds!.remainder(60);
-      final time = mins > 0 ? mins.toString() + 'm ' + secs.toString() : secs.toString() + 's';
-      _paintText(canvas, 'Cooking time: ' + time, Offset(size.width / 2, 45), fontSize: 11, weight: FontWeight.w700);
+    for (var i = 0; i < cards.length; i++) {
+      final bounce = math.sin(
+        (progress + i / cards.length) * math.pi * 2,
+      ).abs() * 12;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: cards[i].$1.translate(0, -bounce),
+            width: 52,
+            height: 52,
+          ),
+          const Radius.circular(13),
+        ),
+        _paint(cards[i].$2),
+      );
+    }
+
+    final target = Offset(center.dx, center.dy + 42);
+    _bowl(canvas, target, width: 185);
+
+    for (var i = 0; i < cards.length; i++) {
+      _arrow(
+        canvas,
+        cards[i].$1.translate(0, 18),
+        Offset(target.dx, target.dy - 20),
+        color: const Color(0xFFE59B43),
+        width: 2.5,
+      );
     }
   }
 
-  void _paintText(Canvas canvas, String text, Offset center, {double fontSize = 12, FontWeight weight = FontWeight.w600}) {
-    final painter = TextPainter(text: TextSpan(text: text, style: TextStyle(color: const Color(0xFF3E2723), fontSize: fontSize, fontWeight: weight)), textDirection: TextDirection.ltr)..layout(maxWidth: 280);
-    painter.paint(canvas, Offset(center.dx - painter.width / 2, center.dy - painter.height / 2));
+  void _paintAroma(Canvas canvas, Offset center, {bool strong = false}) {
+    for (var i = 0; i < (strong ? 4 : 3); i++) {
+      final x = center.dx - 42 + i * 28;
+      final path = Path()
+        ..moveTo(x, center.dy - 28)
+        ..cubicTo(
+          x - 12,
+          center.dy - 55 - progress * 5,
+          x + 12,
+          center.dy - 70,
+          x,
+          center.dy - 100,
+        );
+      canvas.drawPath(
+        path,
+        _paint(
+          const Color(0xFFB0BEC5),
+          style: PaintingStyle.stroke,
+          width: strong ? 5 : 4,
+        ),
+      );
+    }
+  }
+
+  void _paintCutPieces(Canvas canvas, Offset center, double cooked) {
+    final name = (ingredientName ?? '').toLowerCase();
+    final color = Color.lerp(
+      _rawColor(name),
+      _cookedColor(name),
+      cooked,
+    )!;
+    for (var i = 0; i < 6; i++) {
+      final x = center.dx - 65 + (i % 3) * 50;
+      final y = center.dy + (i ~/ 3) * 30;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(x, y),
+            width: 35,
+            height: 26,
+          ),
+          const Radius.circular(7),
+        ),
+        _paint(color),
+      );
+    }
   }
 
   Color _rawColor(String name) {
     final n = name.toLowerCase();
     if (n.contains('tomato')) return const Color(0xFFF28B82);
     if (n.contains('carrot')) return const Color(0xFFFFB74D);
-    if (n.contains('broccoli') || n.contains('bok choy')) return const Color(0xFF81C784);
+    if (n.contains('broccoli') || n.contains('bok choy')) {
+      return const Color(0xFF81C784);
+    }
     if (n.contains('onion')) return const Color(0xFFF5E0C3);
-    if (n.contains('beef') || n.contains('pork') || n.contains('chicken')) return const Color(0xFFE58B8B);
+    if (n.contains('beef') ||
+        n.contains('pork') ||
+        n.contains('chicken')) {
+      return const Color(0xFFE58B8B);
+    }
     if (n.contains('fish')) return const Color(0xFFFFCCBC);
     if (n.contains('egg')) return const Color(0xFFFFF8E1);
     if (n.contains('garlic')) return const Color(0xFFF5F5DC);
     if (n.contains('potato')) return const Color(0xFFD7A86E);
-    if (n.contains('pepper') || n.contains('chili')) return const Color(0xFFE53935);
+    if (n.contains('pepper') || n.contains('chili')) {
+      return const Color(0xFFE53935);
+    }
     if (n.contains('rice')) return const Color(0xFFFFF8E1);
     return const Color(0xFFF3A6A6);
   }
@@ -722,62 +1132,158 @@ class CookingActionPainter extends CustomPainter {
     final n = name.toLowerCase();
     if (n.contains('tomato')) return const Color(0xFFC62828);
     if (n.contains('carrot')) return const Color(0xFFE65100);
-    if (n.contains('broccoli') || n.contains('bok choy')) return const Color(0xFF2E7D32);
+    if (n.contains('broccoli') || n.contains('bok choy')) {
+      return const Color(0xFF2E7D32);
+    }
     if (n.contains('onion')) return const Color(0xFFD6A85F);
     if (n.contains('egg')) return const Color(0xFFFFB300);
     if (n.contains('rice')) return const Color(0xFFFFF3C4);
     return const Color(0xFFB56B3A);
   }
 
-  void _paintRecognizableIngredient(Canvas canvas, Offset center, {required double size, required double cooked}) {
+  void _paintRecognizableIngredient(
+    Canvas canvas,
+    Offset center, {
+    required double size,
+    required double cooked,
+  }) {
     final name = (ingredientName ?? '').toLowerCase();
-    final color = Color.lerp(_rawColor(name), _cookedColor(name), cooked)!;
+    final color = Color.lerp(
+      _rawColor(name),
+      _cookedColor(name),
+      cooked,
+    )!;
+
     if (name.contains('egg')) {
-      canvas.drawOval(Rect.fromCenter(center: center, width: size * .62, height: size * .78), _paint(Colors.white));
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: center,
+          width: size * .62,
+          height: size * .78,
+        ),
+        _paint(Colors.white),
+      );
       canvas.drawCircle(center, size * .18, _paint(color));
     } else if (name.contains('tomato')) {
       canvas.drawCircle(center, size * .58, _paint(color));
-      canvas.drawLine(Offset(center.dx, center.dy - size * .45), Offset(center.dx, center.dy - size * .62), _paint(const Color(0xFF388E3C), width: 7));
+      canvas.drawLine(
+        Offset(center.dx, center.dy - size * .45),
+        Offset(center.dx, center.dy - size * .62),
+        _paint(const Color(0xFF388E3C), width: 7),
+      );
+      canvas.drawCircle(
+        Offset(center.dx, center.dy - size * .60),
+        8,
+        _paint(const Color(0xFF388E3C)),
+      );
     } else if (name.contains('carrot')) {
-      final path = Path()..moveTo(center.dx, center.dy-size*.58)..lineTo(center.dx-size*.35, center.dy+size*.5)..lineTo(center.dx+size*.35, center.dy+size*.5)..close();
+      final path = Path()
+        ..moveTo(center.dx, center.dy - size * .58)
+        ..lineTo(center.dx - size * .35, center.dy + size * .5)
+        ..lineTo(center.dx + size * .35, center.dy + size * .5)
+        ..close();
       canvas.drawPath(path, _paint(color));
-      canvas.drawLine(Offset(center.dx, center.dy-size*.58), Offset(center.dx-10, center.dy-size*.75), _paint(const Color(0xFF43A047), width: 6));
-      canvas.drawLine(Offset(center.dx, center.dy-size*.58), Offset(center.dx+10, center.dy-size*.76), _paint(const Color(0xFF43A047), width: 6));
+      canvas.drawLine(
+        Offset(center.dx, center.dy - size * .58),
+        Offset(center.dx - 10, center.dy - size * .75),
+        _paint(const Color(0xFF43A047), width: 6),
+      );
+      canvas.drawLine(
+        Offset(center.dx, center.dy - size * .58),
+        Offset(center.dx + 10, center.dy - size * .76),
+        _paint(const Color(0xFF43A047), width: 6),
+      );
     } else if (name.contains('broccoli') || name.contains('bok choy')) {
-      canvas.drawCircle(Offset(center.dx-size*.2, center.dy-size*.15), size*.28, _paint(color));
-      canvas.drawCircle(Offset(center.dx+size*.2, center.dy-size*.15), size*.28, _paint(color));
-      canvas.drawCircle(Offset(center.dx, center.dy-size*.32), size*.3, _paint(color));
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(center.dx, center.dy+size*.25), width:size*.28,height:size*.5), const Radius.circular(8)), _paint(const Color(0xFF7CB342)));
-    } else if (name.contains('chicken') || name.contains('beef') || name.contains('pork') || name.contains('fish')) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center:center,width:size*.9,height:size*.55), const Radius.circular(18)), _paint(color));
-      canvas.drawLine(Offset(center.dx-size*.25,center.dy), Offset(center.dx+size*.25,center.dy), _paint(Color.lerp(color, Colors.black, .15)!, width:3));
+      canvas.drawCircle(
+        Offset(center.dx - size * .2, center.dy - size * .15),
+        size * .28,
+        _paint(color),
+      );
+      canvas.drawCircle(
+        Offset(center.dx + size * .2, center.dy - size * .15),
+        size * .28,
+        _paint(color),
+      );
+      canvas.drawCircle(
+        Offset(center.dx, center.dy - size * .32),
+        size * .3,
+        _paint(color),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(center.dx, center.dy + size * .25),
+            width: size * .28,
+            height: size * .5,
+          ),
+          const Radius.circular(8),
+        ),
+        _paint(const Color(0xFF7CB342)),
+      );
+    } else if (name.contains('chicken') ||
+        name.contains('beef') ||
+        name.contains('pork') ||
+        name.contains('fish')) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: center,
+            width: size * .9,
+            height: size * .55,
+          ),
+          const Radius.circular(18),
+        ),
+        _paint(color),
+      );
+      canvas.drawLine(
+        Offset(center.dx - size * .25, center.dy),
+        Offset(center.dx + size * .25, center.dy),
+        _paint(
+          Color.lerp(color, Colors.black, .15)!,
+          width: 3,
+        ),
+      );
     } else if (name.contains('garlic')) {
-      canvas.drawCircle(center, size*.45, _paint(color));
-      canvas.drawLine(Offset(center.dx,center.dy-size*.4),Offset(center.dx,center.dy-size*.62),_paint(const Color(0xFF689F38),width:5));
+      canvas.drawCircle(center, size * .45, _paint(color));
+      canvas.drawLine(
+        Offset(center.dx, center.dy - size * .4),
+        Offset(center.dx, center.dy - size * .62),
+        _paint(const Color(0xFF689F38), width: 5),
+      );
     } else if (name.contains('potato')) {
-      canvas.drawOval(Rect.fromCenter(center:center,width:size*.85,height:size*.65),_paint(color));
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: center,
+          width: size * .85,
+          height: size * .65,
+        ),
+        _paint(color),
+      );
     } else if (name.contains('rice')) {
-      for (var i=0;i<12;i++) { final dx=(i%4-1.5)*18.0, dy=(i~/4-1)*16.0; canvas.drawOval(Rect.fromCenter(center:Offset(center.dx+dx,center.dy+dy),width:22,height:12),_paint(const Color(0xFFFFF8E1))); }
+      for (var i = 0; i < 12; i++) {
+        final dx = (i % 4 - 1.5) * 18.0;
+        final dy = (i ~/ 4 - 1) * 16.0;
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(center.dx + dx, center.dy + dy),
+            width: 22,
+            height: 12,
+          ),
+          _paint(const Color(0xFFFFF8E1)),
+        );
+      }
     } else {
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center:center,width:size*.8,height:size*.55),const Radius.circular(16)),_paint(color));
-    }
-  }
-
-  void _paintAroma(Canvas canvas, Offset center, {bool strong = false}) {
-    for (var i = 0; i < (strong ? 4 : 3); i++) {
-      final x = center.dx - 42 + i * 28;
-      final path = Path()..moveTo(x, center.dy - 28)..cubicTo(x - 12, center.dy - 55, x + 12, center.dy - 70, x, center.dy - 100);
-      canvas.drawPath(path, _paint(const Color(0xFFB0BEC5), style: PaintingStyle.stroke, width: strong ? 5 : 4));
-    }
-  }
-
-  void _paintCutPieces(Canvas canvas, Offset center, double cooked) {
-    final name = (ingredientName ?? '').toLowerCase();
-    final color = Color.lerp(_rawColor(name), _cookedColor(name), cooked)!;
-    for (var i = 0; i < 6; i++) {
-      final x = center.dx - 65 + (i % 3) * 50;
-      final y = center.dy + (i ~/ 3) * 30;
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, y), width: 35, height: 26), const Radius.circular(7)), _paint(color));
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: center,
+            width: size * .8,
+            height: size * .55,
+          ),
+          const Radius.circular(16),
+        ),
+        _paint(color),
+      );
     }
   }
 
@@ -791,7 +1297,6 @@ class CookingActionPainter extends CustomPainter {
       oldDelegate.ingredientUnit != ingredientUnit ||
       oldDelegate.timerSeconds != timerSeconds;
 }
-
 extension on Canvas {
   void rotateAt(double x, double y, double radians) {
     translate(x, y);
