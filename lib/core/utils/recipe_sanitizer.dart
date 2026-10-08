@@ -14,7 +14,6 @@ class RecipeSanitizer {
         .replaceAll(RegExp(r'^[-*>]\s*', multiLine: true), '')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
-        .trim();
 
     if (!containsChinese(result)) return result;
     final Map<String, String> translations = {
