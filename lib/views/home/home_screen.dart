@@ -253,7 +253,7 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           SectionTitle(
-            'Daily Recommendations',
+            'Recommended for You',
             action: TextButton(
               onPressed: () => onNavigate(2),
               child: const Text('See All ›'),
@@ -262,7 +262,7 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 4),
           if (recipes.lastRecommendationRefresh != null)
             Text(
-              'Recalculated ${DateFormat('d MMM, h:mm a').format(recipes.lastRecommendationRefresh!.toLocal())}',
+              'Based on your pantry, health goal and today's activity • Recalculated ${DateFormat('d MMM, h:mm a').format(recipes.lastRecommendationRefresh!.toLocal())}',
               style: const TextStyle(color: AppColors.muted, fontSize: 11),
             ),
           const SizedBox(height: 8),
