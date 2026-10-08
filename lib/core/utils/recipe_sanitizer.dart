@@ -6,13 +6,13 @@ class RecipeSanitizer {
   static String sanitizeText(String text) {
     if (text.trim().isEmpty) return '';
 
-    var result = text
-        .replaceAll(RegExp(r'!\\[[^\\]]*\\]\\([^)]*\\)'), '')
-        .replaceAll(RegExp(r'\\[([^\\]]+)\\]\\([^)]*\\)'), r'\\$1')
-        .replaceAll(RegExp(r'#{1,6}\\s*'), '')
-        .replaceAll(RegExp(r'\\*\\*([^*]+)\\*\\*'), r'\\$1')
-        .replaceAll(RegExp(r'\\*([^*]+)\\*'), r'\\$1')
-        .replaceAll(RegExp(r'^[-*>]\\s*', multiLine: true), '')
+        .replaceAll(RegExp(r'!\[[^\]]*\]\([^)]*\)'), '')
+        .replaceAll(RegExp(r'\[([^\]]+)\]\([^)]*\)'), r'$1')
+        .replaceAll(RegExp(r'#{1,6}\s*'), '')
+        .replaceAll(RegExp(r'\*\*([^*]+)\*\*'), r'$1')
+        .replaceAll(RegExp(r'\*([^*]+)\*'), r'$1')
+        .replaceAll(RegExp(r'^[-*>]\s*', multiLine: true), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
         .replaceAll(RegExp(r'\\s+'), ' ')
         .trim();
 
