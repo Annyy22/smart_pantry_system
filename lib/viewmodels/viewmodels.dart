@@ -328,6 +328,7 @@ class RecipeViewModel extends LoadableViewModel {
   WeatherSnapshot? weather;
   String query = '';
   String difficulty = 'all';
+  int minMinutes = 0;
   int maxMinutes = 0;
   bool isRefreshingRecommendations = false;
   DateTime? lastRecommendationRefresh;
@@ -352,9 +353,10 @@ class RecipeViewModel extends LoadableViewModel {
             );
         final matchesDifficulty =
             difficulty == 'all' || recipe.difficulty == difficulty;
+        final totalMinutes = recipe.prepTime + recipe.cookTime;
         final matchesTime = maxMinutes == 0 ||
             (recipe.hasKnownTime &&
-                recipe.prepTime + recipe.cookTime <= maxMinutes);
+                totalMinutes >= minMinutes && totalMinutes <= maxMinutes);
         return matchesText && matchesDifficulty && matchesTime;
       }).toList();
 
@@ -370,8 +372,9 @@ class RecipeViewModel extends LoadableViewModel {
     notifyListeners();
   }
 
-  void setMaxMinutes(int value) {
-    maxMinutes = value;
+  void setTimeRange(int min, int max) {
+    minMinutes = min;
+    maxMinutes = max;
     notifyListeners();
   }
 
