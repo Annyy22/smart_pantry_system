@@ -401,7 +401,7 @@ class RecipeViewModel extends LoadableViewModel {
   List<Recipe> get homeRecommendations {
     final pool = rankedRecipes.take(20).toList();
     if (pool.isEmpty) return [];
-    return List.generate(pool.length < 4 ? pool.length : 4,
+    return List.generate(pool.length < 5 ? pool.length : 5,
         (index) => pool[(_recommendationOffset + index) % pool.length]);
   }
 
