@@ -440,6 +440,54 @@ class SmartPantryRepository {
     await _client.from('shopping_list_items').delete().inFilter('id', ids);
   }
 
+  Future<List<Recipe>> searchCookByIngredients(List<String> ingredients) async {
+    final selected = ingredients
+        .map((value) => value.trim().toLowerCase())
+        .where((value) => value.isNotEmpty)
+        .toSet()
+        .toList();
+
+    if (selected.isEmpty) return [];
+
+    final rpcResult = await _client
+        .rpc(
+          'search_cook_by_ingredients',
+          params: {
+            'p_ingredients': selected,
+            'p_limit': 60,
+          },
+        )
+        .timeout(const Duration(seconds: 7));
+
+    final ids = (rpcResult as List)
+        .map((row) {
+          if (row is Map) return row['id']?.toString();
+          return row?.toString();
+        })
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toList();
+
+    if (ids.isEmpty) return [];
+
+    final data = await _client
+        .from('recipes')
+        .select('''
+      *, recipe_ingredients(
+        quantity, unit, preparation_note, is_optional,
+        ingredients(name)
+      )
+    ''')
+        .inFilter('id', ids)
+        .order('title')
+        .limit(60);
+
+    return data
+        .map(Recipe.fromJson)
+        .where((recipe) => recipe.instructions.isNotEmpty)
+        .toList();
+  }
+
   Future<List<Recipe>> getRecipes() async {
     const pageSize = 1000;
     final recipes = <Recipe>[];
