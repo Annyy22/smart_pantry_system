@@ -7,7 +7,7 @@ SET ingredients = ARRAY(
   SELECT trim(x)
   FROM unnest(ingredients) AS x
   WHERE trim(x) <> ''
-    AND x !~ '(空气炸锅|炒锅（带盖）|炒锅$|炖煮锅|高压锅|电饭煲|烤箱|秒表|计时器|锅铲|擀面杖|砧板|案板|保鲜袋|喷壶|刷子|模具|锡纸|厨房纸|刮板)'
+    AND x !~ '(平底锅|电压力锅|砂锅|空气炸锅|炒锅（带盖）|炒锅$|炖煮锅|高压锅|电饭煲|烤箱|秒表|计时器|锅铲|擀面杖|砧板|案板|保鲜袋|喷壶|刷子|模具|锡纸|厨房纸|刮板)'
 ),
 instructions = ARRAY(
   SELECT trim(
