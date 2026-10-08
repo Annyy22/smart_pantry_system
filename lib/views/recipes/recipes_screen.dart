@@ -952,7 +952,6 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
       'Corn',
       'Lettuce',
       'Bok Choy',
-      'Sweet Potato Leaves',
     ],
     'Meat & Protein': [
       'Chicken',
@@ -1012,7 +1011,6 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
     'Corn': '🌽',
     'Lettuce': '🥬',
     'Bok Choy': '🥬',
-    'Sweet Potato Leaves': '🥬',
     'Chicken': '🐔',
     'Beef': '🐮',
     'Pork': '🐷',
