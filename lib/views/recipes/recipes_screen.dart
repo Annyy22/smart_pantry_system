@@ -136,18 +136,18 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final entry in const {
-                    0: 'Any time',
-                    30: '15–30 min',
-                    60: '30–60 min',
-                    90: '61–90 min',
-                    999999: '90+ min',
-                  }.entries)
+                  for (final entry in const [
+                    (label: 'Any time', min: 0, max: 0),
+                    (label: '15–30 min', min: 15, max: 30),
+                    (label: '31–60 min', min: 31, max: 60),
+                    (label: '61–90 min', min: 61, max: 90),
+                    (label: '90+ min', min: 91, max: 999999),
+                  ])
                     ChoiceChip(
-                      label: Text(entry.value),
-                      selected: vm.maxMinutes == entry.key,
+                      label: Text(entry.label),
+                      selected: vm.maxMinutes == entry.max,
                       onSelected: (_) {
-                        vm.setMaxMinutes(entry.key);
+                        vm.setTimeRange(entry.min, entry.max);
                         setSheetState(() {});
                       },
                     ),
