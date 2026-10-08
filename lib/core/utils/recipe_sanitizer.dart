@@ -4,9 +4,19 @@ class RecipeSanitizer {
   static bool containsChinese(String text) => _chineseRegExp.hasMatch(text);
 
   static String sanitizeText(String text) {
-    if (!containsChinese(text)) return text;
+    if (text.trim().isEmpty) return '';
 
-    var result = text;
+    var result = text
+        .replaceAll(RegExp(r'!\\[[^\\]]*\\]\\([^)]*\\)'), '')
+        .replaceAll(RegExp(r'\\[([^\\]]+)\\]\\([^)]*\\)'), r'\\$1')
+        .replaceAll(RegExp(r'#{1,6}\\s*'), '')
+        .replaceAll(RegExp(r'\\*\\*([^*]+)\\*\\*'), r'\\$1')
+        .replaceAll(RegExp(r'\\*([^*]+)\\*'), r'\\$1')
+        .replaceAll(RegExp(r'^[-*>]\\s*', multiLine: true), '')
+        .replaceAll(RegExp(r'\\s+'), ' ')
+        .trim();
+
+    if (!containsChinese(result)) return result;
     final Map<String, String> translations = {
       '这是一道融合泰式风味的家常海鲜菜':
           'A delicious home-style seafood dish featuring rich curry and tender crab.',
@@ -15,6 +25,29 @@ class RecipeSanitizer {
       '粤菜': 'Cantonese Cuisine',
       '泰式': 'Thai Style',
       '海鲜': 'Seafood',
+      '鸡翅': 'Chicken Wings',
+      '鸡蛋': 'Egg',
+      '牛腩': 'Beef Brisket',
+      '肥牛': 'Beef Slices',
+      '排骨': 'Pork Ribs',
+      '青花椒': 'Green Sichuan Peppercorn',
+      '花椒': 'Sichuan Peppercorn',
+      '八角': 'Star Anise',
+      '桂皮': 'Cinnamon Stick',
+      '香叶': 'Bay Leaf',
+      '小米辣': 'Birds Eye Chili',
+      '青辣椒': 'Green Chili',
+      '香菜': 'Cilantro',
+      '香菜叶': 'Cilantro Leaves',
+      '面粉': 'Flour',
+      '淀粉': 'Starch',
+      '黄油': 'Butter',
+      '牛奶': 'Milk',
+      '白胡椒粉': 'White Pepper',
+      '黑胡椒粉': 'Black Pepper',
+      '孜然籽': 'Cumin Seeds',
+      '姜黄粉': 'Turmeric Powder',
+      '咖喱块': 'Curry Block',
       '清蒸': 'Steamed',
       '红烧': 'Red-Braised',
       '小火': 'low heat',
@@ -171,16 +204,21 @@ class RecipeSanitizer {
   }
 
   static String sanitizeDescription(String description, String title) {
-    if (description.isEmpty || containsChinese(description)) {
+    if (description.trim().isEmpty) {
       return 'Tasty and wholesome $title recipe prepared with fresh ingredients and balanced flavors.';
     }
-    return description;
+
+    final cleaned = sanitizeText(description);
+    if (cleaned.isNotEmpty && !containsChinese(cleaned)) return cleaned;
+
+    return 'Tasty and wholesome $title recipe prepared with fresh ingredients and balanced flavors.';
   }
 
   static List<String> sanitizeInstructions(List<String> instructions) {
     final result = <String>[];
     for (var i = 0; i < instructions.length; i++) {
-      final step = instructions[i];
+      final step = sanitizeText(instructions[i]);
+      if (step.isEmpty) continue;
       if (containsChinese(step)) {
         final sanitized = sanitizeText(step);
         if (sanitized.length > 5 && !containsChinese(sanitized)) {
