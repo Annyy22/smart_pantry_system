@@ -61,3 +61,27 @@ SET cook_time = v.total_minutes,
 FROM values_to_apply v
 WHERE r.id = v.id
   AND v.total_minutes IS NOT NULL;
+
+-- Recover additional times written with Chinese numerals in the imported descriptions.
+UPDATE public.recipes
+SET cook_time = CASE
+  WHEN description ~ '约[^\n]{0,12}(十五|15)分钟' THEN 15
+  WHEN description ~ '约[^\n]{0,12}(二十|20)分钟' THEN 20
+  WHEN description ~ '约[^\n]{0,12}(二十五|25)分钟' THEN 25
+  WHEN description ~ '约[^\n]{0,12}(三十|30)分钟' THEN 30
+  WHEN description ~ '约[^\n]{0,12}(三十五|35)分钟' THEN 35
+  WHEN description ~ '约[^\n]{0,12}(四十|40)分钟' THEN 40
+  WHEN description ~ '约[^\n]{0,12}(四十五|45)分钟' THEN 45
+  WHEN description ~ '约[^\n]{0,12}(五十|50)分钟' THEN 50
+  WHEN description ~ '约[^\n]{0,12}(五十五|55)分钟' THEN 55
+  WHEN description ~ '约[^\n]{0,12}(十|10)分钟' THEN 10
+  WHEN description ~ '约[^\n]{0,12}(五|5)分钟' THEN 5
+  WHEN description ~ '约[^\n]{0,12}(三|3)分钟' THEN 3
+  WHEN description ~ '约[^\n]{0,12}(一|1)小时' THEN 60
+  WHEN description ~ '约[^\n]{0,12}(两|二|2)小时' THEN 120
+  WHEN description ~ '约[^\n]{0,12}(三|3)小时' THEN 180
+  ELSE cook_time
+END,
+updated_at = now()
+WHERE dataset_source = 'howtocook'
+  AND cook_time IS NULL;
