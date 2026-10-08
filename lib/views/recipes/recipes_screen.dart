@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -54,6 +55,7 @@ class RecipesScreen extends StatefulWidget {
 
 class _RecipesScreenState extends State<RecipesScreen> {
   String _category = 'All';
+  bool _isScanningIngredient = false;
 
   List<Recipe> _filtered(RecipeViewModel vm) {
     if (_category == 'All') return vm.visibleRecipes;
@@ -136,9 +138,10 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 children: [
                   for (final entry in const {
                     0: 'Any time',
-                    15: 'Under 15 min',
                     30: '15–30 min',
                     60: '30–60 min',
+                    90: '61–90 min',
+                    999999: '90+ min',
                   }.entries)
                     ChoiceChip(
                       label: Text(entry.value),
@@ -183,6 +186,100 @@ class _RecipesScreenState extends State<RecipesScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _scanIngredient() async {
+    if (_isScanningIngredient) return;
+    final picker = ImagePicker();
+    final photo = await picker.pickImage(
+      source: ImageSource.camera,
+      imageQuality: 85,
+      maxWidth: 1600,
+    );
+    if (photo == null) return;
+
+    setState(() => _isScanningIngredient = true);
+    try {
+      final bytes = await photo.readAsBytes();
+      final mimeType = photo.mimeType ?? 'image/jpeg';
+      final repository = context.read<SmartPantryRepository>();
+      final detected = await repository.recognizeIngredient(bytes, mimeType);
+      if (!mounted) return;
+
+      final cleaned = detected
+          .map((value) => value.trim())
+          .where((value) => value.isNotEmpty)
+          .toSet()
+          .toList();
+      if (cleaned.isEmpty) throw Exception('No ingredient was recognised.');
+
+      final selected = await showDialog<List<String>>(
+        context: context,
+        builder: (dialogContext) {
+          final selectedItems = <String>{cleaned.first};
+          return StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+              title: const Text('Ingredients Identified'),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    const Text('Select the ingredient(s) you want to cook with.'),
+                    const SizedBox(height: 10),
+                    for (final ingredient in cleaned)
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: selectedItems.contains(ingredient),
+                        title: Text(ingredient),
+                        onChanged: (checked) {
+                          setDialogState(() {
+                            if (checked == true) {
+                              selectedItems.add(ingredient);
+                            } else {
+                              selectedItems.remove(ingredient);
+                            }
+                          });
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: selectedItems.isEmpty
+                      ? null
+                      : () => Navigator.pop(dialogContext, selectedItems.toList()),
+                  child: const Text('Find Recipes'),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+      if (!mounted || selected == null || selected.isEmpty) return;
+
+      final recipes = await repository.searchCookByIngredients(selected);
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => _withRecipeProviders(
+            context,
+            _IngredientResultsScreen(recipes: recipes),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      showError(context, error.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isScanningIngredient = false);
+    }
   }
 
   @override
@@ -271,13 +368,30 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 decoration: InputDecoration(
                   hintText: 'Search recipes, cuisines, ingredients',
                   prefixIcon: const Icon(Icons.search),
-                  suffixIcon: IconButton(
-                    tooltip: 'Recipe filters',
-                    onPressed: () => _showFilters(vm),
-                    icon: Badge(
-                      isLabelVisible: hasFilters,
-                      child: const Icon(Icons.tune),
-                    ),
+                  suffixIconConstraints: const BoxConstraints(minWidth: 104),
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Identify ingredient with camera',
+                        onPressed: _isScanningIngredient ? null : _scanIngredient,
+                        icon: _isScanningIngredient
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.camera_alt_outlined),
+                      ),
+                      IconButton(
+                        tooltip: 'Recipe filters',
+                        onPressed: () => _showFilters(vm),
+                        icon: Badge(
+                          isLabelVisible: hasFilters,
+                          child: const Icon(Icons.tune),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
