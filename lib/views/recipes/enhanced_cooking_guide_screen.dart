@@ -285,7 +285,10 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     final progress = (_step + 1) / instructions.length;
 
     return Scaffold(
+      backgroundColor: const Color(0xFFFFFBF5),
       appBar: AppBar(
+        backgroundColor: const Color(0xFFFFFBF5),
+        surfaceTintColor: Colors.transparent,
         title: Text(widget.recipe.title),
         actions: [
           Padding(
@@ -438,8 +441,9 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                         child: Container(
                           height: 310,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFF4EC),
-                            borderRadius: BorderRadius.circular(28),
+                            color: const Color(0xFFFFF8EE),
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(color: const Color(0xFF43251F), width: 2.2),
                             boxShadow: [
                               BoxShadow(
                                 color: AppColors.primary.withValues(alpha: .08),
@@ -449,7 +453,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                             ],
                           ),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(28),
+                            borderRadius: BorderRadius.circular(20),
                             child: CustomPaint(
                               painter: CookingActionPainter(
                                 progress: _animation.value,
