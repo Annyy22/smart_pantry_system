@@ -303,7 +303,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         _loadingDetails || context.watch<RecipeViewModel>().isLoading;
     final insight = context.watch<RecipeViewModel>().insightFor(recipe);
     return Scaffold(
+      backgroundColor: const Color(0xFFFFFBF5),
       appBar: AppBar(
+        backgroundColor: const Color(0xFFFFFBF5),
+        surfaceTintColor: Colors.transparent,
         title: const Text('Recipe details'),
         actions: [
           Builder(
@@ -357,10 +360,11 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                   child: Stack(alignment: Alignment.center, children: [
                     Container(
                       height: 230,
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
                           colors: [Color(0xFFEFA77E), Color(0xFFFFE9DB)],
                         ),
+                        border: Border.all(color: const Color(0xFF43251F), width: 2.2),
                       ),
                       child: RecipeImage(
                         title: recipe.title,
@@ -390,7 +394,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                         style: Theme.of(context)
                             .textTheme
                             .headlineMedium
-                            ?.copyWith(fontWeight: FontWeight.w800),
+                            ?.copyWith(fontWeight: FontWeight.w900, color: const Color(0xFF43251F)),
                       ),
                       const SizedBox(height: 8),
                       Text(
