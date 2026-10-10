@@ -303,11 +303,11 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         _loadingDetails || context.watch<RecipeViewModel>().isLoading;
     final insight = context.watch<RecipeViewModel>().insightFor(recipe);
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBF5),
+      backgroundColor: const Color(0xFFFFF8EE),
       appBar: AppBar(
         backgroundColor: const Color(0xFFFFFBF5),
         surfaceTintColor: Colors.transparent,
-        title: const Text('Recipe details'),
+        title: const Text('Recipe Details'),
         actions: [
           Builder(
             builder: (context) {
@@ -354,35 +354,91 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             child: ListView(
               padding: const EdgeInsets.only(bottom: 110),
               children: [
-                GestureDetector(
-                  key: const ValueKey('recipe-detail-hero'),
-                  onDoubleTap: _likeRecipe,
-                  child: Stack(alignment: Alignment.center, children: [
-                    Container(
-                      height: 230,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFEFA77E), Color(0xFFFFE9DB)],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
+                  child: GestureDetector(
+                    key: const ValueKey('recipe-detail-hero'),
+                    onDoubleTap: _likeRecipe,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          height: 238,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF3DF),
+                            borderRadius: BorderRadius.circular(26),
+                            border: Border.all(
+                              color: const Color(0xFF43251F),
+                              width: 2.2,
+                            ),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x1F43251F),
+                                blurRadius: 0,
+                                offset: Offset(3, 4),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(23),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                RecipeImage(
+                                  title: recipe.title,
+                                  imageUrl: recipe.imageUrl,
+                                  ingredientNames: recipe.ingredients
+                                      .map((ingredient) => ingredient.name),
+                                  width: double.infinity,
+                                  height: 238,
+                                ),
+                                Positioned(
+                                  left: 12,
+                                  top: 12,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFFBF3),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: const Color(0xFF43251F),
+                                        width: 1.4,
+                                      ),
+                                    ),
+                                    child: const Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 6,
+                                      ),
+                                      child: Text(
+                                        'HOME-COOKED FAVOURITE',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: .4,
+                                          color: Color(0xFF43251F),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        border: Border.all(color: const Color(0xFF43251F), width: 2.2),
-                      ),
-                      child: RecipeImage(
-                        title: recipe.title,
-                        imageUrl: recipe.imageUrl,
-                        ingredientNames: recipe.ingredients
-                            .map((ingredient) => ingredient.name),
-                        width: double.infinity,
-                        height: 230,
-                      ),
+                        IgnorePointer(
+                          child: AnimatedOpacity(
+                            opacity: _showHeart ? 1 : 0,
+                            duration: const Duration(milliseconds: 180),
+                            child: const Icon(
+                              Icons.favorite,
+                              size: 90,
+                              color: Colors.redAccent,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    IgnorePointer(
-                        child: AnimatedOpacity(
-                      opacity: _showHeart ? 1 : 0,
-                      duration: const Duration(milliseconds: 180),
-                      child: const Icon(Icons.favorite,
-                          size: 90, color: Colors.redAccent),
-                    )),
-                  ]),
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.all(20),
