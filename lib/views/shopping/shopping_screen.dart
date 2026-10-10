@@ -651,7 +651,7 @@ class _PurchasedPantryReviewSheetState
               children: [
                 Expanded(
                   child: Text(
-                    'Add to Pantry',
+                    'Review pantry items',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w900,
                         ),
