@@ -102,8 +102,8 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          backgroundColor: AppColors.cream,
+          foregroundColor: AppColors.ink,
           minimumSize: const Size.fromHeight(48),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: RoundedRectangleBorder(
@@ -111,6 +111,15 @@ abstract final class AppTheme {
             side: const BorderSide(color: AppColors.ink, width: 1.6),
           ),
           textStyle: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: AppColors.cream,
+        foregroundColor: AppColors.ink,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(18)),
+          side: BorderSide(color: AppColors.ink, width: 1.6),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
