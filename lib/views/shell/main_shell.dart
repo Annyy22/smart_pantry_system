@@ -177,10 +177,17 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         key: ValueKey<int>(_index),
         child: screens[_index],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: _navigate,
-        destinations: const [
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.paper,
+          border: Border(
+            top: BorderSide(color: AppColors.ink, width: 1.35),
+          ),
+        ),
+        child: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: _navigate,
+          destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
@@ -205,7 +212,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             selectedIcon: Icon(Icons.person),
             label: 'Me',
           ),
-        ],
+          ],
+        ),
       ),
     );
   }
