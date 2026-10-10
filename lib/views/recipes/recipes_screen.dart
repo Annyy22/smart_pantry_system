@@ -956,7 +956,7 @@ class _SurpriseRecipeScreenState extends State<_SurpriseRecipeScreen> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(32),
                       gradient: const LinearGradient(
-                        colors: [Color(0xFFF08B4B), Color(0xFFD95E38)],
+                        colors: [AppColors.primary, AppColors.primaryDark],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -1278,15 +1278,15 @@ class _IngredientTagSection extends StatelessWidget {
     switch (title) {
       case 'Meat & Protein':
       case 'Seafood':
-        return const Color(0xFFC44747);
+        return const AppColors.red;
       case 'Staples':
-        return const Color(0xFFB98600);
+        return const AppColors.amber;
       case 'Fruits':
-        return const Color(0xFFB35C00);
+        return const AppColors.primaryDark;
       case 'Dairy':
-        return const Color(0xFF5C6BC0);
+        return const AppColors.green;
       default:
-        return const Color(0xFF2E7D32);
+        return const AppColors.green;
     }
   }
 
@@ -1296,13 +1296,13 @@ class _IngredientTagSection extends StatelessWidget {
       case 'Seafood':
         return const AppColors.peach;
       case 'Staples':
-        return const Color(0xFFFFF3C7);
+        return const AppColors.cream;
       case 'Fruits':
-        return const Color(0xFFFFEFE0);
+        return const AppColors.peach;
       case 'Dairy':
-        return const Color(0xFFE9ECFF);
+        return const AppColors.mint;
       default:
-        return const Color(0xFFE6F4E8);
+        return const AppColors.mint;
     }
   }
 
