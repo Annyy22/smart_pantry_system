@@ -329,11 +329,10 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                       decoration: BoxDecoration(
                         color: const Color(0xFFEAF4ED),
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFFB8D4BE), width: 1.4),
-                        border: Border.all(
-                          color: const Color(0xFFB8D4BE),
-                          width: 1.4,
-                        ),
+                         border: Border.all(
+                           color: const Color(0xFFB8D4BE),
+                           width: 1.4,
+                         ),
                       ),
                       child: Row(
                         children: [
