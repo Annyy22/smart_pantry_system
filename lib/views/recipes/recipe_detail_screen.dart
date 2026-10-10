@@ -60,14 +60,22 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         _loadedRecipe = detail;
         _servings = detail.baseServings > 0 ? detail.baseServings : 1;
       });
-      // A successful Recipe Details view always updates Recent History.
-      unawaited(context.read<RecipeViewModel>().recordRecipeView(detail.id));
+      // History is best-effort: a signed-out or offline user can still view recipes.
+      unawaited(_recordRecipeViewSafely(detail.id));
     } catch (_) {
       if (mounted)
         setState(() => _detailError =
             'Could not refresh recipe details. Showing the available recipe.');
     } finally {
       if (mounted) setState(() => _loadingDetails = false);
+    }
+  }
+
+  Future<void> _recordRecipeViewSafely(String recipeId) async {
+    try {
+      await context.read<RecipeViewModel>().recordRecipeView(recipeId);
+    } catch (_) {
+      // Recipe viewing must not fail just because history cannot be saved.
     }
   }
 
