@@ -619,7 +619,7 @@ class _PortraitRecipeTile extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Colors.black87],
+                    colors: [Colors.transparent, AppColors.ink.withValues(alpha: .92)],
                   ),
                 ),
               ),
