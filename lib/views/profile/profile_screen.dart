@@ -669,10 +669,8 @@ class _ProfileSectionCard extends StatelessWidget {
         elevation: 0,
         margin: const EdgeInsets.only(bottom: 14),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(
-            color: Theme.of(context).dividerColor.withValues(alpha: .45),
-          ),
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: AppColors.ink, width: 1.5),
         ),
         child: Padding(
           padding: padding,
