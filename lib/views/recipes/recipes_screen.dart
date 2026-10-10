@@ -609,7 +609,7 @@ class _DiscoveryAction extends StatelessWidget {
             child: Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: Colors.white,
+                  backgroundColor: AppColors.cream,
                   foregroundColor: AppColors.primary,
                   child: Icon(icon),
                 ),
@@ -720,7 +720,7 @@ class _RecipeTile extends StatelessWidget {
                     bottom: 10,
                     child: Chip(
                       visualDensity: VisualDensity.compact,
-                      backgroundColor: Colors.white,
+                      backgroundColor: AppColors.cream,
                       label: Text(
                         recipe.mealType,
                         style: const TextStyle(fontSize: 11),
