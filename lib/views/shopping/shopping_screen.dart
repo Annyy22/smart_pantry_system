@@ -148,7 +148,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
       if (selectionMode) {
         listChildren.add(
           Card(
-            color: const AppColors.cream,
+            color: AppColors.cream,
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: 12,
@@ -304,7 +304,7 @@ class _ShoppingEmptyState extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: const AppColors.cream,
+                color: AppColors.cream,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
@@ -894,7 +894,7 @@ class _ShoppingTile extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 9),
     child: Card(
-      color: selected ? const Color(0xFFF4D7C4) : null,
+      color: selected ? AppColors.cream : null,
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onLongPress: onSelect,
