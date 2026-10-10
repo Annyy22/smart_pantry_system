@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -410,9 +409,10 @@ class RecipeViewModel extends LoadableViewModel {
 
   void _rotateRecommendations() {
     final size = rankedRecipes.take(20).length;
-    if (size > 1)
+    if (size > 1) {
       _recommendationOffset =
           (_recommendationOffset + (size > 4 ? 4 : 1)) % size;
+    }
   }
 
   Future<void> refreshRecommendations(

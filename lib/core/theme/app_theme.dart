@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 
-abstract final class AppColors {
+abstract class AppColors {
   // Shared hand-drawn sketch palette used throughout Smart Pantry.
-  static const primary = Color(0xFFC94735); // terracotta
-  static const primaryDark = Color(0xFF963629);
-  static const cream = Color(0xFFFFF8EE);
-  static const peach = Color(0xFFF4D7C4);
-  static const green = Color(0xFF4D8B70);
-  static const mint = Color(0xFFB9E0D9);
-  static const amber = Color(0xFFF0A33A);
-  static const red = Color(0xFFC53A33);
-  static const ink = Color(0xFF43251F);
-  static const muted = Color(0xFF806D65);
-  static const paper = Color(0xFFFFFDF8);
-  static const line = Color(0xFF43251F);
+  static const Color primary = Color(0xFFC94735); // terracotta
+  static const Color primaryDark = Color(0xFF963629);
+  static const Color cream = Color(0xFFFFF8EE);
+  static const Color peach = Color(0xFFF4D7C4);
+  static const Color green = Color(0xFF4D8B70);
+  static const Color mint = Color(0xFFB9E0D9);
+  static const Color amber = Color(0xFFF0A33A);
+  static const Color red = Color(0xFFC53A33);
+  static const Color ink = Color(0xFF43251F);
+  static const Color muted = Color(0xFF806D65);
+  static const Color paper = Color(0xFFFFFDF8);
+  static const Color line = Color(0xFF43251F);
 }
 
 abstract final class AppTheme {

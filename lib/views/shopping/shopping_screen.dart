@@ -92,139 +92,160 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
     _selected.removeWhere((id) => !vm.items.any((item) => item.id == id));
     final selectionMode = _selected.isNotEmpty;
 
+    Widget body;
+    if (vm.isLoading && vm.items.isEmpty) {
+      body = const Center(child: CircularProgressIndicator());
+    } else if (vm.items.isEmpty) {
+      body = const CustomScrollView(
+        physics: AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: _ShoppingEmptyState(),
+          ),
+        ],
+      );
+    } else {
+      final listChildren = <Widget>[
+        Row(
+          children: [
+            Expanded(
+              child: _Summary(
+                label: 'Remaining',
+                value: active.length,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _Summary(
+                label: 'Purchased',
+                value: purchased.length,
+                color: AppColors.green,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            const Expanded(child: SectionTitle('My Shopping List')),
+            TextButton.icon(
+              onPressed: () => _selectAll(vm.items),
+              icon: Icon(
+                _selected.length == vm.items.length
+                    ? Icons.deselect
+                    : Icons.select_all,
+              ),
+              label: Text(
+                _selected.length == vm.items.length ? 'Clear' : 'Select All',
+              ),
+            ),
+          ],
+        ),
+      ];
+
+      if (selectionMode) {
+        listChildren.add(
+          Card(
+            color: const Color(0xFFF4D7C4),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${_selected.length} selected',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () async {
+                      final ok = await vm.completeSelected(_selected);
+                      if (ok && mounted) {
+                        setState(() => _selected.clear());
+                      }
+                    },
+                    icon: const Icon(Icons.done_all),
+                    label: const Text('Complete'),
+                  ),
+                  IconButton(
+                    tooltip: 'Delete selected',
+                    onPressed: () async {
+                      final ok = await vm.deleteSelected(_selected);
+                      if (ok && mounted) {
+                        setState(() => _selected.clear());
+                      }
+                    },
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+
+      listChildren.add(const SizedBox(height: 10));
+
+      for (final item in active) {
+        listChildren.add(
+          _ShoppingTile(
+            item: item,
+            onToggle: () => vm.toggle(item),
+            onEdit: () => _openEditor(context, item),
+            onDelete: () => vm.delete(item.id),
+            selected: _selected.contains(item.id),
+            selectionMode: selectionMode,
+            onSelect: () => _toggleSelection(item.id),
+          ),
+        );
+      }
+
+      if (purchased.isNotEmpty) {
+        listChildren.addAll([
+          const SizedBox(height: 22),
+          const SectionTitle('Purchased'),
+          const SizedBox(height: 4),
+          const Text(
+            'Move purchased items to Pantry when you bring them home.',
+            style: TextStyle(color: AppColors.muted, fontSize: 11),
+          ),
+          const SizedBox(height: 10),
+        ]);
+
+        for (final item in purchased) {
+          listChildren.add(
+            _ShoppingTile(
+              item: item,
+              onToggle: () => vm.toggle(item),
+              onEdit: () => _openEditor(context, item),
+              onDelete: () => vm.delete(item.id),
+              onMoveToPantry: () => _reviewPurchasedItems(context),
+              selected: _selected.contains(item.id),
+              selectionMode: selectionMode,
+              onSelect: () => _toggleSelection(item.id),
+            ),
+          );
+        }
+      }
+
+      body = ListView(
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 100),
+        children: listChildren,
+      );
+    }
+
     return Stack(
       children: [
         RefreshIndicator(
           onRefresh: vm.load,
-          child: vm.isLoading && vm.items.isEmpty
-              ? const Center(child: CircularProgressIndicator())
-              : vm.items.isEmpty
-              ? const CustomScrollView(
-                  physics: AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: _ShoppingEmptyState(),
-                    ),
-                  ],
-                )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 100),
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _Summary(
-                            label: 'Remaining',
-                            value: active.length,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _Summary(
-                            label: 'Purchased',
-                            value: purchased.length,
-                            color: AppColors.green,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        const Expanded(child: SectionTitle('My Shopping List')),
-                        TextButton.icon(
-                          onPressed: () => _selectAll(vm.items),
-                          icon: Icon(
-                            _selected.length == vm.items.length
-                                ? Icons.deselect
-                                : Icons.select_all,
-                          ),
-                          label: Text(
-                            _selected.length == vm.items.length
-                                ? 'Clear'
-                                : 'Select All',
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (selectionMode)
-                      Card(
-                        color: const AppColors.peach,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '${_selected.length} selected',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              TextButton.icon(
-                                onPressed: () async {
-                                  final ok = await vm.completeSelected(
-                                    _selected,
-                                  );
-                                  if (ok && mounted) setState(_selected.clear);
-                                },
-                                icon: const Icon(Icons.done_all),
-                                label: const Text('Complete'),
-                              ),
-                              IconButton(
-                                tooltip: 'Delete selected',
-                                onPressed: () async {
-                                  final ok = await vm.deleteSelected(_selected);
-                                  if (ok && mounted) setState(_selected.clear);
-                                },
-                                icon: const Icon(Icons.delete_outline),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 10),
-                    ...active.map(
-                      (item) => _ShoppingTile(
-                        item: item,
-                        onToggle: () => vm.toggle(item),
-                        onEdit: () => _openEditor(context, item),
-                        onDelete: () => vm.delete(item.id),
-                        selected: _selected.contains(item.id),
-                        selectionMode: selectionMode,
-                        onSelect: () => _toggleSelection(item.id),
-                      ),
-                    ),
-                    if (purchased.isNotEmpty) ...[
-                      const SizedBox(height: 22),
-                      const SectionTitle('Purchased'),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Move purchased items to Pantry when you bring them home.',
-                        style: TextStyle(color: AppColors.muted, fontSize: 11),
-                      ),
-                      const SizedBox(height: 10),
-                      ...purchased.map(
-                        (item) => _ShoppingTile(
-                          item: item,
-                          onToggle: () => vm.toggle(item),
-                          onEdit: () => _openEditor(context, item),
-                          onDelete: () => vm.delete(item.id),
-                          onMoveToPantry: () => _reviewPurchasedItems(context),
-                          selected: _selected.contains(item.id),
-                          selectionMode: selectionMode,
-                          onSelect: () => _toggleSelection(item.id),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+          child: body,
         ),
         Positioned(
           right: 18,
@@ -283,12 +304,12 @@ class _ShoppingEmptyState extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: const AppColors.cream,
+                color: const Color(0xFFFFF8EE),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
-                children: [
+                children: const [
                   Icon(
                     Icons.lightbulb_outline,
                     size: 18,
@@ -873,7 +894,7 @@ class _ShoppingTile extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 9),
     child: Card(
-      color: selected ? const AppColors.peach : null,
+      color: selected ? const Color(0xFFF4D7C4) : null,
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onLongPress: onSelect,

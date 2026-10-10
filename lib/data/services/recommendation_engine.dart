@@ -175,7 +175,7 @@ class RecommendationEngine {
         } else if (warm && totalMinutes <= 30) {
           score += 4;
           reasons.add(
-            'Quick ${totalMinutes}-minute option for ${weather.temperatureC.toStringAsFixed(0)}°C weather',
+            'Quick $totalMinutes-minute option for ${weather.temperatureC.toStringAsFixed(0)}°C weather',
           );
         } else if ((rainy || weather.temperatureC < 24) &&
             recipe.mealType == 'dinner') {

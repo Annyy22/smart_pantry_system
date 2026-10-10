@@ -407,7 +407,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                       icon: Icons.casino_outlined,
                       title: 'Surprise Recipes',
                       subtitle: 'Reveal a dish',
-                      color: const AppColors.peach,
+                      color: AppColors.peach,
                       onTap: recipes.isEmpty
                           ? null
                           : () => Navigator.push(
@@ -427,7 +427,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                       icon: Icons.kitchen_outlined,
                       title: 'Cook by Ingredients',
                       subtitle: 'Use what you have',
-                      color: const AppColors.mint,
+                      color: AppColors.mint,
                       onTap: vm.recipes.isEmpty
                           ? null
                           : () => Navigator.push(
@@ -1286,15 +1286,15 @@ class _IngredientTagSection extends StatelessWidget {
     switch (title) {
       case 'Meat & Protein':
       case 'Seafood':
-        return const AppColors.red;
+        return AppColors.red;
       case 'Staples':
-        return const AppColors.amber;
+        return AppColors.amber;
       case 'Fruits':
-        return const AppColors.primaryDark;
+        return AppColors.primaryDark;
       case 'Dairy':
-        return const AppColors.green;
+        return AppColors.green;
       default:
-        return const AppColors.green;
+        return AppColors.green;
     }
   }
 
@@ -1302,15 +1302,15 @@ class _IngredientTagSection extends StatelessWidget {
     switch (title) {
       case 'Meat & Protein':
       case 'Seafood':
-        return const AppColors.peach;
+        return AppColors.peach;
       case 'Staples':
-        return const AppColors.cream;
+        return AppColors.cream;
       case 'Fruits':
-        return const AppColors.peach;
+        return AppColors.peach;
       case 'Dairy':
-        return const AppColors.mint;
+        return AppColors.mint;
       default:
-        return const AppColors.mint;
+        return AppColors.mint;
     }
   }
 

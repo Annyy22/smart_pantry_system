@@ -227,7 +227,7 @@ class HomeScreen extends StatelessWidget {
                 child: _QuickAction(
                   icon: Icons.center_focus_strong,
                   label: 'AI Scan',
-                  color: const AppColors.peach,
+                  color: AppColors.peach,
                   onTap: () => onNavigate(1),
                 ),
               ),
@@ -236,7 +236,7 @@ class HomeScreen extends StatelessWidget {
                 child: _QuickAction(
                   icon: Icons.kitchen_outlined,
                   label: 'Ingredients',
-                  color: const AppColors.mint,
+                  color: AppColors.mint,
                   onTap: () => onNavigate(1),
                 ),
               ),
@@ -245,7 +245,7 @@ class HomeScreen extends StatelessWidget {
                 child: _QuickAction(
                   icon: Icons.auto_fix_high,
                   label: 'Spin Meal',
-                  color: const AppColors.amber,
+                  color: AppColors.amber,
                   onTap: () => onNavigate(2),
                 ),
               ),
