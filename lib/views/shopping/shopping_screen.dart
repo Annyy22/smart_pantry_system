@@ -125,7 +125,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                           child: _Summary(
                             label: 'Purchased',
                             value: purchased.length,
-                            color: AppAppColors.green,
+                            color: AppColors.green,
                           ),
                         ),
                       ],
@@ -913,7 +913,7 @@ class _ShoppingTile extends StatelessWidget {
                   onPressed: onMoveToPantry,
                   icon: const Icon(
                     Icons.move_to_inbox_outlined,
-                    color: AppAppColors.green,
+                    color: AppColors.green,
                   ),
                 ),
               PopupMenuButton<String>(
