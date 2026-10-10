@@ -723,7 +723,6 @@ class _PurchasedPantryReviewSheetState
                             label: draft.expiryEdited ? 'Expiry' : 'Estimated expiry',
                             value: draft.expiryDate,
                             onTap: () => _changeExpiry(draft),
-                            allowClear: false,
                           ),
                         ],
                       ),
@@ -764,15 +763,11 @@ class _PantryReviewDateTimeField extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onTap,
-    this.allowClear = false,
-    this.onClear,
   });
 
   final String label;
   final DateTime? value;
   final VoidCallback onTap;
-  final bool allowClear;
-  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -816,12 +811,6 @@ class _PantryReviewDateTimeField extends StatelessWidget {
                   ],
                 ),
               ),
-              if (allowClear && value != null)
-                IconButton(
-                  tooltip: 'Clear expiry',
-                  onPressed: onClear,
-                  icon: const Icon(Icons.close, size: 18),
-                ),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
