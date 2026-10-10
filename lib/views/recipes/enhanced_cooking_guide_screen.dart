@@ -152,21 +152,21 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
               children: [
                 const CircleAvatar(
                   radius: 44,
-                  backgroundColor: Color(0xFFE3F2E8),
-                  foregroundColor: AppColors.green,
+                  backgroundColor: const Color(0xFFE7F3EA),
+                  foregroundColor: const Color(0xFF43251F),
                   child: Icon(Icons.celebration, size: 46),
                 ),
                 const SizedBox(height: 18),
                 const Text(
                   'Cooking guide complete!',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
+                  style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: Color(0xFF43251F)),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'You completed all ${widget.recipe.instructions.length} guided steps for ${widget.recipe.title}.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.muted, height: 1.4),
+                  style: const TextStyle(color: Color(0xFF43251F), height: 1.4),
                 ),
                 const SizedBox(height: 20),
                 SizedBox(
@@ -234,8 +234,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                   LinearProgressIndicator(
                     value: value,
                     minHeight: 7,
-                    backgroundColor: const Color(0xFFE8DED0),
-                    color: AppColors.green,
+                    backgroundColor: const Color(0xFFFFE1D1),
+                    color: const Color(0xFFB9E0D9),
                     borderRadius: BorderRadius.circular(10),
                   ),
             ),
@@ -263,8 +263,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                         ),
                         decoration: BoxDecoration(
                           color: complete
-                              ? const Color(0xFFE3F2E8)
-                              : const Color(0xFFFFF0E6),
+                              ? const Color(0xFFE7F3EA)
+                              : const Color(0xFFFFF4E4),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: const Color(0xFF43251F),
@@ -283,8 +283,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                 key: ValueKey(complete),
                                 size: 18,
                                 color: complete
-                                    ? AppColors.green
-                                    : AppColors.primary,
+                                    ? const Color(0xFF43251F)
+                                    : const Color(0xFFC94735),
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -369,7 +369,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                 const Text(
                                   'Ingredient',
                                   style: TextStyle(
-                                    color: AppColors.muted,
+                                    color: const Color(0xFF43251F),
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -477,7 +477,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                             children: [
                               const Icon(
                                 Icons.tips_and_updates_outlined,
-                                color: AppColors.green,
+                                color: const Color(0xFF43251F),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
