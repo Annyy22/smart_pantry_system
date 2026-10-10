@@ -8,7 +8,9 @@ import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
 
 class HealthScreen extends StatefulWidget {
-  const HealthScreen({super.key});
+  const HealthScreen({this.showAppBar = true, super.key});
+
+  final bool showAppBar;
 
   @override
   State<HealthScreen> createState() => _HealthScreenState();
@@ -97,7 +99,9 @@ class _HealthScreenState extends State<HealthScreen> {
     final sleep = vm.latestToday('sleep');
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Health Dashboard')),
+      appBar: widget.showAppBar
+          ? AppBar(title: const Text('Health Dashboard'))
+          : null,
       body: RefreshIndicator(
         onRefresh: () async {
           if (connected) {
