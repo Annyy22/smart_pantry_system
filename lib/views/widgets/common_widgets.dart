@@ -15,7 +15,7 @@ class BrandMark extends StatelessWidget {
           width: compact ? 34 : 46,
           height: compact ? 34 : 46,
           decoration: BoxDecoration(
-            color: AppColors.peach,
+            color: AppColors.cream,
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.ink, width: 1.2),
           ),
