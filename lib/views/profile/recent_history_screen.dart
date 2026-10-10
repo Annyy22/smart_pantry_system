@@ -127,8 +127,16 @@ class RecentHistoryScreen extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final entry = entries[index];
                     return Card(
+                      color: AppColors.paper,
                       elevation: 0,
                       clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        side: const BorderSide(
+                          color: AppColors.ink,
+                          width: 1.4,
+                        ),
+                      ),
                       child: InkWell(
                         onTap: vm.isLoading
                             ? null
