@@ -53,7 +53,7 @@ class SectionTitle extends StatelessWidget {
           height: 32,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: AppColors.cream
+            color: AppColors.cream,
             borderRadius: BorderRadius.circular(11),
             border: Border.all(color: AppColors.ink, width: 1.4),
             boxShadow: const [
