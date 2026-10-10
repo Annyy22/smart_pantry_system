@@ -173,7 +173,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF2EA),
+                  color: AppColors.cream,
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Row(
@@ -365,7 +365,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                         Container(
                           height: 238,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFF3DF),
+                            color: const AppColors.cream,
                             borderRadius: BorderRadius.circular(26),
                             border: Border.all(
                               color: const Color(0xFF43251F),
@@ -397,7 +397,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                   top: 12,
                                   child: DecoratedBox(
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFFFFBF3),
+                                      color: const AppColors.cream,
                                       borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
                                         color: const Color(0xFF43251F),
@@ -505,7 +505,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       if (insight != null) ...[
                         const SizedBox(height: 16),
                         Card(
-                          color: const Color(0xFFE7F3EA),
+                          color: const AppColors.cream,
                           child: Padding(
                             padding: const EdgeInsets.all(16),
                             child: Column(
@@ -566,7 +566,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       const SizedBox(height: 10),
                       ...recipe.ingredients.map(
                         (ingredient) => Card(
-                          color: const Color(0xFFFFFDF7),
+                          color: const AppColors.cream,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(18),
@@ -577,7 +577,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                               width: 42,
                               height: 42,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFB9E0D9),
+                                color: const AppColors.cream,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(color: const Color(0xFF43251F), width: 1.3),
                               ),
@@ -619,7 +619,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                           (entry) => Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: Card(
-                              color: const Color(0xFFFFF4E4),
+                              color: const AppColors.cream,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(18),
@@ -718,7 +718,7 @@ class _SketchSectionHeading extends StatelessWidget {
             height: 38,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0xFFFFE1D1),
+              color: const AppColors.cream,
               borderRadius: BorderRadius.circular(13),
               border: Border.all(color: const Color(0xFF43251F), width: 1.5),
             ),
