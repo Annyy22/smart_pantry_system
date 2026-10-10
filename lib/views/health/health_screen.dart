@@ -141,7 +141,7 @@ class _HealthScreenState extends State<HealthScreen> {
                     icon: Icons.directions_walk,
                     label: 'Steps',
                     record: steps,
-                    accent: AppColors.amber,
+                    accent: AppAppColors.amber,
                   ),
                   _MetricCard(
                     icon: Icons.local_fire_department,
@@ -153,13 +153,13 @@ class _HealthScreenState extends State<HealthScreen> {
                     icon: Icons.favorite,
                     label: 'Heart Rate',
                     record: heart,
-                    accent: AppColors.red,
+                    accent: AppAppColors.red,
                   ),
                   _MetricCard(
                     icon: Icons.bedtime,
                     label: 'Sleep',
                     record: sleep,
-                    accent: AppColors.green,
+                    accent: AppAppColors.green,
                   ),
                 ],
               ),
@@ -263,8 +263,8 @@ class _ConnectCard extends StatelessWidget {
             children: [
               const CircleAvatar(
                 radius: 42,
-                backgroundColor: Color(0xFFE4F3E8),
-                child: Icon(Icons.watch_outlined, size: 42, color: AppColors.green),
+                backgroundColor: AppColors.mint,
+                child: Icon(Icons.watch_outlined, size: 42, color: AppAppColors.green),
               ),
               const SizedBox(height: 20),
               Text(
@@ -320,8 +320,8 @@ class _ConnectedCard extends StatelessWidget {
                 children: [
                   const CircleAvatar(
                     radius: 27,
-                    backgroundColor: Color(0xFFE4F3E8),
-                    child: Icon(Icons.favorite, color: AppColors.green),
+                    backgroundColor: AppColors.mint,
+                    child: Icon(Icons.favorite, color: AppAppColors.green),
                   ),
                   const SizedBox(width: 13),
                   Expanded(
@@ -485,7 +485,7 @@ class _SevenDayTrend extends StatelessWidget {
                               duration: const Duration(milliseconds: 450),
                               height: 12 + 62 * (entry.$2 / maxSteps),
                               decoration: BoxDecoration(
-                                color: AppColors.green.withValues(alpha: .72),
+                                color: AppAppColors.green.withValues(alpha: .72),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                             ),
