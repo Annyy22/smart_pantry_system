@@ -860,7 +860,7 @@ class _RecipeActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
+        color: AppColors.cream,
         shape: const CircleBorder(),
         child: IconButton(
           tooltip: tooltip,
