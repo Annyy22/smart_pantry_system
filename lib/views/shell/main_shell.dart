@@ -211,8 +211,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             label: 'Recipes',
           ),
           NavigationDestination(
-            icon: Icon(Icons.favorite_border),
-            selectedIcon: Icon(Icons.favorite),
+            icon: Icon(Icons.health_and_safety_outlined),
+            selectedIcon: Icon(Icons.health_and_safety),
             label: 'Health',
           ),
           NavigationDestination(
