@@ -141,7 +141,7 @@ class _HealthScreenState extends State<HealthScreen> {
                     icon: Icons.directions_walk,
                     label: 'Steps',
                     record: steps,
-                    accent: AppAppColors.amber,
+                    accent: AppColors.amber,
                   ),
                   _MetricCard(
                     icon: Icons.local_fire_department,
@@ -153,13 +153,13 @@ class _HealthScreenState extends State<HealthScreen> {
                     icon: Icons.favorite,
                     label: 'Heart Rate',
                     record: heart,
-                    accent: AppAppColors.red,
+                    accent: AppColors.red,
                   ),
                   _MetricCard(
                     icon: Icons.bedtime,
                     label: 'Sleep',
                     record: sleep,
-                    accent: AppAppColors.green,
+                    accent: AppColors.green,
                   ),
                 ],
               ),
@@ -264,7 +264,7 @@ class _ConnectCard extends StatelessWidget {
               const CircleAvatar(
                 radius: 42,
                 backgroundColor: AppColors.mint,
-                child: Icon(Icons.watch_outlined, size: 42, color: AppAppColors.green),
+                child: Icon(Icons.watch_outlined, size: 42, color: AppColors.green),
               ),
               const SizedBox(height: 20),
               Text(
@@ -321,7 +321,7 @@ class _ConnectedCard extends StatelessWidget {
                   const CircleAvatar(
                     radius: 27,
                     backgroundColor: AppColors.mint,
-                    child: Icon(Icons.favorite, color: AppAppColors.green),
+                    child: Icon(Icons.favorite, color: AppColors.green),
                   ),
                   const SizedBox(width: 13),
                   Expanded(
@@ -485,7 +485,7 @@ class _SevenDayTrend extends StatelessWidget {
                               duration: const Duration(milliseconds: 450),
                               height: 12 + 62 * (entry.$2 / maxSteps),
                               decoration: BoxDecoration(
-                                color: AppAppColors.green.withValues(alpha: .72),
+                                color: AppColors.green.withValues(alpha: .72),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                             ),
