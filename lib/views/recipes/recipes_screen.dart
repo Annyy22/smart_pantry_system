@@ -961,16 +961,18 @@ class _SurpriseRecipeScreenState extends State<_SurpriseRecipeScreen> {
                   onTap: _reveal,
                   child: Ink(
                     width: double.infinity,
-                    color: AppColors.cream,
-                    border: Border.all(color: AppColors.ink, width: 1.8),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x1F43251F),
-                        blurRadius: 0,
-                        offset: Offset(4, 5),
-                      ),
-                    ],
-                  ),
+                    decoration: BoxDecoration(
+                      color: AppColors.cream,
+                      borderRadius: BorderRadius.circular(32),
+                      border: Border.all(color: AppColors.ink, width: 1.8),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x1F43251F),
+                          blurRadius: 0,
+                          offset: Offset(4, 5),
+                        ),
+                      ],
+                    ),
                     child: _revealed == null
                         ? const Column(
                             mainAxisAlignment: MainAxisAlignment.center,
