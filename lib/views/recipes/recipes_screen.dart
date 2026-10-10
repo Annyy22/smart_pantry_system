@@ -601,6 +601,10 @@ class _DiscoveryAction extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         color: color,
         elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: AppColors.ink, width: 1.5),
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: onTap,
@@ -685,7 +689,13 @@ class _RecipeTile extends StatelessWidget {
         ? insight!.reasons[1]
         : null;
     return Card(
+      color: AppColors.paper,
+      elevation: 0,
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppColors.ink, width: 1.6),
+      ),
       child: InkWell(
         onTap: () => _openRecipeDetails(context, recipe),
         child: Column(
