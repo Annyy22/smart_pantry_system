@@ -125,7 +125,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                           child: _Summary(
                             label: 'Purchased',
                             value: purchased.length,
-                            color: AppColors.green,
+                            color: AppAppColors.green,
                           ),
                         ),
                       ],
@@ -151,7 +151,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                     ),
                     if (selectionMode)
                       Card(
-                        color: const Color(0xFFFFECDD),
+                        color: const AppColors.peach,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -283,7 +283,7 @@ class _ShoppingEmptyState extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF2EA),
+                color: const AppColors.cream,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: const Row(
@@ -869,7 +869,7 @@ class _ShoppingTile extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 9),
     child: Card(
-      color: selected ? const Color(0xFFFFF1E7) : null,
+      color: selected ? const AppColors.peach : null,
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onLongPress: onSelect,
@@ -913,7 +913,7 @@ class _ShoppingTile extends StatelessWidget {
                   onPressed: onMoveToPantry,
                   icon: const Icon(
                     Icons.move_to_inbox_outlined,
-                    color: AppColors.green,
+                    color: AppAppColors.green,
                   ),
                 ),
               PopupMenuButton<String>(
