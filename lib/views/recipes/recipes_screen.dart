@@ -543,7 +543,7 @@ class _WeatherDiscoveryBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(_icon, size: 20, color: AppAppColors.amber),
+            Icon(_icon, size: 20, color: AppColors.amber),
             const SizedBox(width: 6),
             Flexible(
               child: Column(
@@ -776,7 +776,7 @@ class _RecipeTile extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: AppAppColors.green,
+                        color: AppColors.green,
                         fontWeight: FontWeight.w700,
                         fontSize: 11,
                       ),
