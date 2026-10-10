@@ -537,8 +537,12 @@ class _WeatherDiscoveryBadge extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 126),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: const AppColors.cream,
-          borderRadius: BorderRadius.circular(16),
+          color: AppColors.cream,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: AppColors.ink.withValues(alpha: .18),
+            width: 1.2,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
