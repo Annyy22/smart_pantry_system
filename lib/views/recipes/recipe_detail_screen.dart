@@ -305,9 +305,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8EE),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFFBF5),
+        backgroundColor: const Color(0xFFFFF8EE),
         surfaceTintColor: Colors.transparent,
-        title: const Text('Recipe Details'),
+        title: const Text('Recipe Details', style: TextStyle(color: Color(0xFF43251F), fontWeight: FontWeight.w900)),
         actions: [
           Builder(
             builder: (context) {
@@ -541,7 +541,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       const SizedBox(height: 24),
                       Row(
                         children: [
-                          const Expanded(child: SectionTitle('Ingredients')),
+                          const Expanded(child: _SketchSectionHeading(title: 'Ingredients', doodle: '🥕')),
                           IconButton.filledTonal(
                             onPressed: _servings <= 1
                                 ? null
@@ -566,13 +566,22 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       const SizedBox(height: 10),
                       ...recipe.ingredients.map(
                         (ingredient) => Card(
+                          color: const Color(0xFFFFFDF7),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                            side: const BorderSide(color: Color(0xFF43251F), width: 1.35),
+                          ),
                           child: ListTile(
-                            leading: const CircleAvatar(
-                              backgroundColor: AppColors.peach,
-                              child: Icon(
-                                Icons.restaurant,
-                                color: AppColors.primary,
+                            leading: Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFB9E0D9),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: const Color(0xFF43251F), width: 1.3),
                               ),
+                              child: const Icon(Icons.restaurant, color: Color(0xFF43251F)),
                             ),
                             title: Text(
                               ingredient.name,
@@ -595,7 +604,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      const SectionTitle('Cooking Guide'),
+                      const _SketchSectionHeading(title: 'Cooking Guide', doodle: '🍜'),
                       const SizedBox(height: 10),
                       if (recipe.instructions.isNotEmpty) ...[
                         const Text(
@@ -610,21 +619,29 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                           (entry) => Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: Card(
+                              color: const Color(0xFFFFF4E4),
                               elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                side: const BorderSide(color: Color(0xFF43251F), width: 1.4),
+                              ),
                               child: Padding(
                                 padding: const EdgeInsets.all(14),
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    CircleAvatar(
-                                      radius: 17,
-                                      backgroundColor: AppColors.primary,
-                                      foregroundColor: Colors.white,
+                                    Container(
+                                      width: 36,
+                                      height: 36,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFC94735),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(color: const Color(0xFF43251F), width: 1.4),
+                                      ),
                                       child: Text(
                                         '${entry.$1 + 1}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w900,
-                                        ),
+                                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16),
                                       ),
                                     ),
                                     const SizedBox(width: 12),
@@ -685,6 +702,50 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       ),
     );
   }
+}
+
+class _SketchSectionHeading extends StatelessWidget {
+  const _SketchSectionHeading({required this.title, required this.doodle});
+
+  final String title;
+  final String doodle;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFE1D1),
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: const Color(0xFF43251F), width: 1.5),
+            ),
+            child: Text(doodle, style: const TextStyle(fontSize: 21)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: Color(0xFF43251F),
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -.3,
+              ),
+            ),
+          ),
+          Container(
+            width: 42,
+            height: 2,
+            decoration: BoxDecoration(
+              color: const Color(0xFFC94735),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        ],
+      );
 }
 
 class _SourceShoppingEditor extends StatefulWidget {
