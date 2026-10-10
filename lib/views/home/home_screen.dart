@@ -114,7 +114,7 @@ class HomeScreen extends StatelessWidget {
                   label: 'Protein',
                   value: '--/120 g',
                   subtitle: 'Daily target',
-                  color: AppAppColors.green,
+                  color: AppColors.green,
                 ),
               ),
               const SizedBox(width: 8),
@@ -126,7 +126,7 @@ class HomeScreen extends StatelessWidget {
                   subtitle: steps == null
                       ? 'No data today'
                       : 'Updated ${DateFormat('h:mm a').format(steps.recordedAt.toLocal())}',
-                  color: AppAppColors.amber,
+                  color: AppColors.amber,
                 ),
               ),
             ],
@@ -179,7 +179,7 @@ class HomeScreen extends StatelessWidget {
                                     const Spacer(),
                                     const Icon(
                                       Icons.schedule,
-                                      color: AppAppColors.amber,
+                                      color: AppColors.amber,
                                     ),
                                   ],
                                 ),
@@ -207,7 +207,7 @@ class HomeScreen extends StatelessWidget {
                                   Text(
                                     _remaining(expiry),
                                     style: const TextStyle(
-                                      color: AppAppColors.red,
+                                      color: AppColors.red,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -245,7 +245,7 @@ class HomeScreen extends StatelessWidget {
                 child: _QuickAction(
                   icon: Icons.auto_fix_high,
                   label: 'Spin Meal',
-                  color: const AppAppColors.amber,
+                  color: const AppColors.amber,
                   onTap: () => onNavigate(2),
                 ),
               ),
@@ -322,7 +322,7 @@ class _WeatherSummary extends StatelessWidget {
           children: [
             const CircleAvatar(
               backgroundColor: Colors.white,
-              foregroundColor: AppAppColors.amber,
+              foregroundColor: AppColors.amber,
               child: Icon(Icons.light_mode),
             ),
             const SizedBox(width: 12),
@@ -476,7 +476,7 @@ class _RecipeCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: AppAppColors.green,
+                            color: AppColors.green,
                             fontWeight: FontWeight.w600,
                             fontSize: 10,
                           ),
