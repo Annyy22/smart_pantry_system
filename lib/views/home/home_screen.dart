@@ -315,8 +315,12 @@ class _WeatherSummary extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const AppColors.cream,
+          color: AppColors.cream,
           borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: AppColors.ink.withValues(alpha: .18),
+            width: 1.2,
+          ),
         ),
         child: Row(
           children: [
