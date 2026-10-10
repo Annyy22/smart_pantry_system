@@ -42,6 +42,15 @@ class CookingHistoryScreen extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final entry = vm.entries[index];
                       return Card(
+                        color: AppColors.paper,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          side: const BorderSide(
+                            color: AppColors.ink,
+                            width: 1.4,
+                          ),
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.all(14),
                           child: Row(
