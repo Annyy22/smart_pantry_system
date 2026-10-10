@@ -138,6 +138,10 @@ abstract final class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.paper,
         indicatorColor: AppColors.mint,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(15),
+          side: const BorderSide(color: AppColors.ink, width: 1.4),
+        ),
         elevation: 0,
         height: 68,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
@@ -150,6 +154,8 @@ abstract final class AppTheme {
         backgroundColor: AppColors.cream,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
+        dragHandleColor: AppColors.ink,
+        dragHandleSize: Size(40, 5),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.cream,
