@@ -622,8 +622,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  iconColor: AppAppColors.red,
-                  textColor: AppAppColors.red,
+                  iconColor: AppColors.red,
+                  textColor: AppColors.red,
                   leading: const Icon(Icons.logout),
                   title: const Text('Log out'),
                   onTap: () => context.read<AuthViewModel>().signOut(),
