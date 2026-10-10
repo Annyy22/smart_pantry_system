@@ -291,7 +291,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       CircleAvatar(
                         radius: 50,
-                        backgroundColor: AppColors.peach,
+                        backgroundColor: AppColors.cream,
                         backgroundImage: _photo != null
                             ? MemoryImage(_photo!)
                             : (profile.avatarUrl?.isNotEmpty == true
