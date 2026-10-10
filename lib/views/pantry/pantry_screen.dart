@@ -871,7 +871,7 @@ class _PantryItemFormState extends State<PantryItemForm> {
                   margin: const EdgeInsets.only(top: 10, bottom: 14),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const AppColors.mint,
+                    color: AppColors.cream,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Row(
