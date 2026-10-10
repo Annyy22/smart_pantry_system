@@ -494,7 +494,7 @@ class PantryScreen extends StatelessWidget {
                 heroTag: 'clear-expired-pantry',
                 onPressed: () => _deleteExpired(context),
                 tooltip: 'Delete all expired items',
-                backgroundColor: AppAppColors.red,
+                backgroundColor: AppColors.red,
                 foregroundColor: Colors.white,
                 child: const Icon(Icons.delete_sweep_outlined),
               ),
@@ -502,7 +502,7 @@ class PantryScreen extends StatelessWidget {
               FloatingActionButton.small(
                 heroTag: 'scan-pantry',
                 onPressed: () => _scan(context),
-                backgroundColor: AppAppColors.green,
+                backgroundColor: AppColors.green,
                 foregroundColor: Colors.white,
                 child: const Icon(Icons.document_scanner_outlined),
               ),
@@ -535,9 +535,9 @@ class _PantryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (item.expiryStatus) {
-      ExpiryStatus.fresh => ('Fresh', AppAppColors.green),
-      ExpiryStatus.expiringSoon => ('Expiring soon', AppAppColors.amber),
-      ExpiryStatus.expired => ('Expired', AppAppColors.red),
+      ExpiryStatus.fresh => ('Fresh', AppColors.green),
+      ExpiryStatus.expiringSoon => ('Expiring soon', AppColors.amber),
+      ExpiryStatus.expired => ('Expired', AppColors.red),
       ExpiryStatus.unknown => ('No expiry', AppColors.muted),
     };
     return Card(
@@ -570,7 +570,7 @@ class _PantryTile extends StatelessWidget {
                             padding: EdgeInsets.only(left: 6),
                             child: Icon(
                               Icons.inventory_2_outlined,
-                              color: AppAppColors.red,
+                              color: AppColors.red,
                               size: 18,
                             ),
                           ),
@@ -876,7 +876,7 @@ class _PantryItemFormState extends State<PantryItemForm> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.auto_awesome, color: AppAppColors.green),
+                      const Icon(Icons.auto_awesome, color: AppColors.green),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
