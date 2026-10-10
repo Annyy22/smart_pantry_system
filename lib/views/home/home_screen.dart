@@ -317,10 +317,14 @@ class _WeatherSummary extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.cream,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: AppColors.ink.withValues(alpha: .18),
-            width: 1.2,
-          ),
+          border: Border.all(color: AppColors.ink, width: 1.8),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1F43251F),
+              blurRadius: 0,
+              offset: Offset(3, 4),
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -411,7 +415,10 @@ class _QuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: color,
-        borderRadius: BorderRadius.circular(18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: AppColors.ink, width: 1.6),
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: onTap,
