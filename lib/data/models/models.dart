@@ -459,7 +459,11 @@ class Recipe {
     final rawDesc = (json['description'] ?? '') as String;
     final description = RecipeSanitizer.sanitizeDescription(rawDesc, title);
     final rawInstructions = _instructionSteps(json);
-    final instructions = RecipeSanitizer.sanitizeInstructions(rawInstructions);
+    // HowToCook instructions are source data: keep each complete step intact.
+    // Stripping untranslated Chinese characters can otherwise leave only punctuation.
+    final instructions = json['dataset_source'] == 'howtocook'
+        ? rawInstructions
+        : RecipeSanitizer.sanitizeInstructions(rawInstructions);
     final rawCuisine = json['cuisine_type'] as String?;
     final cuisine = rawCuisine == null ? null : RecipeSanitizer.sanitizeText(rawCuisine);
 
