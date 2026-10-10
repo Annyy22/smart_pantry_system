@@ -114,7 +114,7 @@ class HomeScreen extends StatelessWidget {
                   label: 'Protein',
                   value: '--/120 g',
                   subtitle: 'Daily target',
-                  color: AppColors.green,
+                  color: AppAppColors.green,
                 ),
               ),
               const SizedBox(width: 8),
@@ -126,7 +126,7 @@ class HomeScreen extends StatelessWidget {
                   subtitle: steps == null
                       ? 'No data today'
                       : 'Updated ${DateFormat('h:mm a').format(steps.recordedAt.toLocal())}',
-                  color: AppColors.amber,
+                  color: AppAppColors.amber,
                 ),
               ),
             ],
@@ -179,7 +179,7 @@ class HomeScreen extends StatelessWidget {
                                     const Spacer(),
                                     const Icon(
                                       Icons.schedule,
-                                      color: AppColors.amber,
+                                      color: AppAppColors.amber,
                                     ),
                                   ],
                                 ),
@@ -207,7 +207,7 @@ class HomeScreen extends StatelessWidget {
                                   Text(
                                     _remaining(expiry),
                                     style: const TextStyle(
-                                      color: AppColors.red,
+                                      color: AppAppColors.red,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -227,7 +227,7 @@ class HomeScreen extends StatelessWidget {
                 child: _QuickAction(
                   icon: Icons.center_focus_strong,
                   label: 'AI Scan',
-                  color: const Color(0xFFFFE7D6),
+                  color: const AppColors.peach,
                   onTap: () => onNavigate(1),
                 ),
               ),
@@ -236,7 +236,7 @@ class HomeScreen extends StatelessWidget {
                 child: _QuickAction(
                   icon: Icons.kitchen_outlined,
                   label: 'Ingredients',
-                  color: const Color(0xFFE3F2E8),
+                  color: const AppColors.mint,
                   onTap: () => onNavigate(1),
                 ),
               ),
@@ -245,7 +245,7 @@ class HomeScreen extends StatelessWidget {
                 child: _QuickAction(
                   icon: Icons.auto_fix_high,
                   label: 'Spin Meal',
-                  color: const Color(0xFFFFF0C7),
+                  color: const AppAppColors.amber,
                   onTap: () => onNavigate(2),
                 ),
               ),
@@ -315,14 +315,14 @@ class _WeatherSummary extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF3DE),
+          color: const AppColors.cream,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Row(
           children: [
             const CircleAvatar(
               backgroundColor: Colors.white,
-              foregroundColor: AppColors.amber,
+              foregroundColor: AppAppColors.amber,
               child: Icon(Icons.light_mode),
             ),
             const SizedBox(width: 12),
@@ -476,7 +476,7 @@ class _RecipeCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: AppColors.green,
+                            color: AppAppColors.green,
                             fontWeight: FontWeight.w600,
                             fontSize: 10,
                           ),
