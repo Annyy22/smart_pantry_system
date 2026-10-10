@@ -285,11 +285,11 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     final progress = (_step + 1) / instructions.length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBF5),
+      backgroundColor: const Color(0xFFFFF8EE),
       appBar: AppBar(
         backgroundColor: const Color(0xFFFFFBF5),
         surfaceTintColor: Colors.transparent,
-        title: Text(widget.recipe.title),
+        title: const Text('Cooking Guide'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -309,7 +309,13 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
               tween: Tween(begin: 0, end: progress),
               duration: const Duration(milliseconds: 450),
               builder: (_, value, __) =>
-                  LinearProgressIndicator(value: value, minHeight: 6),
+                  LinearProgressIndicator(
+                    value: value,
+                    minHeight: 7,
+                    backgroundColor: const Color(0xFFE8DED0),
+                    color: AppColors.green,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
             ),
             Expanded(
               child: ListView(
@@ -397,6 +403,10 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                       decoration: BoxDecoration(
                         color: const Color(0xFFEAF4ED),
                         borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: const Color(0xFFB8D4BE),
+                          width: 1.4,
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -441,14 +451,17 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                         child: Container(
                           height: 310,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFF8EE),
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(color: const Color(0xFF43251F), width: 2.2),
-                            boxShadow: [
+                            color: const Color(0xFFFFFDF7),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: const Color(0xFF43251F),
+                              width: 2.2,
+                            ),
+                            boxShadow: const [
                               BoxShadow(
-                                color: AppColors.primary.withValues(alpha: .08),
-                                blurRadius: 18,
-                                offset: const Offset(0, 7),
+                                color: Color(0x1F43251F),
+                                blurRadius: 0,
+                                offset: Offset(3, 4),
                               ),
                             ],
                           ),
@@ -507,6 +520,10 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                           decoration: BoxDecoration(
                             color: const Color(0xFFEAF4ED),
                             borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: const Color(0xFFB8D4BE),
+                              width: 1.4,
+                            ),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -661,6 +678,10 @@ class _TimerPanel extends StatelessWidget {
     decoration: BoxDecoration(
       color: const Color(0xFFFFF2EA),
       borderRadius: BorderRadius.circular(18),
+      border: Border.all(
+        color: const Color(0xFFE8C4B1),
+        width: 1.3,
+      ),
     ),
     child: Row(
       children: [
