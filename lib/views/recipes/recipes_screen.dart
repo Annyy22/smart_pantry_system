@@ -407,7 +407,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                       icon: Icons.casino_outlined,
                       title: 'Surprise Recipes',
                       subtitle: 'Reveal a dish',
-                      color: const Color(0xFFFFE7D6),
+                      color: const AppColors.peach,
                       onTap: recipes.isEmpty
                           ? null
                           : () => Navigator.push(
@@ -427,7 +427,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                       icon: Icons.kitchen_outlined,
                       title: 'Cook by Ingredients',
                       subtitle: 'Use what you have',
-                      color: const Color(0xFFE3F2E8),
+                      color: const AppColors.mint,
                       onTap: vm.recipes.isEmpty
                           ? null
                           : () => Navigator.push(
@@ -537,13 +537,13 @@ class _WeatherDiscoveryBadge extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 126),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF3DE),
+          color: const AppColors.cream,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(_icon, size: 20, color: AppColors.amber),
+            Icon(_icon, size: 20, color: AppAppColors.amber),
             const SizedBox(width: 6),
             Flexible(
               child: Column(
@@ -776,7 +776,7 @@ class _RecipeTile extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: AppColors.green,
+                        color: AppAppColors.green,
                         fontWeight: FontWeight.w700,
                         fontSize: 11,
                       ),
@@ -1236,7 +1236,7 @@ class _CookByIngredientScreenState extends State<CookByIngredientScreen> {
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(
                 _error!,
-                style: const TextStyle(color: Colors.red),
+                style: const TextStyle(color: AppColors.red),
               ),
             ),
         ],
@@ -1294,7 +1294,7 @@ class _IngredientTagSection extends StatelessWidget {
     switch (title) {
       case 'Meat & Protein':
       case 'Seafood':
-        return const Color(0xFFFFE9E9);
+        return const AppColors.peach;
       case 'Staples':
         return const Color(0xFFFFF3C7);
       case 'Fruits':
