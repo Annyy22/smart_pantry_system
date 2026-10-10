@@ -245,7 +245,7 @@ class HomeScreen extends StatelessWidget {
                 child: _QuickAction(
                   icon: Icons.auto_fix_high,
                   label: 'Spin Meal',
-                  color: AppColors.amber,
+                  color: AppColors.cream,
                   onTap: () => onNavigate(2),
                 ),
               ),
@@ -329,7 +329,7 @@ class _WeatherSummary extends StatelessWidget {
         child: Row(
           children: [
             const CircleAvatar(
-              backgroundColor: Colors.white,
+              backgroundColor: AppColors.cream,
               foregroundColor: AppColors.amber,
               child: Icon(Icons.light_mode),
             ),
