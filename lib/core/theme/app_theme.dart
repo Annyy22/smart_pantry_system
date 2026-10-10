@@ -18,7 +18,7 @@ abstract final class AppColors {
 
 abstract final class AppTheme {
   static ThemeData get light {
-    const outline = BorderSide(color: AppColors.ink, width: 1.35);
+    const outline = BorderSide(color: AppColors.ink, width: 1.6);
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       brightness: Brightness.light,
@@ -69,7 +69,7 @@ abstract final class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           side: outline,
         ),
       ),
@@ -80,11 +80,11 @@ abstract final class AppTheme {
         hintStyle: const TextStyle(color: AppColors.muted),
         labelStyle: const TextStyle(color: AppColors.muted),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           borderSide: outline,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           borderSide: outline,
         ),
         focusedBorder: OutlineInputBorder(
@@ -107,8 +107,8 @@ abstract final class AppTheme {
           minimumSize: const Size.fromHeight(48),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-            side: const BorderSide(color: AppColors.ink, width: 1.3),
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: AppColors.ink, width: 1.6),
           ),
           textStyle: const TextStyle(fontWeight: FontWeight.w800),
         ),
@@ -118,7 +118,7 @@ abstract final class AppTheme {
           foregroundColor: AppColors.ink,
           side: outline,
           minimumSize: const Size.fromHeight(46),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           textStyle: const TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
@@ -132,7 +132,7 @@ abstract final class AppTheme {
         backgroundColor: AppColors.paper,
         selectedColor: AppColors.mint,
         side: outline,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         labelStyle: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700),
       ),
       navigationBarTheme: NavigationBarThemeData(
