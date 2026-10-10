@@ -21,13 +21,9 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animation;
   final Set<int> _completed = {};
-  Timer? _timer;
   Timer? _actionTimer;
   int _step = 0;
   int _actionIndex = 0;
-  int? _timerTotalSeconds;
-  int? _timerRemainingSeconds;
-  bool _timerRunning = false;
 
   @override
   void initState() {
@@ -36,7 +32,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       vsync: this,
       duration: const Duration(milliseconds: 2200),
     )..repeat();
-    _prepareTimer();
     _actionTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted ||
           widget.recipe.instructions.isEmpty ||
@@ -53,7 +48,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
 
   @override
   void dispose() {
-    _timer?.cancel();
     _animation.dispose();
     _actionTimer?.cancel();
     super.dispose();
@@ -65,84 +59,13 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   CookingAction get _action =>
       _actions[_actionIndex.clamp(0, _actions.length - 1)];
 
-  Duration? _durationFor(String instruction) {
-    final text = instruction.toLowerCase();
-    final match = RegExp(
-      r'(\d+(?:\.\d+)?)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?|秒钟?|分钟|小时)',
-    ).firstMatch(text);
-    if (match == null) return null;
-    final amount = double.tryParse(match.group(1) ?? '');
-    if (amount == null) return null;
-    final unit = match.group(2) ?? '';
-    final seconds = (unit.startsWith('h') || unit == '小时')
-        ? (amount * 3600).round()
-        : (unit.startsWith('m') || unit == '分钟')
-        ? (amount * 60).round()
-        : amount.round();
-    return Duration(seconds: seconds.clamp(1, 86400));
-  }
-
-  void _prepareTimer() {
-    _timer?.cancel();
-    _timerRunning = false;
-    final duration = widget.recipe.instructions.isEmpty
-        ? null
-        : _durationFor(widget.recipe.instructions[_step]);
-    _timerTotalSeconds = duration?.inSeconds;
-    _timerRemainingSeconds = duration?.inSeconds;
-  }
-
-  void _startTimer() {
-    final total = _timerTotalSeconds;
-    if (total == null) return;
-    if ((_timerRemainingSeconds ?? 0) <= 0) {
-      setState(() => _timerRemainingSeconds = total);
-    }
-    _timer?.cancel();
-    setState(() => _timerRunning = true);
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
-      final next = (_timerRemainingSeconds ?? 0) - 1;
-      if (next <= 0) {
-        timer.cancel();
-        setState(() {
-          _timerRemainingSeconds = 0;
-          _timerRunning = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Timer finished. Check the food before marking this step complete.',
-            ),
-          ),
-        );
-      } else {
-        setState(() => _timerRemainingSeconds = next);
-      }
-    });
-  }
-
-  void _pauseTimer() {
-    _timer?.cancel();
-    setState(() => _timerRunning = false);
-  }
-
-  void _resetTimer() {
-    _timer?.cancel();
-    setState(() {
-      _timerRunning = false;
-      _timerRemainingSeconds = _timerTotalSeconds;
-    });
-  }
-
   void _goTo(int index) {
     if (widget.recipe.instructions.isEmpty) return;
     _timer?.cancel();
     setState(() {
       _step = index.clamp(0, widget.recipe.instructions.length - 1).toInt();
       _actionIndex = 0;
-      _prepareTimer();
-    });
+      });
     _animation
       ..reset()
       ..repeat();
@@ -211,12 +134,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     CookingAction.prepare =>
       'Read the full instruction first, prepare the needed ingredients, then complete the action.',
   };
-
-  String _formatTimer(int seconds) {
-    final minutes = seconds ~/ 60;
-    final remainder = seconds.remainder(60);
-    return '${minutes.toString().padLeft(2, '0')}:${remainder.toString().padLeft(2, '0')}';
-  }
 
   Future<void> _completeGuide() async {
     setState(() => _completed.add(_step));
@@ -287,7 +204,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8EE),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFFBF5),
+        backgroundColor: const Color(0xFFFFF8EE),
         surfaceTintColor: Colors.transparent,
         title: Text(widget.recipe.title, style: const TextStyle(color: Color(0xFF43251F), fontWeight: FontWeight.w900)),
         actions: [
@@ -492,7 +409,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                 ingredientUnit: mentioned.isEmpty
                                     ? null
                                     : mentioned.first.unit,
-                                timerSeconds: _timerTotalSeconds,
                               ),
                             ),
                           ),
@@ -531,7 +447,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                           decoration: BoxDecoration(
                             color: const Color(0xFFEAF4ED),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFFB8D4BE), width: 1.4),
                             border: Border.all(
                               color: const Color(0xFFB8D4BE),
                               width: 1.4,
@@ -574,16 +489,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                             label: Text(ingredient.name),
                           ),
                       ],
-                    ),
-                  ],
-                  if (_timerTotalSeconds != null) ...[
-                    const SizedBox(height: 16),
-                    _TimerPanel(
-                      display: _formatTimer(_timerRemainingSeconds ?? 0),
-                      running: _timerRunning,
-                      complete: (_timerRemainingSeconds ?? 1) == 0,
-                      onStartPause: _timerRunning ? _pauseTimer : _startTimer,
-                      onReset: _resetTimer,
                     ),
                   ],
                   const SizedBox(height: 18),
@@ -667,72 +572,4 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       ),
     );
   }
-}
-
-class _TimerPanel extends StatelessWidget {
-  const _TimerPanel({
-    required this.display,
-    required this.running,
-    required this.complete,
-    required this.onStartPause,
-    required this.onReset,
-  });
-
-  final String display;
-  final bool running;
-  final bool complete;
-  final VoidCallback onStartPause;
-  final VoidCallback onReset;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFFF2EA),
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: const Color(0xFFE8C4B1), width: 1.3),
-      border: Border.all(
-        color: const Color(0xFFE8C4B1),
-        width: 1.3,
-      ),
-    ),
-    child: Row(
-      children: [
-        CircleAvatar(
-          backgroundColor: Colors.white,
-          foregroundColor: complete ? AppColors.green : AppColors.primary,
-          child: Icon(complete ? Icons.check : Icons.timer_outlined),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                complete ? 'Timer complete' : 'Step timer',
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              Text(
-                display,
-                style: const TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
-          ),
-        ),
-        IconButton.filledTonal(
-          tooltip: running ? 'Pause timer' : 'Start timer',
-          onPressed: onStartPause,
-          icon: Icon(running ? Icons.pause : Icons.play_arrow),
-        ),
-        IconButton(
-          tooltip: 'Reset timer',
-          onPressed: onReset,
-          icon: const Icon(Icons.replay),
-        ),
-      ],
-    ),
-  );
 }
