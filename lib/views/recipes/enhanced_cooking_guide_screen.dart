@@ -205,7 +205,13 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       appBar: AppBar(
         backgroundColor: const Color(0xFFFFF8EE),
         surfaceTintColor: Colors.transparent,
-        title: Text(widget.recipe.title, style: const TextStyle(color: Color(0xFF43251F), fontWeight: FontWeight.w900)),
+        title: const Text(
+          'Cooking Guide',
+          style: TextStyle(
+            color: Color(0xFF43251F),
+            fontWeight: FontWeight.w900,
+          ),
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -248,7 +254,11 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                           color: complete
                               ? const Color(0xFFE3F2E8)
                               : const Color(0xFFFFF0E6),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: const Color(0xFF43251F),
+                            width: 1.3,
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -461,7 +471,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                               Expanded(
                                 child: Text(
                                   _guidance(_action),
-                                  style: const TextStyle(height: 1.35),
+                                  style: const TextStyle(height: 1.35, color: Color(0xFF43251F)),
                                 ),
                               ),
                             ],
@@ -522,6 +532,12 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                             key: const ValueKey('mark'),
                             width: double.infinity,
                             child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFF43251F),
+                                side: const BorderSide(color: Color(0xFF43251F), width: 1.5),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                              ),
                               onPressed: () =>
                                   setState(() => _completed.add(_step)),
                               icon: const Icon(Icons.check_circle_outline),
@@ -541,6 +557,13 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
           children: [
             Expanded(
               child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF43251F),
+                  side: const BorderSide(color: Color(0xFF43251F), width: 1.5),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                ),
                 onPressed: _step == 0 ? null : () => _goTo(_step - 1),
                 icon: const Icon(Icons.arrow_back),
                 label: const Text('Previous'),
@@ -549,6 +572,17 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
             const SizedBox(width: 12),
             Expanded(
               child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFC94735),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: Color(0xFF43251F), width: 1.6),
+                  ),
+                  elevation: 0,
+                  textStyle: const TextStyle(fontWeight: FontWeight.w900),
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                ),
                 onPressed: _step == instructions.length - 1
                     ? _completeGuide
                     : () {
