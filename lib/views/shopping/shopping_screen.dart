@@ -760,8 +760,12 @@ class _PantryReviewDateTimeField extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
           decoration: BoxDecoration(
-            border: Border.all(color: Theme.of(context).dividerColor),
-            borderRadius: BorderRadius.circular(12),
+            color: AppColors.paper,
+            border: Border.all(
+              color: AppColors.ink.withValues(alpha: .24),
+              width: 1.2,
+            ),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
             children: [
