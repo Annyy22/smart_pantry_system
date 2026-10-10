@@ -882,8 +882,19 @@ class _ShoppingTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 9),
-    child: Card(
-      color: selected ? AppColors.cream : null,
+    child: Container(
+      decoration: BoxDecoration(
+        color: selected ? AppColors.peach : AppColors.paper,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.ink, width: 1.5),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1F43251F),
+            blurRadius: 0,
+            offset: Offset(2, 3),
+          ),
+        ],
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onLongPress: onSelect,
