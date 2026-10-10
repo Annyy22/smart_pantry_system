@@ -379,8 +379,18 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     children: [
                       for (final entry in _actions.indexed)
                         ChoiceChip(
+                          backgroundColor: const Color(0xFFFFFDF7),
+                          selectedColor: const Color(0xFFD9EDE0),
+                          side: const BorderSide(color: Color(0xFF43251F), width: 1.3),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
                           label: Text(
                             '${entry.$1 + 1}. ${CookingActionDetector.label(entry.$2).replaceFirst('Animated action: ', '')}',
+                            style: const TextStyle(
+                              color: Color(0xFF43251F),
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                           selected: _actionIndex == entry.$1,
                           onSelected: (_) {
