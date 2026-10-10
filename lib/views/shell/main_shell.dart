@@ -112,12 +112,14 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       HomeScreen(onNavigate: _navigate),
       const PantryScreen(),
       const RecipesScreen(),
-      const HealthScreen(),
+      const HealthScreen(showAppBar: false),
       MeScreen(onBrowseRecipes: () => _navigate(2)),
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const BrandMark(compact: true),
+        title: _index == 3
+            ? const Text('Health Dashboard')
+            : const BrandMark(compact: true),
         actions: [
           Consumer<NotificationViewModel>(
             builder: (context, notifications, _) => IconButton(
