@@ -14,9 +14,10 @@ class BrandMark extends StatelessWidget {
         Container(
           width: compact ? 34 : 46,
           height: compact ? 34 : 46,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.peach,
             shape: BoxShape.circle,
+            border: Border.all(color: AppColors.ink, width: 1.2),
           ),
           child: Icon(
             Icons.restaurant,
@@ -84,7 +85,15 @@ class EmptyState extends StatelessWidget {
             CircleAvatar(
               radius: 34,
               backgroundColor: AppColors.peach,
-              child: Icon(icon, size: 34, color: AppColors.primary),
+              foregroundColor: AppColors.primary,
+              child: Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.ink, width: 1.2),
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 34, color: AppColors.primary),
+              ),
             ),
             const SizedBox(height: 18),
             Text(
