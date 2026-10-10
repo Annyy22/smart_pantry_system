@@ -289,7 +289,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       appBar: AppBar(
         backgroundColor: const Color(0xFFFFFBF5),
         surfaceTintColor: Colors.transparent,
-        title: const Text('Cooking Guide'),
+        title: Text(widget.recipe.title, style: const TextStyle(color: Color(0xFF43251F), fontWeight: FontWeight.w900)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -403,6 +403,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                       decoration: BoxDecoration(
                         color: const Color(0xFFEAF4ED),
                         borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFB8D4BE), width: 1.4),
                         border: Border.all(
                           color: const Color(0xFFB8D4BE),
                           width: 1.4,
@@ -520,6 +521,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                           decoration: BoxDecoration(
                             color: const Color(0xFFEAF4ED),
                             borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFFB8D4BE), width: 1.4),
                             border: Border.all(
                               color: const Color(0xFFB8D4BE),
                               width: 1.4,
@@ -678,6 +680,7 @@ class _TimerPanel extends StatelessWidget {
     decoration: BoxDecoration(
       color: const Color(0xFFFFF2EA),
       borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFE8C4B1), width: 1.3),
       border: Border.all(
         color: const Color(0xFFE8C4B1),
         width: 1.3,
