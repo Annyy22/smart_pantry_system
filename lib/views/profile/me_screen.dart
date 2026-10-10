@@ -214,7 +214,7 @@ class MeScreen extends StatelessWidget {
                   ),
                   CircleAvatar(
                     radius: 42,
-                    backgroundColor: AppColors.peach,
+                    backgroundColor: AppColors.cream,
                     backgroundImage: profile.avatarUrl?.isNotEmpty == true
                         ? NetworkImage(profile.avatarUrl!)
                         : null,
@@ -552,7 +552,7 @@ class _AddRecipeTile extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Card(
-        color: AppColors.peach,
+        color: AppColors.cream,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
