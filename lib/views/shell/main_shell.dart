@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../viewmodels/viewmodels.dart';
+import '../health/health_screen.dart';
 import '../home/home_screen.dart';
 import '../pantry/pantry_screen.dart';
 import '../profile/me_screen.dart';
@@ -111,7 +112,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       HomeScreen(onNavigate: _navigate),
       const PantryScreen(),
       const RecipesScreen(),
-      const ShoppingScreen(),
+      const HealthScreen(),
       MeScreen(onBrowseRecipes: () => _navigate(2)),
     ];
     return Scaffold(
@@ -132,7 +133,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
           IconButton(
             tooltip: 'Shopping list',
-            onPressed: () => _navigate(3),
+            onPressed: () => Navigator.push<void>(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const ShoppingScreen(),
+              ),
+            ),
             icon: const Icon(Icons.shopping_cart_outlined),
           ),
           Consumer<ProfileViewModel>(
@@ -203,9 +209,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             label: 'Recipes',
           ),
           NavigationDestination(
-            icon: Icon(Icons.shopping_basket_outlined),
-            selectedIcon: Icon(Icons.shopping_basket),
-            label: 'List',
+            icon: Icon(Icons.favorite_border),
+            selectedIcon: Icon(Icons.favorite),
+            label: 'Health',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
