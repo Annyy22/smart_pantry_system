@@ -316,8 +316,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     children: [
                       for (final entry in _actions.indexed)
                         ChoiceChip(
-                          backgroundColor: const Color(0xFFFFFDF7),
-                          selectedColor: const Color(0xFFD9EDE0),
+                          backgroundColor: const Color(0xFFFFF3DF),
+                          selectedColor: const Color(0xFFFFE1D1),
                           side: const BorderSide(color: Color(0xFF43251F), width: 1.3),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(13),
@@ -348,12 +348,12 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                         vertical: 12,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEAF4ED),
+                        color: const Color(0xFFB9E0D9),
                         borderRadius: BorderRadius.circular(18),
-                         border: Border.all(
-                           color: const Color(0xFFB8D4BE),
-                           width: 1.4,
-                         ),
+                        border: Border.all(
+                          color: const Color(0xFF43251F),
+                          width: 1.4,
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -456,6 +456,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                           _instruction,
                           style: Theme.of(context).textTheme.headlineSmall
                               ?.copyWith(
+                                color: const Color(0xFF43251F),
                                 fontWeight: FontWeight.w900,
                                 height: 1.35,
                               ),
@@ -464,10 +465,10 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                         Container(
                           padding: const EdgeInsets.all(13),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEAF4ED),
-                            borderRadius: BorderRadius.circular(16),
+                            color: const Color(0xFFFFF4E4),
+                            borderRadius: BorderRadius.circular(18),
                             border: Border.all(
-                              color: const Color(0xFFB8D4BE),
+                              color: const Color(0xFF43251F),
                               width: 1.4,
                             ),
                           ),
@@ -518,8 +519,9 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                             key: const ValueKey('complete'),
                             padding: const EdgeInsets.all(13),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE3F2E8),
-                              borderRadius: BorderRadius.circular(16),
+                              color: const Color(0xFFE7F3EA),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: const Color(0xFF43251F), width: 1.4),
                             ),
                             child: const Row(
                               children: [
