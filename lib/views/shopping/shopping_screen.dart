@@ -148,7 +148,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
       if (selectionMode) {
         listChildren.add(
           Card(
-            color: const Color(0xFFF4D7C4),
+            color: const AppColors.cream,
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: 12,
@@ -279,7 +279,7 @@ class _ShoppingEmptyState extends StatelessWidget {
               height: 92,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.peach,
+                color: AppColors.cream,
               ),
               child: const Icon(
                 Icons.shopping_basket_outlined,
@@ -304,7 +304,7 @@ class _ShoppingEmptyState extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF8EE),
+                color: const AppColors.cream,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
