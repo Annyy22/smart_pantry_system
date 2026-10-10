@@ -64,7 +64,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     setState(() {
       _step = index.clamp(0, widget.recipe.instructions.length - 1).toInt();
       _actionIndex = 0;
-      });
+    });
     _animation
       ..reset()
       ..repeat();
@@ -243,6 +243,17 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 120),
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Text(
+                      widget.recipe.title,
+                      style: const TextStyle(
+                        color: Color(0xFF43251F),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
                   Row(
                     children: [
                       Container(
