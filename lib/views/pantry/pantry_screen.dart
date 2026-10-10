@@ -548,7 +548,19 @@ class _PantryTile extends StatelessWidget {
       ExpiryStatus.expired => ('Expired', AppColors.red),
       ExpiryStatus.unknown => ('No expiry', AppColors.muted),
     };
-    return Card(
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.paper,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.ink, width: 1.6),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1F43251F),
+            blurRadius: 0,
+            offset: Offset(3, 4),
+          ),
+        ],
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
