@@ -961,14 +961,16 @@ class _SurpriseRecipeScreenState extends State<_SurpriseRecipeScreen> {
                   onTap: _reveal,
                   child: Ink(
                     width: double.infinity,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(32),
-                      gradient: const LinearGradient(
-                        colors: [AppColors.primary, AppColors.primaryDark],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                    color: AppColors.cream,
+                    border: Border.all(color: AppColors.ink, width: 1.8),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x1F43251F),
+                        blurRadius: 0,
+                        offset: Offset(4, 5),
                       ),
-                    ),
+                    ],
+                  ),
                     child: _revealed == null
                         ? const Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -976,13 +978,13 @@ class _SurpriseRecipeScreenState extends State<_SurpriseRecipeScreen> {
                               Icon(
                                 Icons.room_service_outlined,
                                 size: 120,
-                                color: Colors.white,
+                                color: AppColors.ink,
                               ),
                               SizedBox(height: 18),
                               Text(
                                 'Tap to Reveal',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.ink,
                                   fontSize: 24,
                                   fontWeight: FontWeight.w900,
                                 ),
@@ -994,7 +996,7 @@ class _SurpriseRecipeScreenState extends State<_SurpriseRecipeScreen> {
                               Expanded(
                                 child: ClipRRect(
                                   borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(32),
+                                    top: Radius.circular(30),
                                   ),
                                   child: RecipeImage(
                                     title: _revealed!.title,
@@ -1004,13 +1006,20 @@ class _SurpriseRecipeScreenState extends State<_SurpriseRecipeScreen> {
                                   ),
                                 ),
                               ),
-                              Padding(
+                              Container(
+                                width: double.infinity,
                                 padding: const EdgeInsets.all(20),
+                                decoration: const BoxDecoration(
+                                  color: AppColors.cream,
+                                  borderRadius: BorderRadius.vertical(
+                                    bottom: Radius.circular(30),
+                                  ),
+                                ),
                                 child: Text(
                                   _revealed!.title,
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppColors.ink,
                                     fontSize: 24,
                                     fontWeight: FontWeight.w900,
                                   ),
@@ -1282,37 +1291,9 @@ class _IngredientTagSection extends StatelessWidget {
   final String Function(String) emojiFor;
   final ValueChanged<String> onTap;
 
-  Color _baseColor() {
-    switch (title) {
-      case 'Meat & Protein':
-      case 'Seafood':
-        return AppColors.red;
-      case 'Staples':
-        return AppColors.amber;
-      case 'Fruits':
-        return AppColors.primaryDark;
-      case 'Dairy':
-        return AppColors.green;
-      default:
-        return AppColors.green;
-    }
-  }
+  Color _baseColor() => AppColors.ink;
 
-  Color _softColor() {
-    switch (title) {
-      case 'Meat & Protein':
-      case 'Seafood':
-        return AppColors.peach;
-      case 'Staples':
-        return AppColors.cream;
-      case 'Fruits':
-        return AppColors.peach;
-      case 'Dairy':
-        return AppColors.mint;
-      default:
-        return AppColors.mint;
-    }
-  }
+  Color _softColor() => AppColors.cream;
 
   @override
   Widget build(BuildContext context) {
@@ -1366,11 +1347,12 @@ class _IngredientTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: selected ? baseColor : softColor,
+        color: AppColors.cream,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(14),
           side: BorderSide(
-            color: selected ? baseColor : baseColor.withValues(alpha: .35),
+            color: AppColors.ink,
+            width: selected ? 1.8 : 1.2,
           ),
         ),
         child: InkWell(
@@ -1390,8 +1372,8 @@ class _IngredientTag extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: selected ? Colors.white : baseColor,
-                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                      fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
                       fontSize: 13,
                     ),
                   ),
