@@ -9,8 +9,41 @@ import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
 
-class PantryScreen extends StatelessWidget {
+class PantryScreen extends StatefulWidget {
   const PantryScreen({super.key});
+
+  @override
+  State<PantryScreen> createState() => _PantryScreenState();
+}
+
+class _PantryScreenState extends State<PantryScreen> {
+  bool _autoTrackExpiry = true;
+  bool _expiryPreferenceLoaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final profile = context.read<ProfileViewModel>().profile;
+    if (!_expiryPreferenceLoaded && profile != null) {
+      _autoTrackExpiry = profile.preferences['auto_track_expiry'] != false;
+      _expiryPreferenceLoaded = true;
+    }
+  }
+
+  Future<void> _setAutoTrackExpiry(bool enabled) async {
+    setState(() => _autoTrackExpiry = enabled);
+    final profileVm = context.read<ProfileViewModel>();
+    final profile = profileVm.profile;
+    if (profile == null) return;
+    await profileVm.save(
+      profile.copyWith(
+        preferences: {
+          ...profile.preferences,
+          'auto_track_expiry': enabled,
+        },
+      ),
+    );
+  }
 
   Future<void> _openForm(
     BuildContext context, [
@@ -27,6 +60,7 @@ class PantryScreen extends StatelessWidget {
         value: pantry,
         child: PantryItemForm(
           item: item,
+          autoTrackExpiryDefault: _autoTrackExpiry,
           confirmBeforeSave: confirmBeforeSave,
           reviewMessage: reviewMessage,
         ),
@@ -37,6 +71,40 @@ class PantryScreen extends StatelessWidget {
         const SnackBar(content: Text('Pantry item saved.')),
       );
       context.read<RecipeViewModel>().refreshRecommendations();
+    }
+  }
+
+  Future<void> _chooseAddMethod(BuildContext context) async {
+    final method = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Wrap(
+          children: [
+            const ListTile(
+              title: Text('Add purchase', style: TextStyle(fontWeight: FontWeight.w900)),
+              subtitle: Text('Choose how to add groceries to your pantry.'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Add manually'),
+              onTap: () => Navigator.pop(sheetContext, 'manual'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.document_scanner_outlined),
+              title: const Text('Scan ingredients'),
+              subtitle: const Text('Use a photo to identify food items.'),
+              onTap: () => Navigator.pop(sheetContext, 'scan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted || method == null) return;
+    if (method == 'scan') {
+      await _scan(context);
+    } else {
+      await _openForm(context);
     }
   }
 
@@ -127,7 +195,9 @@ class PantryScreen extends StatelessWidget {
       quantity: 1,
       unit: unit,
       purchaseDate: now,
-      expiryDate: now.add(Duration(days: shelfDays)),
+      expiryDate: _autoTrackExpiry
+          ? now.add(Duration(days: shelfDays))
+          : null,
       category: category,
       source: 'ai_scan',
       remark: 'AI scan from $imageName. Please verify the suggested details.',
@@ -370,6 +440,37 @@ class PantryScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
               child: Column(
                 children: [
+                  Row(
+                    children: [
+                      const Expanded(child: Text('Your Pantry', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
+                      IconButton(
+                        tooltip: 'Delete expired items',
+                        onPressed: () => _deleteExpired(context),
+                        icon: const Icon(Icons.delete_sweep_outlined),
+                      ),
+                      FilledButton.icon(
+                        onPressed: () => _chooseAddMethod(context),
+                        icon: const Icon(Icons.add_shopping_cart_outlined),
+                        label: const Text('Add purchase'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    value: _autoTrackExpiry,
+                    title: const Text(
+                      'Auto-track expiry',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: const Text(
+                      'Estimate expiry for new items without a date. You can override any item.',
+                      style: TextStyle(fontSize: 11, color: AppColors.muted),
+                    ),
+                    onChanged: _setAutoTrackExpiry,
+                  ),
+                  const SizedBox(height: 4),
                   TextField(
                     onChanged: vm.search,
                     decoration: const InputDecoration(
@@ -426,9 +527,9 @@ class PantryScreen extends StatelessWidget {
                                     icon: Icons.kitchen_outlined,
                                     title: 'Your pantry is empty',
                                     message:
-                                        'Add a purchase directly or use AI Scan to reduce typing.',
+                                        'Add a purchase manually or scan a photo to reduce typing.',
                                     action: FilledButton.icon(
-                                      onPressed: () => _openForm(context),
+                                      onPressed: () => _chooseAddMethod(context),
                                       icon: const Icon(Icons.add),
                                       label: const Text('Add first item'),
                                     ),
@@ -484,46 +585,7 @@ class PantryScreen extends StatelessWidget {
             ),
           ],
         ),
-        Positioned(
-          right: 18,
-          bottom: 18,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              FloatingActionButton.small(
-                heroTag: 'clear-expired-pantry',
-                onPressed: () => _deleteExpired(context),
-                tooltip: 'Delete all expired items',
-                backgroundColor: AppColors.cream,
-                foregroundColor: AppColors.ink,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(16)),
-                  side: BorderSide(color: AppColors.ink, width: 1.6),
-                ),
-                child: const Icon(Icons.delete_sweep_outlined),
-              ),
-              const SizedBox(height: 10),
-              FloatingActionButton.small(
-                heroTag: 'scan-pantry',
-                onPressed: () => _scan(context),
-                backgroundColor: AppColors.cream,
-                foregroundColor: AppColors.ink,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(16)),
-                  side: BorderSide(color: AppColors.ink, width: 1.6),
-                ),
-                child: const Icon(Icons.document_scanner_outlined),
-              ),
-              const SizedBox(height: 10),
-              FloatingActionButton.extended(
-                heroTag: 'add-pantry',
-                onPressed: () => _openForm(context),
-                icon: const Icon(Icons.add),
-                label: const Text('Add purchase'),
-              ),
-            ],
-          ),
-        ),
+      
       ],
     );
   }
@@ -701,11 +763,13 @@ class PantryItemForm extends StatefulWidget {
   const PantryItemForm({
     super.key,
     this.item,
+    this.autoTrackExpiryDefault = true,
     this.confirmBeforeSave = false,
     this.reviewMessage,
   });
 
   final PantryItem? item;
+  final bool autoTrackExpiryDefault;
   final bool confirmBeforeSave;
   final String? reviewMessage;
 
@@ -762,7 +826,11 @@ class _PantryItemFormState extends State<PantryItemForm> {
     _category = _categories.contains(item?.category) ? item!.category : 'other';
     _purchaseDate = item?.purchaseDate ?? (_isNew ? DateTime.now() : null);
     _expiryDate = item?.expiryDate;
-    _autoTrackExpiry = item?.expiryDate == null;
+    _autoTrackExpiry = item == null
+        ? widget.autoTrackExpiryDefault
+        : item.source == 'auto_expiry' ||
+            (item.source == 'ai_scan' && widget.autoTrackExpiryDefault) ||
+            (item.expiryDate == null && widget.autoTrackExpiryDefault);
   }
 
   @override
@@ -820,15 +888,18 @@ class _PantryItemFormState extends State<PantryItemForm> {
       quantity: double.parse(_quantity.text),
       unit: _unit.text.trim(),
       purchaseDate: _purchaseDate,
-      expiryDate: _expiryDate ??
-          (_autoTrackExpiry ? _estimatedExpiryDate : null),
+      expiryDate: _autoTrackExpiry ? _estimatedExpiryDate : _expiryDate,
       category: _category,
       brand: _brand.text.trim(),
       remark: _remark.text.trim(),
       lowStockThreshold: double.parse(
         _threshold.text.isEmpty ? '0' : _threshold.text,
       ),
-      source: existing?.source ?? 'manual',
+      source: _autoTrackExpiry
+          ? 'auto_expiry'
+          : existing?.source == 'auto_expiry'
+              ? 'manual'
+              : existing?.source ?? 'manual',
     );
   }
 
@@ -1038,7 +1109,7 @@ class _PantryItemFormState extends State<PantryItemForm> {
                 label: _autoTrackExpiry
                     ? 'Estimated expiry date'
                     : 'Expiry date',
-                value: _expiryDate ?? (_autoTrackExpiry ? _estimatedExpiryDate : null),
+                value: _autoTrackExpiry ? _estimatedExpiryDate : _expiryDate,
                 icon: _autoTrackExpiry ? Icons.auto_awesome_outlined : Icons.event_outlined,
                 onTap: () => _chooseDateTime(true),
                 allowClear: true,

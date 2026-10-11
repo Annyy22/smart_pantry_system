@@ -9,6 +9,7 @@ import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/recipe_image.dart';
+import '../widgets/ingredient_thumbnail.dart';
 import 'enhanced_cooking_guide_screen.dart';
 
 class RecipeDetailScreen extends StatefulWidget {
@@ -157,153 +158,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     );
   }
 
-  Future<void> _confirmCooking() async {
-    // Keep the dialog's portion selector inside the dialog state. Updating the
-    // page State alone does not rebuild an already-open dialog route.
-    var selectedServings = _servings < 1 ? 1.0 : _servings;
-    final confirmedServings = await showDialog<double>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Confirm Portion Size'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _recipe.isHowToCook
-                    ? 'Choose how many servings you cooked. This recipe uses original quantities: history will be saved, but update pantry amounts manually after cooking.'
-                    : 'Choose how many servings you cooked. Pantry quantities will be deducted using this portion size.',
-              ),
-              const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.cream,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton.filledTonal(
-                      onPressed: selectedServings <= 1
-                          ? null
-                          : () => setDialogState(() => selectedServings -= 1),
-                      icon: const Icon(Icons.remove),
-                    ),
-                    SizedBox(
-                      width: 112,
-                      child: Column(
-                        children: [
-                          Text(
-                            '${selectedServings.toInt()}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 28,
-                            ),
-                          ),
-                          Text(
-                            selectedServings == 1 ? 'serving' : 'servings',
-                            style: const TextStyle(color: AppColors.muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton.filledTonal(
-                      onPressed: () =>
-                          setDialogState(() => selectedServings += 1),
-                      icon: const Icon(Icons.add),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Not yet'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, selectedServings),
-              child: const Text('I cooked this'),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (confirmedServings == null || !mounted) return;
-    setState(() => _servings = confirmedServings);
-
-    final vm = context.read<RecipeViewModel>();
-    final ok = await vm.confirmCooking(_recipe, confirmedServings);
-    if (!mounted) return;
-    if (ok) {
-      await Future.wait([
-        context.read<PantryViewModel>().load(),
-        context.read<ShoppingViewModel>().load(),
-      ]);
-
-      // Cooking history is supplementary to the recipe detail route. A missing
-      // provider must never prevent the user from viewing or confirming a recipe.
-      try {
-        await context.read<CookingHistoryViewModel>().load();
-      } catch (_) {
-        // The history screen reloads itself when opened.
-      }
-
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _recipe.isHowToCook
-                ? 'Cooking saved to history. Update used pantry quantities manually.'
-                : 'Cooking confirmed for ${confirmedServings.toInt()} ${confirmedServings == 1 ? 'serving' : 'servings'}. Pantry quantities and shortages were updated.',
-          ),
-        ),
-      );
-    } else {
-      showError(context, vm.error);
-    }
-  }
-
-  Future<void> _addMissingToShoppingList() async {
-    if (_recipe.isHowToCook) {
-      final shopping = context.read<ShoppingViewModel>();
-      await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        builder: (_) => ChangeNotifierProvider.value(
-          value: shopping,
-          child: _SourceShoppingEditor(recipe: _recipe),
-        ),
-      );
-      return;
-    }
-    final vm = context.read<RecipeViewModel>();
-    final added = await vm.addMissingToShoppingList(_recipe, _servings);
-    if (!mounted) return;
-    if (added == null) {
-      showError(context, vm.error);
-      return;
-    }
-    await context.read<ShoppingViewModel>().load();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          added == 0
-              ? 'You already have enough ingredients for this recipe.'
-              : '$added missing ingredient${added == 1 ? '' : 's'} added to the shopping list.',
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final recipe = _recipe;
@@ -421,43 +275,39 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             ?.copyWith(fontWeight: FontWeight.w900, color: AppColors.ink),
                       ),
                       const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                      Row(
                         children: [
-                          Chip(
-                            avatar: const Icon(Icons.schedule, size: 18),
-                            label: Text(recipe.timeLabel),
-                          ),
-                          Chip(
-                            avatar: const Icon(
-                              Icons.signal_cellular_alt,
-                              size: 18,
+                          Expanded(
+                            child: Column(
+                              children: [
+                                const Icon(Icons.schedule, size: 18, color: AppColors.primary),
+                                const SizedBox(height: 4),
+                                Text(recipe.timeLabel, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                              ],
                             ),
-                            label: Text(recipe.difficulty),
                           ),
-                          Chip(
-                            avatar: const Icon(Icons.people_outline, size: 18),
-                            label: Text('${_servings.toInt()} servings'),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                const Icon(Icons.signal_cellular_alt, size: 18, color: AppColors.primary),
+                                const SizedBox(height: 4),
+                                Text(recipe.difficulty, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                              ],
+                            ),
                           ),
-                          if (recipe.calories != null)
-                            Chip(
-                              avatar: const Icon(
-                                Icons.local_fire_department_outlined,
-                                size: 18,
-                              ),
-                              label: Text('${recipe.calories} kcal'),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                const Icon(Icons.local_fire_department_outlined, size: 18, color: AppColors.primary),
+                                const SizedBox(height: 4),
+                                Text(
+                                  recipe.protein != null && recipe.protein! >= 20 ? 'High protein' : 'Balanced',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                ),
+                              ],
                             ),
-                          if (recipe.protein != null)
-                            Chip(
-                              avatar: const Icon(
-                                Icons.fitness_center,
-                                size: 18,
-                              ),
-                              label: Text(
-                                '${quantityLabel(recipe.protein! * _scale)} g protein',
-                              ),
-                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 12),
@@ -470,162 +320,51 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                           height: 1.45,
                         ),
                       ),
-                      if (recipe.isHowToCook) ...[
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Classic Home Cooking',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        const Text(
-                          'Original portion guide. Quantities are displayed based on the master chef recipe.',
-                          style: TextStyle(color: AppColors.muted),
-                        ),
-                      ],
-                      const SizedBox(height: 24),
-                      Row(
-                        children: [
-                          const Expanded(child: _SketchSectionHeading(title: 'Ingredients', doodle: '🥕')),
-                          IconButton.filledTonal(
-                            onPressed: _servings <= 1
-                                ? null
-                                : () => setState(() => _servings--),
-                            icon: const Icon(Icons.remove),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(
-                              '${_servings.toInt()}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                          IconButton.filledTonal(
-                            onPressed: () => setState(() => _servings++),
-                            icon: const Icon(Icons.add),
-                          ),
-                        ],
-                      ),
+                      const SizedBox(height: 20),
+                      const _SketchSectionHeading(title: 'Ingredients', doodle: '🥕'),
                       const SizedBox(height: 10),
-                      ...recipe.ingredients.map(
-                        (ingredient) => Card(
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
                           color: AppColors.paper,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            side: const BorderSide(color: AppColors.ink, width: 1.3),
-                          ),
-                          child: ListTile(
-                            leading: SizedBox(
-                              width: 42,
-                              height: 42,
-                              child: Center(
-                                child: Text(
-                                  ingredient.name.toLowerCase().contains('tomato')
-                                      ? '🍅'
-                                      : ingredient.name.toLowerCase().contains('egg')
-                                          ? '🥚'
-                                          : ingredient.name.toLowerCase().contains('onion')
-                                              ? '🧅'
-                                              : '🥕',
-                                  style: const TextStyle(fontSize: 26),
-                                ),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: AppColors.ink.withValues(alpha: .12), width: 1),
+                        ),
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < recipe.ingredients.length; i++) ...[
+                              if (i > 0) const Divider(height: 14, thickness: .5),
+                              Row(
+                                children: [
+                                  IngredientThumbnail(
+                                    name: recipe.ingredients[i].name,
+                                    size: 48,
+                                    borderRadius: 12,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      recipe.ingredients[i].name,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    recipe.isHowToCook
+                                        ? 'Original amount'
+                                        : '${quantityLabel(recipe.ingredients[i].quantity * _scale)} ${recipe.ingredients[i].unit}',
+                                    textAlign: TextAlign.end,
+                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                                  ),
+                                ],
                               ),
-                            ),
-                            title: Text(
-                              ingredient.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            trailing: Text(
-                              recipe.isHowToCook
-                                  ? 'Original amount'
-                                  : '${quantityLabel(ingredient.quantity * _scale)} ${ingredient.unit}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            subtitle: ingredient.note == null
-                                ? null
-                                : Text(ingredient.note!),
-                          ),
+                            ],
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      const _SketchSectionHeading(title: 'Cooking Guide', doodle: '🍜'),
-                      const SizedBox(height: 10),
-                      if (recipe.instructions.isNotEmpty) ...[
-                        const Text(
-                          'Follow the steps below, or use the cooking guide when you are ready.',
-                          style: TextStyle(
-                            color: AppColors.muted,
-                            height: 1.4,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        ...recipe.instructions.indexed.map(
-                          (entry) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Card(
-                              color: AppColors.paper,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(18),
-                                side: const BorderSide(color: AppColors.ink, width: 1.5),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      width: 36,
-                                      height: 36,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primary,
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(color: AppColors.ink, width: 1.4),
-                                      ),
-                                      child: Text(
-                                        '${entry.$1 + 1}',
-                                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        entry.$2,
-                                        style: const TextStyle(height: 1.5),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton.icon(
-                            onPressed: loading ? null : _confirmCooking,
-                            icon: const Icon(Icons.check_circle_outline),
-                            label: const Text('Finished — Mark as Cooked'),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                      Text(
-                        recipe.description.trim().isEmpty
-                            ? 'Recipe details and cooking guidance for ${recipe.title}.'
-                            : recipe.description,
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          height: 1.45,
-                        ),
-                      ),
+
                     ],
                   ),
                 ),
@@ -635,30 +374,17 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         ],
       ),
       bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: loading ? null : _addMissingToShoppingList,
-                icon: const Icon(Icons.add_shopping_cart_rounded),
-                label: Text(
-                  recipe.isHowToCook ? 'Plan Shopping' : 'Buy Missing Ingredients',
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: FilledButton.icon(
-                onPressed:
-                    loading || recipe.instructions.isEmpty ? null : _startCooking,
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: const Text('Start Cooking'),
-              ),
-            ),
-          ],
+        minimum: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: loading || recipe.instructions.isEmpty ? null : _startCooking,
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: const Text('Start Cooking'),
+          ),
         ),
       ),
+
     );
   }
 }
