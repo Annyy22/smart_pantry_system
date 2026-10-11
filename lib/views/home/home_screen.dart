@@ -40,8 +40,9 @@ class HomeScreen extends StatelessWidget {
   String _remaining(DateTime expiry) {
     final difference = expiry.difference(DateTime.now());
     if (difference.isNegative) return 'Expired';
-    if (difference.inHours < 1)
+    if (difference.inHours < 1) {
       return '${difference.inMinutes.clamp(0, 59)} min left';
+    }
     if (difference.inHours < 24) return '${difference.inHours} h left';
     final days = difference.inDays;
     final hours = difference.inHours.remainder(24);
@@ -62,7 +63,7 @@ class HomeScreen extends StatelessWidget {
         .take(3)
         .toList();
     final recommendations = recipes.homeRecommendations;
-remove home health values    return RefreshIndicator(
+    return RefreshIndicator(
       onRefresh: () async {
         await Future.wait([pantry.load(), shopping.load(), health.load()]);
         await recipes.refreshRecommendations(
@@ -310,61 +311,6 @@ class _WeatherSummary extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      );
-}
-
-class _HealthGoal extends StatelessWidget {
-  const _HealthGoal({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.subtitle,
-    required this.color,
-  });
-  final IconData icon;
-  final String label;
-  final String value;
-  final String subtitle;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: AppColors.paper,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.ink, width: 1.35),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColors.peach,
-              offset: Offset(2, 3),
-              blurRadius: 0,
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-          child: Column(
-            children: [
-              Icon(icon, color: color),
-              const SizedBox(height: 7),
-              Text(label, style: const TextStyle(fontSize: 11)),
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style:
-                    const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.muted, fontSize: 9),
-              ),
-            ],
-          ),
         ),
       );
 }

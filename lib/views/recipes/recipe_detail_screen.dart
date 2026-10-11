@@ -309,7 +309,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     final recipe = _recipe;
     final loading =
         _loadingDetails || context.watch<RecipeViewModel>().isLoading;
-    final insight = context.watch<RecipeViewModel>().insightFor(recipe);
     return Scaffold(
       backgroundColor: AppColors.cream,
       appBar: AppBar(

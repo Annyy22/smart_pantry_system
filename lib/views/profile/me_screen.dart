@@ -317,13 +317,14 @@ class MeScreen extends StatelessWidget {
               itemCount: historyEntries.length +
                   (historyEntries.length <= 5 ? 1 : 0),
               itemBuilder: (context, index) {
-                if (index == historyEntries.length)
+                if (index == historyEntries.length) {
                   return _AddRecipeTile(
                     key: const ValueKey<String>('me-history-add'),
                     title: 'Cook something new',
                     message: 'Completed recipes appear here.',
                     onTap: onBrowseRecipes,
                   );
+                }
                 final entry = historyEntries[index];
                 return _PortraitRecipeTile(
                   title: entry.recipeTitle,
@@ -340,9 +341,12 @@ class MeScreen extends StatelessWidget {
                         showError(context, recipeVm.error);
                       }
                     } catch (_) {
-                      if (context.mounted)
-                        showError(context,
-                            'Could not load this recipe. Please try again.');
+                      if (context.mounted) {
+                        showError(
+                          context,
+                          'Could not load this recipe. Please try again.',
+                        );
+                      }
                     }
                   },
                 );
@@ -569,13 +573,14 @@ class _RecipeLibraryGrid extends StatelessWidget {
         ),
         itemCount: recipes.length + (recipes.length <= 5 ? 1 : 0),
         itemBuilder: (context, index) {
-          if (index == recipes.length)
+          if (index == recipes.length) {
             return _AddRecipeTile(
-              key: ValueKey<String>('${storageKey}-add'),
+              key: ValueKey<String>('$storageKey-add'),
               title: emptyTitle,
               message: emptyMessage,
               onTap: onBrowse,
             );
+          }
           final recipe = recipes[index];
           return _PortraitRecipeTile(
             title: recipe.title,
