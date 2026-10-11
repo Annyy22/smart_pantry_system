@@ -55,6 +55,7 @@ class HomeScreen extends StatelessWidget {
     final pantry = context.watch<PantryViewModel>();
     final recipes = context.watch<RecipeViewModel>();
     final shopping = context.watch<ShoppingViewModel>();
+    final health = context.watch<HealthViewModel>();
     final profile = context.watch<ProfileViewModel>().profile;
     final expiring = pantry.items
         .where((item) => item.expiryStatus == ExpiryStatus.expiringSoon)
