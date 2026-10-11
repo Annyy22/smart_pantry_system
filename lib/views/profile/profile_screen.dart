@@ -419,7 +419,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 14),
                 const Divider(height: 28),
-                const Divider(height: 28),
                 const _PreferenceLabel('Preferred meal types'),
                 Wrap(
                   spacing: 8,
