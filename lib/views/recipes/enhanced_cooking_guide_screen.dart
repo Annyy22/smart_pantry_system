@@ -2,9 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
+import '../../viewmodels/viewmodels.dart';
+import '../widgets/ingredient_thumbnail.dart';
 import 'cooking_guide_screen.dart';
 
 class EnhancedCookingGuideScreen extends StatefulWidget {
@@ -155,53 +158,96 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       'Read the full instruction first, prepare the needed ingredients, then complete the action.',
   };
 
-  Future<void> _completeGuide() async {
-    setState(() => _completed.add(_step));
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        child: Padding(
-          padding: const EdgeInsets.all(26),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: .5, end: 1),
-            duration: const Duration(milliseconds: 650),
-            curve: Curves.elasticOut,
-            builder: (context, scale, child) =>
-                Transform.scale(scale: scale, child: child),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const CircleAvatar(
-                  radius: 44,
-                  backgroundColor: AppColors.mint,
-                  foregroundColor: AppColors.ink,
-                  child: Icon(Icons.celebration, size: 46),
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'Cooking guide complete!',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: Color(0xFF43251F)),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'You completed all ${widget.recipe.instructions.length} guided steps for ${widget.recipe.title}.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.ink, height: 1.4),
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    icon: const Icon(Icons.check),
-                    label: const Text('Finish'),
-                  ),
-                ),
-              ],
-            ),
+  Future<void> _deductPantryIngredients() async {
+    final pantry = context.read<PantryViewModel>();
+    await pantry.load();
+    var deducted = 0;
+    for (final ingredient in widget.recipe.ingredients) {
+      final required = ingredient.quantity;
+      if (required <= 0) continue;
+      final index = pantry.items.indexWhere((item) =>
+          item.name.trim().toLowerCase() == ingredient.name.trim().toLowerCase() &&
+          item.unit.trim().toLowerCase() == ingredient.unit.trim().toLowerCase());
+      if (index < 0) continue;
+      final item = pantry.items[index];
+      final remaining = item.quantity - required;
+      if (remaining <= 0) {
+        await pantry.delete(item.id);
+      } else {
+        await pantry.save(
+          PantryItem(
+            id: item.id,
+            userId: item.userId,
+            pantryId: item.pantryId,
+            ingredientId: item.ingredientId,
+            name: item.name,
+            quantity: remaining,
+            unit: item.unit,
+            purchaseDate: item.purchaseDate,
+            expiryDate: item.expiryDate,
+            category: item.category,
+            brand: item.brand,
+            remark: item.remark,
+            lowStockThreshold: item.lowStockThreshold,
+            source: item.source,
+          ),
+          isNew: false,
+        );
+      }
+      deducted++;
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            deducted == 0
+                ? 'No matching pantry quantities were changed.'
+                : 'Updated pantry quantities for $deducted ingredient(s).',
           ),
         ),
+      );
+    }
+  }
+
+  Future<void> _completeGuide() async {
+    final cooked = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Did you cook this recipe?'),
+        content: const Text(
+          'Your pantry quantities will only change if you confirm that you actually cooked it. You can finish the guide without changing your pantry.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Just browsing'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.restaurant),
+            label: const Text('Yes, I cooked it'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (cooked == true) await _deductPantryIngredients();
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cooking guide complete!'),
+        content: Text(
+          cooked == true
+              ? 'Great job! Your matching pantry quantities have been updated.'
+              : 'You finished viewing the steps. Your pantry was not changed.',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Done'),
+          ),
+        ],
       ),
     );
     if (mounted) Navigator.pop(context);
@@ -226,24 +272,10 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       appBar: AppBar(
         backgroundColor: AppColors.cream,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
-          'Cooking Guide',
-          style: TextStyle(
-            color: Color(0xFF43251F),
-            fontWeight: FontWeight.w900,
-          ),
+        title: Text(
+          'Step ${_step + 1} of ${instructions.length}',
+          style: const TextStyle(color: Color(0xFF43251F), fontWeight: FontWeight.w900),
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Center(
-              child: Text(
-                '${_step + 1}/${instructions.length}',
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
-        ],
       ),
       body: SafeArea(
         child: Column(
@@ -264,250 +296,70 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(18, 12, 18, 120),
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF237D69),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.ink, width: 1),
-                        ),
-                        child: Text(
-                          '${_step + 1}',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _step == 0 ? 'Prepare the ingredients' : _actionHeading(_action),
-                          style: const TextStyle(color: Color(0xFF43251F), fontSize: 19, fontWeight: FontWeight.w900),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Replay animation',
-                        onPressed: () {
-                          _animation..reset()..repeat();
-                        },
-                        icon: const Icon(Icons.replay, color: Color(0xFF237D69)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  if (mentioned.isNotEmpty)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.mint,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: const Color(0xFF43251F),
-                          width: 1.4,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Text(
-                            _ingredientEmoji(mentioned.first.name),
-                            style: const TextStyle(fontSize: 30),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Ingredient',
-                                  style: TextStyle(
-                                    color: const Color(0xFF43251F),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  mentioned.first.name,
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  const SizedBox(height: 4),
                   AnimatedBuilder(
                     animation: _animation,
-                    builder: (context, _) {
-                      final pulse =
-                          .97 +
-                          .03 * math.sin(_animation.value * math.pi * 2).abs();
-                      return Transform.scale(
-                        scale: pulse,
-                        child: Container(
-                          height: 360,
-                          decoration: BoxDecoration(
-                            color: AppColors.paper,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: AppColors.ink, width: 1.6),
-                            boxShadow: const [
-                              BoxShadow(color: AppColors.peach, offset: Offset(3, 4), blurRadius: 0),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(20),
-                            child: CustomPaint(
-                              painter: CookingActionPainter(
-                                progress: _animation.value,
-                                action: _action,
-                                instruction: _instruction,
-                                ingredientName: mentioned.isEmpty
-                                    ? null
-                                    : mentioned.first.name,
-                                ingredientQuantity: mentioned.isEmpty
-                                    ? null
-                                    : mentioned.first.quantity,
-                                ingredientUnit: mentioned.isEmpty
-                                    ? null
-                                    : mentioned.first.unit,
-                              ),
-                            ),
-                          ),
+                    builder: (context, _) => SizedBox(
+                      width: double.infinity,
+                      height: 300,
+                      child: CustomPaint(
+                        painter: CookingActionPainter(
+                          progress: _animation.value,
+                          action: _action,
+                          instruction: _instruction,
+                          ingredientName: mentioned.isEmpty ? null : mentioned.first.name,
+                          ingredientQuantity: mentioned.isEmpty ? null : mentioned.first.quantity,
+                          ingredientUnit: mentioned.isEmpty ? null : mentioned.first.unit,
                         ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 20),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 380),
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: const Offset(.08, 0),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
                       ),
                     ),
-                    child: Column(
-                      key: ValueKey(_step),
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _instruction,
-                          style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(
-                                color: const Color(0xFF43251F),
-                                fontWeight: FontWeight.w900,
-                                height: 1.35,
-                              ),
-                        ),
-                        const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.all(13),
-                          decoration: BoxDecoration(
-                            color: AppColors.cream,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: AppColors.ink,
-                              width: 1.4,
-                            ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(
-                                Icons.tips_and_updates_outlined,
-                                color: const Color(0xFF43251F),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  _guidance(_action),
-                                  style: const TextStyle(height: 1.35, color: Color(0xFF43251F)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    _instruction,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      height: 1.35,
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _guidance(_action),
+                    style: const TextStyle(color: AppColors.muted, height: 1.45),
                   ),
                   if (mentioned.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Ingredients in this step',
-                      style: TextStyle(fontWeight: FontWeight.w900),
-                    ),
+                    const SizedBox(height: 18),
+                    const Text('Ingredients used in this step', style: TextStyle(fontWeight: FontWeight.w900)),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 7,
-                      runSpacing: 7,
-                      children: [
-                        for (final ingredient in mentioned)
-                          Chip(
-                            avatar: const Icon(Icons.restaurant, size: 16),
-                            label: Text(ingredient.name),
-                          ),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: 18),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    child: complete
-                        ? Container(
-                            key: const ValueKey('complete'),
-                            padding: const EdgeInsets.all(13),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE7F3EA),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: AppColors.ink, width: 1.4),
-                            ),
-                            child: const Row(
-                              children: [
-                                Icon(
-                                  Icons.check_circle,
-                                  color: AppColors.green,
-                                ),
-                                SizedBox(width: 9),
-                                Expanded(
-                                  child: Text(
-                                    'Step completed — continue when you are ready.',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : SizedBox(
-                            key: const ValueKey('mark'),
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF43251F),
-                                side: const BorderSide(color: AppColors.ink, width: 1.5),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                                textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                    for (final ingredient in mentioned)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          color: AppColors.paper,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.ink.withValues(alpha: .14), width: 1),
+                        ),
+                        child: Row(
+                          children: [
+                            IngredientThumbnail(name: ingredient.name, size: 46, borderRadius: 10),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(ingredient.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                                  const SizedBox(height: 2),
+                                  Text('${quantityLabel(ingredient.quantity)} ${ingredient.unit}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                                ],
                               ),
-                              onPressed: () =>
-                                  setState(() => _completed.add(_step)),
-                              icon: const Icon(Icons.check_circle_outline),
-                              label: const Text('Mark this step complete'),
                             ),
-                          ),
-                  ),
+                          ],
+                        ),
+                      ),
+                  ],
+
                 ],
               ),
             ),
