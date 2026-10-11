@@ -71,7 +71,10 @@ class RecipeSanitizer {
     for (final key in keys) {
       result = result.replaceAll(key, _translations[key]!);
     }
-    return result;
+    return result
+        .replaceAll(_chineseRegExp, '')
+        .replaceAll(RegExp(r'\\s+'), ' ')
+        .trim();
   }
 
   static String sanitizeTitle(String title) {
