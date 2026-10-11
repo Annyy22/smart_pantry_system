@@ -598,12 +598,18 @@ class _DiscoveryAction extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Card(
-        color: color,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          color: color,
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.ink, width: 1.5),
+          border: Border.all(color: AppColors.ink, width: 1.5),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1F43251F),
+              blurRadius: 0,
+              offset: Offset(2, 3),
+            ),
+          ],
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
