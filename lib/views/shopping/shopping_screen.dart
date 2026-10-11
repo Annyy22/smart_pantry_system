@@ -861,6 +861,8 @@ class _Summary extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Icon(icon, color: color, size: 21),
+            const SizedBox(height: 4),
             Text(
               '$value',
               style: TextStyle(
@@ -869,10 +871,8 @@ class _Summary extends StatelessWidget {
                 fontWeight: FontWeight.w900,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 1),
             Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 5),
-            Icon(icon, color: color, size: 21),
           ],
         ),
       );
