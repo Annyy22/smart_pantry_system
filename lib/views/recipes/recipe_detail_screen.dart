@@ -311,9 +311,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         _loadingDetails || context.watch<RecipeViewModel>().isLoading;
     final insight = context.watch<RecipeViewModel>().insightFor(recipe);
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF8EE),
+      backgroundColor: AppColors.cream,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFF8EE),
+        backgroundColor: AppColors.cream,
         surfaceTintColor: Colors.transparent,
         title: const Text('Recipe Details', style: TextStyle(color: Color(0xFF43251F), fontWeight: FontWeight.w900)),
         actions: [
@@ -373,8 +373,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                         Container(
                           height: 220,
                           decoration: BoxDecoration(
-                            color: AppColors.cream,
+                            color: AppColors.paper,
                             borderRadius: BorderRadius.circular(26),
+                            border: Border.all(color: AppColors.ink, width: 1.6),
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(23),
@@ -418,7 +419,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                         style: Theme.of(context)
                             .textTheme
                             .headlineMedium
-                            ?.copyWith(fontWeight: FontWeight.w900, color: const Color(0xFF43251F)),
+                            ?.copyWith(fontWeight: FontWeight.w900, color: AppColors.ink),
                       ),
                       const SizedBox(height: 8),
                       Wrap(
@@ -534,11 +535,11 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       const SizedBox(height: 10),
                       ...recipe.ingredients.map(
                         (ingredient) => Card(
-                          color: AppColors.cream,
+                          color: AppColors.paper,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
-                            side: BorderSide(color: const Color(0xFF43251F).withValues(alpha: .12), width: 1),
+                            side: const BorderSide(color: AppColors.ink, width: 1.3),
                           ),
                           child: ListTile(
                             leading: SizedBox(
@@ -593,11 +594,11 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                           (entry) => Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: Card(
-                              color: AppColors.cream,
+                              color: AppColors.paper,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(18),
-                                side: const BorderSide(color: Color(0xFF43251F), width: 1.4),
+                                side: const BorderSide(color: AppColors.ink, width: 1.5),
                               ),
                               child: Padding(
                                 padding: const EdgeInsets.all(14),
@@ -609,9 +610,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                       height: 36,
                                       alignment: Alignment.center,
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFC94735),
+                                        color: AppColors.primary,
                                         borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(color: const Color(0xFF43251F), width: 1.4),
+                                        border: Border.all(color: AppColors.ink, width: 1.4),
                                       ),
                                       child: Text(
                                         '${entry.$1 + 1}',
