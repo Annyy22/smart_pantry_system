@@ -89,7 +89,6 @@ remove home health values    return RefreshIndicator(
               ],
             ),
           const SizedBox(height: 18),
-          const SizedBox(height: 8),
           SectionTitle(
             'Expiring Soon',
             action: TextButton(
