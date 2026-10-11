@@ -107,24 +107,40 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
       );
     } else {
       final listChildren = <Widget>[
-        Row(
-          children: [
-            Expanded(
-              child: _Summary(
-                label: 'Remaining',
-                value: active.length,
-                color: AppColors.primary,
-              ),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.paper,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: AppColors.ink.withValues(alpha: .12),
+              width: 1,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _Summary(
-                label: 'Purchased',
-                value: purchased.length,
-                color: AppColors.green,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _Summary(
+                  label: 'To Buy',
+                  value: active.length,
+                  color: AppColors.primary,
+                  icon: Icons.shopping_cart_outlined,
+                ),
               ),
-            ),
-          ],
+              Container(
+                width: 0.5,
+                height: 76,
+                color: AppColors.ink.withValues(alpha: .35),
+              ),
+              Expanded(
+                child: _Summary(
+                  label: 'Purchased',
+                  value: purchased.length,
+                  color: AppColors.green,
+                  icon: Icons.check_circle_outline,
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 18),
         Row(
@@ -832,30 +848,34 @@ class _Summary extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
+    required this.icon,
   });
   final String label;
   final int value;
   final Color color;
+  final IconData icon;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(18),
-      child: Row(
-        children: [
-          CircleAvatar(
-            backgroundColor: color.withValues(alpha: .13),
-            child: Text(
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
               '$value',
-              style: TextStyle(color: color, fontWeight: FontWeight.w800),
+              style: TextStyle(
+                color: color,
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-        ],
-      ),
-    ),
-  );
+            const SizedBox(height: 2),
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 5),
+            Icon(icon, color: color, size: 21),
+          ],
+        ),
+      );
 }
 
 class _ShoppingTile extends StatelessWidget {
@@ -891,11 +911,14 @@ class _ShoppingTile extends StatelessWidget {
           width: 1,
         ),
       ),
-      child: InkWell(
+      child: Material(
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(18),
-        onTap: selectionMode ? onSelect : onEdit,
-        onLongPress: onSelect,
-        child: Padding(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: selectionMode ? onSelect : onEdit,
+          onLongPress: onSelect,
+          child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Row(
             children: [
