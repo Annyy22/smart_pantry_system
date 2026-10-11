@@ -213,47 +213,23 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   }
 
   Future<void> _completeGuide() async {
-    final cooked = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Did you cook this recipe?'),
-        content: const Text(
-          'Your pantry quantities will only change if you confirm that you actually cooked it. You can finish the guide without changing your pantry.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Just browsing'),
-          ),
-          FilledButton.icon(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            icon: const Icon(Icons.restaurant),
-            label: const Text('Yes, I cooked it'),
-          ),
-        ],
-      ),
-    );
+    final history = context.read<CookingHistoryViewModel>();
+    final saved = await history.recordCompleted(widget.recipe);
     if (!mounted) return;
-    if (cooked == true) await _deductPantryIngredients();
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Cooking guide complete!'),
-        content: Text(
-          cooked == true
-              ? 'Great job! Your matching pantry quantities have been updated.'
-              : 'You finished viewing the steps. Your pantry was not changed.',
+    if (!saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(history.error ?? 'Could not save this recipe to your cooking history.'),
         ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Done'),
-          ),
-        ],
-      ),
-    );
+      );
+      return;
+    }
+    await _deductPantryIngredients();
     if (mounted) Navigator.pop(context);
+  }
+
+  void _justBrowsing() {
+    Navigator.pop(context);
   }
 
   @override
@@ -371,51 +347,77 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.all(16),
         child: Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF43251F),
-                  side: const BorderSide(color: Color(0xFF43251F), width: 1.5),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  textStyle: const TextStyle(fontWeight: FontWeight.w800),
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                ),
-                onPressed: _step == 0 ? null : () => _goTo(_step - 1),
-                icon: const Icon(Icons.arrow_back),
-                label: const Text('Previous'),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFC94735),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: AppColors.ink, width: 1.6),
+          children: _step == instructions.length - 1
+              ? [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF43251F),
+                        side: const BorderSide(color: Color(0xFF43251F), width: 1.5),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                      ),
+                      onPressed: _justBrowsing,
+                      icon: const Icon(Icons.visibility_outlined),
+                      label: const Text('Just browsing'),
+                    ),
                   ),
-                  elevation: 0,
-                  textStyle: const TextStyle(fontWeight: FontWeight.w900),
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                ),
-                onPressed: _step == instructions.length - 1
-                    ? _completeGuide
-                    : () {
-                                            _goTo(_step + 1);
-                      },
-                icon: Icon(
-                  _step == instructions.length - 1
-                      ? Icons.celebration
-                      : Icons.arrow_forward,
-                ),
-                label: Text(
-                  _step == instructions.length - 1 ? 'Finish' : 'Next step',
-                ),
-              ),
-            ),
-          ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFC94735),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: const BorderSide(color: AppColors.ink, width: 1.6),
+                        ),
+                        elevation: 0,
+                        textStyle: const TextStyle(fontWeight: FontWeight.w900),
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                      ),
+                      onPressed: _completeGuide,
+                      icon: const Icon(Icons.check_circle_outline),
+                      label: const Text('Finish step'),
+                    ),
+                  ),
+                ]
+              : [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF43251F),
+                        side: const BorderSide(color: Color(0xFF43251F), width: 1.5),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                      ),
+                      onPressed: _step == 0 ? null : () => _goTo(_step - 1),
+                      icon: const Icon(Icons.arrow_back),
+                      label: const Text('Previous'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFC94735),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: const BorderSide(color: AppColors.ink, width: 1.6),
+                        ),
+                        elevation: 0,
+                        textStyle: const TextStyle(fontWeight: FontWeight.w900),
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                      ),
+                      onPressed: () => _goTo(_step + 1),
+                      icon: const Icon(Icons.arrow_forward),
+                      label: const Text('Next step'),
+                    ),
+                  ),
+                ],
         ),
       ),
     );
