@@ -39,15 +39,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final Set<String> _cuisines = {};
   final Set<String> _meals = {};
   final Set<String> _goals = {};
+  static const _allergyOptions = ['Peanuts', 'Tree nuts', 'Shellfish', 'Eggs', 'Milk', 'Soy', 'Wheat', 'Fish', 'Sesame'];
+  static const _restrictionOptions = ['Halal', 'Vegetarian', 'Vegan', 'Gluten-free', 'Dairy-free', 'Low-sodium'];
+  final Set<String> _selectedAllergies = {};
+  final Set<String> _selectedRestrictions = {};
 
   void _initialize(Profile profile, {bool force = false}) {
     if (_initialized && !force) return;
     _initialized = true;
     _name.text = profile.displayName;
-    _allergies.text = profile.allergies.join(', ');
-    _restrictions.text = profile.dietaryRestrictions.join(', ');
-    _favoriteFoods.text = profile.favoriteFoods.join(', ');
-    _dislikedFoods.text = profile.dislikedFoods.join(', ');
+    _selectedAllergies
+      ..clear()
+      ..addAll(_allergyOptions.where((option) => profile.allergies.any((value) => value.toLowerCase() == option.toLowerCase())));
+    _allergies.text = profile.allergies.where((value) => !_allergyOptions.any((option) => value.toLowerCase() == option.toLowerCase())).join(', ');
+    _selectedRestrictions
+      ..clear()
+      ..addAll(_restrictionOptions.where((option) => profile.dietaryRestrictions.any((value) => value.toLowerCase() == option.toLowerCase())));
+    _restrictions.text = profile.dietaryRestrictions.where((value) => !_restrictionOptions.any((option) => value.toLowerCase() == option.toLowerCase())).join(', ');
+    _favoriteFoods.text = '';
+    _dislikedFoods.text = '';
     _goal = profile.healthGoal;
     _dietaryLifestyle = profile.dietaryLifestyle;
     _spiceLevel = profile.spiceLevel;
@@ -95,12 +105,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       avatarUrl: avatarUrl,
       preferences: {...current.preferences}..remove('bio'),
       displayName: _name.text.trim(),
-      favoriteFoods: _list(_favoriteFoods.text),
-      dislikedFoods: _list(_dislikedFoods.text),
-      allergies: _list(_allergies.text),
-      dietaryRestrictions: _list(_restrictions.text),
+      favoriteFoods: const [],
+      dislikedFoods: const [],
+      allergies: [..._selectedAllergies, ..._list(_allergies.text)],
+      dietaryRestrictions: [..._selectedRestrictions, ..._list(_restrictions.text)],
       dietaryLifestyle: _dietaryLifestyle,
-      preferredCuisines: _cuisines.toList(),
+      preferredCuisines: const [],
       preferredMealTypes: _meals.toList(),
       goals: _goals.toList(),
       healthGoal: _goal,
@@ -262,7 +272,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
     _initialize(profile);
-    return Scaffold(
+    return Theme(
+      data: Theme.of(context).copyWith(
+        inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: AppColors.ink.withValues(alpha: .08), width: .6),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: AppColors.ink.withValues(alpha: .08), width: .6),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: AppColors.primary, width: 1.2),
+          ),
+        ),
+      ),
+      child: Scaffold(
       appBar: AppBar(
         title: const Text(
           'Edit Profile',
@@ -359,61 +386,62 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       setState(() => _dietaryLifestyle = values.first),
                 ),
                 const SizedBox(height: 14),
-                TextField(
-                  controller: _allergies,
-                  decoration: const InputDecoration(
-                    labelText: 'Allergies',
-                    hintText: 'e.g. peanuts, shellfish',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _restrictions,
-                  decoration: const InputDecoration(
-                    labelText: 'Dietary restrictions',
-                    hintText: 'e.g. halal, gluten-free',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _favoriteFoods,
-                  decoration: const InputDecoration(
-                    labelText: 'Favorite foods',
-                    hintText: 'Separate with commas',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _dislikedFoods,
-                  decoration: const InputDecoration(
-                    labelText: 'Foods you dislike',
-                    hintText: 'Separate with commas',
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const _PreferenceLabel('Preferred cuisines'),
+                const _PreferenceLabel('Allergies'),
                 Wrap(
                   spacing: 8,
-                  runSpacing: 6,
+                  runSpacing: 4,
                   children: [
-                    for (final value in const [
-                      'Malaysian',
-                      'Chinese',
-                      'Indian',
-                      'Italian',
-                      'Japanese',
-                    ])
+                    for (final option in _allergyOptions)
                       FilterChip(
-                        label: Text(value),
-                        selected: _cuisines.contains(value),
-                        onSelected: (selected) => setState(
-                          () => selected
-                              ? _cuisines.add(value)
-                              : _cuisines.remove(value),
-                        ),
+                        label: Text(option),
+                        selected: _selectedAllergies.contains(option),
+                        onSelected: (selected) => setState(() {
+                          if (selected) {
+                            _selectedAllergies.add(option);
+                          } else {
+                            _selectedAllergies.remove(option);
+                          }
+                        }),
                       ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _allergies,
+                  decoration: const InputDecoration(
+                    labelText: 'Other allergies (optional)',
+                    hintText: 'Add any allergy not listed above',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const _PreferenceLabel('Dietary restrictions'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final option in _restrictionOptions)
+                      FilterChip(
+                        label: Text(option),
+                        selected: _selectedRestrictions.contains(option),
+                        onSelected: (selected) => setState(() {
+                          if (selected) {
+                            _selectedRestrictions.add(option);
+                          } else {
+                            _selectedRestrictions.remove(option);
+                          }
+                        }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _restrictions,
+                  decoration: const InputDecoration(
+                    labelText: 'Other dietary restrictions (optional)',
+                    hintText: 'Add a restriction not listed above',
+                  ),
+                ),
+                const SizedBox(height: 8),
                 const SizedBox(height: 14),
                 const _PreferenceLabel('Preferred meal types'),
                 Wrap(
@@ -471,7 +499,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     for (final entry in const {
                       'eat_healthier': 'Eat Healthier',
-                      'save_money': 'Save Money',
                       'reduce_waste': 'Reduce Waste',
                       'learn_to_cook': 'Learn to Cook',
                       'save_time': 'Save Time',
@@ -486,77 +513,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                   ],
-                ),
-              ],
-            ),
-            _ProfileSectionCard(
-              title: 'Cooking preferences',
-              children: [
-                DropdownButtonFormField<String>(
-                  initialValue: _spiceLevel,
-                  decoration: const InputDecoration(labelText: 'Spice level'),
-                  items: const [
-                    DropdownMenuItem(value: 'mild', child: Text('Mild')),
-                    DropdownMenuItem(value: 'medium', child: Text('Medium')),
-                    DropdownMenuItem(value: 'hot', child: Text('Hot')),
-                  ],
-                  onChanged: (value) =>
-                      setState(() => _spiceLevel = value ?? 'medium'),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  initialValue: _oilLevel,
-                  decoration: const InputDecoration(labelText: 'Oil preference'),
-                  items: const [
-                    DropdownMenuItem(value: 'low', child: Text('Low')),
-                    DropdownMenuItem(value: 'medium', child: Text('Medium')),
-                    DropdownMenuItem(value: 'high', child: Text('High')),
-                  ],
-                  onChanged: (value) =>
-                      setState(() => _oilLevel = value ?? 'medium'),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  initialValue: _saltLevel,
-                  decoration: const InputDecoration(labelText: 'Salt preference'),
-                  items: const [
-                    DropdownMenuItem(value: 'low', child: Text('Low')),
-                    DropdownMenuItem(value: 'medium', child: Text('Medium')),
-                    DropdownMenuItem(value: 'high', child: Text('High')),
-                  ],
-                  onChanged: (value) =>
-                      setState(() => _saltLevel = value ?? 'medium'),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<int>(
-                  initialValue: _maxPrepTime,
-                  decoration:
-                      const InputDecoration(labelText: 'Maximum cooking time'),
-                  items: const [
-                    DropdownMenuItem(value: 20, child: Text('Up to 20 minutes')),
-                    DropdownMenuItem(value: 30, child: Text('Up to 30 minutes')),
-                    DropdownMenuItem(value: 45, child: Text('Up to 45 minutes')),
-                    DropdownMenuItem(value: 60, child: Text('Up to 60 minutes')),
-                    DropdownMenuItem(value: 90, child: Text('Up to 90 minutes')),
-                  ],
-                  onChanged: (value) =>
-                      setState(() => _maxPrepTime = value ?? 60),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  _servingPreference == 6
-                      ? 'Household size · 6+ people'
-                      : 'Household size · $_servingPreference ${_servingPreference == 1 ? 'person' : 'people'}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                Slider(
-                  value: _servingPreference.toDouble(),
-                  min: 1,
-                  max: 6,
-                  divisions: 5,
-                  label: _servingPreference == 6 ? '6+' : '$_servingPreference',
-                  onChanged: (value) =>
-                      setState(() => _servingPreference = value.round()),
                 ),
               ],
             ),
@@ -633,6 +589,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
       ),
+      ),
     );
   }
 }
@@ -670,7 +627,7 @@ class _ProfileSectionCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.paper,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.ink.withValues(alpha: .10), width: 1),
+          border: Border.all(color: AppColors.ink.withValues(alpha: .045), width: .5),
         ),
         child: Padding(
           padding: padding,
