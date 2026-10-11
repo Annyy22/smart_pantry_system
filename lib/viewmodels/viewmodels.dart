@@ -622,6 +622,15 @@ class CookingHistoryViewModel extends LoadableViewModel {
   final SmartPantryRepository _repository;
   List<CookingHistoryEntry> entries = [];
 
+  Future<bool> recordCompleted(Recipe recipe) async {
+    final ok = await command(() => _repository.recordCookingHistory(
+          recipe.id,
+          recipe.baseServings <= 0 ? 1 : recipe.baseServings,
+        ));
+    if (ok) await load();
+    return ok;
+  }
+
   Future<void> load() async {
     final loaded = await guard(_repository.getCookingHistory);
     if (loaded != null) {
