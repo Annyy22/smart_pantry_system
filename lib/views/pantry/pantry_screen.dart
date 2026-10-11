@@ -26,7 +26,9 @@ class _PantryScreenState extends State<PantryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final pantry = context.read<PantryViewModel>();
-      if (!pantry.isLoading) pantry.load();
+      // Always join the ViewModel's in-flight load. The shell may have started
+      // loading just before this screen was mounted.
+      pantry.load();
       final profile = context.read<ProfileViewModel>();
       if (profile.profile == null && !profile.isLoading) profile.load();
     });
