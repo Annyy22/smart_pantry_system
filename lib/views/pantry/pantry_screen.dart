@@ -195,7 +195,9 @@ class _PantryScreenState extends State<PantryScreen> {
       quantity: 1,
       unit: unit,
       purchaseDate: now,
-      expiryDate: now.add(Duration(days: shelfDays)),
+      expiryDate: _autoTrackExpiry
+          ? now.add(Duration(days: shelfDays))
+          : null,
       category: category,
       source: 'ai_scan',
       remark: 'AI scan from $imageName. Please verify the suggested details.',
