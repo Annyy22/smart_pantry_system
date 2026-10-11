@@ -114,12 +114,15 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       const RecipesScreen(),
       const HealthScreen(showAppBar: false),
       MeScreen(onBrowseRecipes: () => _navigate(2)),
+      const ShoppingScreen(),
     ];
     return Scaffold(
       appBar: AppBar(
         title: _index == 3
             ? const Text('Health Dashboard')
-            : const BrandMark(compact: true),
+            : _index == 5
+                ? const Text('Shopping List')
+                : const BrandMark(compact: true),
         actions: [
           Consumer<NotificationViewModel>(
             builder: (context, notifications, _) => IconButton(
@@ -135,24 +138,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
           IconButton(
             tooltip: 'Shopping list',
-            onPressed: () {
-              final shopping = context.read<ShoppingViewModel>();
-              final pantry = context.read<PantryViewModel>();
-              final recipes = context.read<RecipeViewModel>();
-              Navigator.push<void>(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => MultiProvider(
-                    providers: [
-                      ChangeNotifierProvider.value(value: shopping),
-                      ChangeNotifierProvider.value(value: pantry),
-                      ChangeNotifierProvider.value(value: recipes),
-                    ],
-                    child: const ShoppingScreen(),
-                  ),
-                ),
-              );
-            },
+            onPressed: () => _navigate(5),
             icon: const Icon(Icons.shopping_cart_outlined),
           ),
         ],
@@ -222,6 +208,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                   label: 'Me',
                 );
               },
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.shopping_cart_outlined),
+              selectedIcon: Icon(Icons.shopping_cart),
+              label: 'Shopping',
             ),
           ],
         ),
