@@ -701,7 +701,7 @@ class _RecipeTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              height: 225,
+              height: 190,
               width: double.infinity,
               child: Stack(
                 fit: StackFit.expand,
@@ -773,7 +773,7 @@ class _RecipeTile extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.fromLTRB(12, 11, 12, 9),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -820,7 +820,7 @@ class _RecipeTile extends StatelessWidget {
                         fontSize: 12,
                       ),
                     ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 5),
                   Row(
                     children: [
                       const Icon(
