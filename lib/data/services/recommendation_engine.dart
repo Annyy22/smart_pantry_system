@@ -51,12 +51,21 @@ class RecommendationEngine {
     final ranked = <String, RecommendationInsight>{};
     for (final recipe in recipes) {
       final allergens = recipe.allergenTags
-          .map((value) => value.toLowerCase())
+          .map((value) => value.trim().toLowerCase())
           .toSet();
-      if (allergies.any(allergens.contains)) continue;
+      final ingredientNames = recipe.ingredients
+          .map((ingredient) => ingredient.name.trim().toLowerCase())
+          .toList();
+      // Treat either an explicit allergen tag or a matching ingredient name
+      // as unsafe. A saved allergy must exclude the recipe, not merely lower
+      // its recommendation score.
+      final hasAllergen = allergies.any((allergy) =>
+          allergens.contains(allergy) ||
+          ingredientNames.any((name) => name.contains(allergy)));
+      if (hasAllergen) continue;
 
       final tags = recipe.dietaryTags
-          .map((value) => value.toLowerCase())
+          .map((value) => value.trim().toLowerCase().replaceAll('_', '-'))
           .toSet();
       if (restrictions.contains('vegan') && !tags.contains('vegan')) continue;
       if (restrictions.contains('vegetarian') &&
@@ -64,6 +73,36 @@ class RecommendationEngine {
           !tags.contains('vegan')) {
         continue;
       }
+      // For safety-related dietary restrictions, only show recipes explicitly
+      // tagged as compliant. Untagged recipes cannot be assumed to be safe.
+      const complianceTags = {
+        'halal': {'halal'},
+        'gluten-free': {'gluten-free', 'glutenfree'},
+        'dairy-free': {'dairy-free', 'dairyfree'},
+        'low-sodium': {'low-sodium', 'low-salt'},
+      };
+      var restrictionMismatch = false;
+      for (final restriction in restrictions) {
+        final requiredTags = complianceTags[restriction];
+        if (requiredTags != null &&
+            !requiredTags.any(tags.contains)) {
+          restrictionMismatch = true;
+          break;
+        }
+        if (requiredTags == null &&
+            restriction != 'vegan' &&
+            restriction != 'vegetarian') {
+          final avoidPhrase = restriction
+              .replaceFirst(RegExp(r'^(no|avoid|without)\\s+'), '')
+              .trim();
+          if (avoidPhrase.isNotEmpty &&
+              ingredientNames.any((name) => name.contains(avoidPhrase))) {
+            restrictionMismatch = true;
+            break;
+          }
+        }
+      }
+      if (restrictionMismatch) continue;
 
       var score = 0.0;
       final reasons = <String>[];
