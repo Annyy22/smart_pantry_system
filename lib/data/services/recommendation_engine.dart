@@ -59,9 +59,25 @@ class RecommendationEngine {
       // Treat either an explicit allergen tag or a matching ingredient name
       // as unsafe. A saved allergy must exclude the recipe, not merely lower
       // its recommendation score.
+      bool matchesAllergy(String allergy, String value) {
+        final terms = switch (allergy) {
+          'peanuts' => ['peanut', 'groundnut'],
+          'tree nuts' => ['almond', 'cashew', 'walnut', 'pistachio', 'hazelnut', 'pecan', 'macadamia', 'nut'],
+          'shellfish' => ['shellfish', 'shrimp', 'prawn', 'crab', 'lobster', 'clam', 'mussel', 'oyster'],
+          'eggs' => ['egg'],
+          'milk' => ['milk', 'dairy', 'cheese', 'butter', 'cream', 'yogurt', 'yoghurt'],
+          'soy' => ['soy', 'soya', 'tofu'],
+          'wheat' => ['wheat', 'flour', 'bread', 'pasta', 'noodle'],
+          'fish' => ['fish', 'salmon', 'tuna', 'cod', 'anchovy', 'sardine'],
+          'sesame' => ['sesame', 'tahini'],
+          _ => [allergy],
+        };
+        return terms.any(value.contains);
+      }
+
       final hasAllergen = allergies.any((allergy) =>
-          allergens.contains(allergy) ||
-          ingredientNames.any((name) => name.contains(allergy)));
+          allergens.any((tag) => matchesAllergy(allergy, tag)) ||
+          ingredientNames.any((name) => matchesAllergy(allergy, name)));
       if (hasAllergen) continue;
 
       final tags = recipe.dietaryTags
