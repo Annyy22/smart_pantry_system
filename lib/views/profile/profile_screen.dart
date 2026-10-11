@@ -665,12 +665,19 @@ class _ProfileSectionCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => Card(
-        elevation: 0,
+  Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(bottom: 14),
-        shape: RoundedRectangleBorder(
+        decoration: BoxDecoration(
+          color: AppColors.paper,
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.ink, width: 1.5),
+          border: Border.all(color: AppColors.ink, width: 1.5),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1F43251F),
+              blurRadius: 0,
+              offset: Offset(2, 3),
+            ),
+          ],
         ),
         child: Padding(
           padding: padding,
