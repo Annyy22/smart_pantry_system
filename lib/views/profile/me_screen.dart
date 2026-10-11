@@ -395,7 +395,7 @@ class _ProfileSettingsDrawer extends StatelessWidget {
               decoration: const BoxDecoration(
                 color: AppColors.peach,
                 border: Border(
-                  bottom: BorderSide(color: AppColors.ink, width: 1.5),
+                  bottom: BorderSide(color: AppColors.line, width: 1),
                 ),
               ),
               child: Row(
@@ -434,45 +434,32 @@ class _ProfileSettingsDrawer extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 children: [
                   ListTile(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: const BorderSide(color: AppColors.line),
-                    ),
-                    tileColor: AppColors.paper,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
                     leading: const Icon(Icons.manage_accounts_outlined),
                     title: const Text('Edit Profile & Preferences'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _closeThen(context, onEditProfile),
                   ),
+                  const Divider(height: 1, indent: 20, endIndent: 20),
                   ListTile(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: const BorderSide(color: AppColors.line),
-                    ),
-                    tileColor: AppColors.paper,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
                     leading: const Icon(Icons.favorite_outline),
                     title: const Text('Health Connect & History'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _closeThen(context, onHealth),
                   ),
+                  const Divider(height: 1, indent: 20, endIndent: 20),
                   ListTile(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: const BorderSide(color: AppColors.line),
-                    ),
-                    tileColor: AppColors.paper,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
                     leading: const Icon(Icons.schedule_outlined),
                     title: const Text('Recent History'),
                     subtitle: const Text('Recipes viewed in the last 30 days'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _closeThen(context, onRecent),
                   ),
+                  const Divider(height: 1, indent: 20, endIndent: 20),
                   ListTile(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: const BorderSide(color: AppColors.line),
-                    ),
-                    tileColor: AppColors.paper,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
                     leading: const Icon(Icons.history),
                     title: const Text('Cooking History'),
                     trailing: const Icon(Icons.chevron_right),
@@ -485,7 +472,7 @@ class _ProfileSettingsDrawer extends StatelessWidget {
             ListTile(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppColors.red, width: 1.2),
+                side: BorderSide.none,
               ),
               iconColor: AppColors.red,
               textColor: AppColors.red,
