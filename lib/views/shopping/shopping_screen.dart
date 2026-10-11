@@ -114,7 +114,6 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                 label: 'To Buy',
                 value: active.length,
                 color: AppColors.primary,
-                icon: Icons.shopping_cart_outlined,
               ),
             ),
             const SizedBox(width: 10),
@@ -123,7 +122,6 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                 label: 'Purchased',
                 value: purchased.length,
                 color: AppColors.green,
-                icon: Icons.check_circle_outline,
               ),
             ),
           ],
@@ -834,42 +832,29 @@ class _Summary extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
-    required this.icon,
   });
   final String label;
   final int value;
   final Color color;
-  final IconData icon;
 
   @override
   Widget build(BuildContext context) => Card(
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(18),
           child: Row(
             children: [
               CircleAvatar(
-                radius: 18,
                 backgroundColor: color.withValues(alpha: .13),
-                child: Icon(icon, color: color, size: 18),
+                child: Text(
+                  '$value',
+                  style: TextStyle(color: color, fontWeight: FontWeight.w800),
+                ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '$value',
-                      style: TextStyle(
-                        color: color,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      label,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ],
+                child: Text(
+                  label,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
             ],
