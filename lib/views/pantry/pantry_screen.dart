@@ -18,6 +18,32 @@ class PantryScreen extends StatefulWidget {
 
 class _PantryScreenState extends State<PantryScreen> {
   bool _autoTrackExpiry = true;
+  bool _expiryPreferenceLoaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final profile = context.read<ProfileViewModel>().profile;
+    if (!_expiryPreferenceLoaded && profile != null) {
+      _autoTrackExpiry = profile.preferences['auto_track_expiry'] != false;
+      _expiryPreferenceLoaded = true;
+    }
+  }
+
+  Future<void> _setAutoTrackExpiry(bool enabled) async {
+    setState(() => _autoTrackExpiry = enabled);
+    final profileVm = context.read<ProfileViewModel>();
+    final profile = profileVm.profile;
+    if (profile == null) return;
+    await profileVm.save(
+      profile.copyWith(
+        preferences: {
+          ...profile.preferences,
+          'auto_track_expiry': enabled,
+        },
+      ),
+    );
+  }
 
   Future<void> _openForm(
     BuildContext context, [
@@ -440,7 +466,7 @@ class _PantryScreenState extends State<PantryScreen> {
                       'Estimate expiry for new items without a date. You can override any item.',
                       style: TextStyle(fontSize: 11, color: AppColors.muted),
                     ),
-                    onChanged: (enabled) => setState(() => _autoTrackExpiry = enabled),
+                    onChanged: _setAutoTrackExpiry,
                   ),
                   const SizedBox(height: 4),
                   TextField(
