@@ -493,10 +493,10 @@ class _RecipesScreenState extends State<RecipesScreen> {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(18, 6, 18, 28),
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 28),
               sliver: SliverGrid(
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 420,
+                  maxCrossAxisExtent: 500,
                   mainAxisExtent: 410,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
@@ -1412,10 +1412,10 @@ class _IngredientResultsScreen extends StatelessWidget {
                 message: 'Try selecting fewer ingredients and search again.',
               )
             : GridView.builder(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.fromLTRB(10, 12, 10, 20),
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 420,
-                  mainAxisExtent: 320,
+                  maxCrossAxisExtent: 500,
+                  mainAxisExtent: 410,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
                 ),
