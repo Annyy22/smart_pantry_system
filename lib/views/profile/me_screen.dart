@@ -661,7 +661,7 @@ class _PortraitRecipeTile extends StatelessWidget {
                 width: double.infinity,
                 height: double.infinity,
               ),
-              const DecoratedBox(
+              DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
