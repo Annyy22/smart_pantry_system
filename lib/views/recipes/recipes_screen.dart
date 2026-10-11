@@ -595,7 +595,14 @@ class _DiscoveryAction extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.ink.withValues(alpha: .10), width: 1),
+          border: Border.all(color: AppColors.ink, width: 1.4),
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.peach,
+              offset: Offset(3, 3),
+              blurRadius: 0,
+            ),
+          ],
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
