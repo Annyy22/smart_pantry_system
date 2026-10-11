@@ -443,7 +443,9 @@ class Recipe {
     for (final section in text.split(RegExp(r'^##\s+', multiLine: true))) {
       if ((section.startsWith('计算') || section.startsWith('Quantities')) &&
           section.contains('\n')) {
-        return section.substring(section.indexOf('\n') + 1).trim();
+        return RecipeSanitizer.sanitizeText(
+          section.substring(section.indexOf('\n') + 1).trim(),
+        );
       }
     }
     return null;
