@@ -155,42 +155,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             },
             icon: const Icon(Icons.shopping_cart_outlined),
           ),
-          Consumer<ProfileViewModel>(
-            builder: (context, vm, _) {
-              final profile = vm.profile;
-              final name = profile?.displayName.trim();
-              final fallback = name == null || name.isEmpty
-                  ? 'S'
-                  : name[0].toUpperCase();
-              return Padding(
-                padding: const EdgeInsets.only(left: 2, right: 10),
-                child: Tooltip(
-                  message: 'Me',
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => _navigate(4),
-                    child: CircleAvatar(
-                      radius: 17,
-                      backgroundColor: AppColors.peach,
-                      foregroundColor: AppColors.primary,
-                      backgroundImage:
-                          profile?.avatarUrl?.trim().isNotEmpty == true
-                          ? NetworkImage(profile!.avatarUrl!)
-                          : null,
-                      child: profile?.avatarUrl?.trim().isNotEmpty == true
-                          ? null
-                          : Text(
-                              fallback,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
         ],
       ),
       body: KeyedSubtree(
@@ -207,31 +171,58 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         child: NavigationBar(
           selectedIndex: _index,
           onDestinationSelected: _navigate,
-          destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.kitchen_outlined),
-            selectedIcon: Icon(Icons.kitchen),
-            label: 'Pantry',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.restaurant_menu),
-            label: 'Recipes',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.health_and_safety_outlined),
-            selectedIcon: Icon(Icons.health_and_safety),
-            label: 'Health',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Me',
-          ),
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Home',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.kitchen_outlined),
+              selectedIcon: Icon(Icons.kitchen),
+              label: 'Pantry',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.restaurant_menu),
+              label: 'Recipes',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.health_and_safety_outlined),
+              selectedIcon: Icon(Icons.health_and_safety),
+              label: 'Health',
+            ),
+            Consumer<ProfileViewModel>(
+              builder: (context, vm, _) {
+                final profile = vm.profile;
+                final name = profile?.displayName.trim();
+                final fallback = name == null || name.isEmpty
+                    ? 'S'
+                    : name[0].toUpperCase();
+                final hasAvatar = profile?.avatarUrl?.trim().isNotEmpty == true;
+                Widget avatar(double radius) => CircleAvatar(
+                      radius: radius,
+                      backgroundColor: AppColors.peach,
+                      foregroundColor: AppColors.primary,
+                      backgroundImage: hasAvatar
+                          ? NetworkImage(profile!.avatarUrl!)
+                          : null,
+                      child: hasAvatar
+                          ? null
+                          : Text(
+                              fallback,
+                              style: TextStyle(
+                                fontSize: radius * .75,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                    );
+                return NavigationDestination(
+                  icon: avatar(12),
+                  selectedIcon: avatar(13),
+                  label: 'Me',
+                );
+              },
+            ),
           ],
         ),
       ),
