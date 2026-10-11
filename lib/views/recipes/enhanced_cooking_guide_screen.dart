@@ -24,6 +24,16 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   Timer? _actionTimer;
   int _step = 0;
   int _actionIndex = 0;
+  int _fallbackActionIndex = 0;
+  static const List<CookingAction> _fallbackActions = [
+    CookingAction.prepare,
+    CookingAction.chop,
+    CookingAction.mix,
+    CookingAction.pour,
+    CookingAction.season,
+    CookingAction.fry,
+    CookingAction.serve,
+  ];
 
   @override
   void initState() {
@@ -39,7 +49,15 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
           MediaQuery.disableAnimationsOf(context)) {
         return;
       }
-      setState(() => _actionIndex = (_actionIndex + 1) % _actions.length);
+      setState(() {
+        _actionIndex = (_actionIndex + 1) % _actions.length;
+        if (_actions.length == 1) {
+          // A single-action instruction still gets a more lively guided
+          // animation by alternating to a related preparation motion.
+          _actionIndex = 0;
+          _fallbackActionIndex = (_fallbackActionIndex + 1) % _fallbackActions.length;
+        }
+      });
       _animation
         ..reset()
         ..repeat();
@@ -56,14 +74,18 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   String get _instruction => widget.recipe.instructions[_step];
   List<CookingAction> get _actions =>
       CookingActionDetector.detectAll(_instruction);
-  CookingAction get _action =>
-      _actions[_actionIndex.clamp(0, _actions.length - 1)];
+  CookingAction get _action => _actions.length == 1
+      ? (_fallbackActionIndex == 0
+          ? _actions.first
+          : _fallbackActions[_fallbackActionIndex % _fallbackActions.length])
+      : _actions[_actionIndex.clamp(0, _actions.length - 1)];
 
   void _goTo(int index) {
     if (widget.recipe.instructions.isEmpty) return;
     setState(() {
       _step = index.clamp(0, widget.recipe.instructions.length - 1).toInt();
       _actionIndex = 0;
+      _fallbackActionIndex = 0;
     });
     _animation
       ..reset()
