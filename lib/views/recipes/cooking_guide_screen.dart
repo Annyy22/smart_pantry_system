@@ -58,7 +58,12 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
     final action = CookingActionDetector.detect(instruction);
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.recipe.title)),
+      backgroundColor: AppColors.cream,
+      appBar: AppBar(
+        title: Text(widget.recipe.title),
+        backgroundColor: AppColors.cream,
+        surfaceTintColor: Colors.transparent,
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -97,8 +102,12 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                     builder: (context, _) => Container(
                       height: 300,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFF4EC),
+                        color: AppColors.paper,
                         borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: AppColors.ink, width: 1.6),
+                        boxShadow: const [
+                          BoxShadow(color: AppColors.peach, offset: Offset(3, 4), blurRadius: 0),
+                        ],
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(28),
@@ -330,7 +339,7 @@ class CookingActionPainter extends CustomPainter {
     );
 
     final line = _paint(
-      const Color(0xFFE8D3BE),
+      AppColors.peach,
       style: PaintingStyle.stroke,
       width: 2,
     );
@@ -395,12 +404,12 @@ class CookingActionPainter extends CustomPainter {
       0,
       math.pi,
       false,
-      _paint(const Color(0xFFB84E32), style: PaintingStyle.stroke, width: 8),
+      _paint(AppColors.primary, style: PaintingStyle.stroke, width: 8),
     );
     canvas.drawLine(
       Offset(center.dx - width / 2, center.dy + 52),
       Offset(center.dx + width / 2, center.dy + 52),
-      _paint(const Color(0xFF7E4B33), width: 5),
+      _paint(AppColors.ink, width: 5),
     );
   }
 
@@ -408,7 +417,7 @@ class CookingActionPainter extends CustomPainter {
     Canvas canvas,
     Offset a,
     Offset b, {
-    Color color = const Color(0xFFE59B43),
+    Color color = AppColors.primary,
     double width = 3,
     double dash = 8,
     double gap = 6,
@@ -1050,7 +1059,7 @@ class CookingActionPainter extends CustomPainter {
         canvas,
         cards[i].$1.translate(0, 18),
         Offset(target.dx, target.dy - 20),
-        color: const Color(0xFFE59B43),
+        color: AppColors.primary,
         width: 2.5,
       );
     }
