@@ -29,19 +29,25 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     super.initState();
     _animation = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2200),
-    )..repeat();
-    _actionTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      duration: const Duration(milliseconds: 1800),
+    )..repeat(reverse: true);
+    _actionTimer = Timer.periodic(const Duration(milliseconds: 2600), (_) {
       if (!mounted ||
           widget.recipe.instructions.isEmpty ||
           MediaQuery.disableAnimationsOf(context)) {
         return;
       }
-      // Keep the illustration tied to the current instruction. Animate the
-      // movement within that illustration instead of switching actions.
+      // Cycle through every action detected in this instruction, like a short
+      // game animation sequence, rather than looping one frozen pose forever.
+      final actions = _actions;
+      if (actions.length > 1) {
+        setState(() {
+          _actionIndex = (_actionIndex + 1) % actions.length;
+        });
+      }
       _animation
         ..reset()
-        ..repeat();
+        ..forward();
     });
   }
 
@@ -67,7 +73,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     });
     _animation
       ..reset()
-      ..repeat();
+      ..repeat(reverse: true);
   }
 
   List<RecipeIngredient> get _mentionedIngredients {
