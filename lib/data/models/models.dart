@@ -293,18 +293,25 @@ class ShoppingItem {
   final String? recipeTitle;
   final DateTime? purchasedAt;
 
-  factory ShoppingItem.fromJson(Map<String, dynamic> json) => ShoppingItem(
-        id: json['id'] as String,
-        name: json['item_name'] as String,
-        quantity: _double(json['quantity']),
-        unit: (json['unit'] ?? '') as String,
-        isPurchased: (json['is_purchased'] ?? false) as bool,
-        recipeId: json['recipe_id'] as String?,
-        source: (json['source'] ?? 'manual') as String,
-        recipeTitle:
-            (json['recipes'] as Map<String, dynamic>?)?['title'] as String?,
-        purchasedAt: _date(json['purchased_at']),
-      );
+  factory ShoppingItem.fromJson(Map<String, dynamic> json) {
+    final relation = json['recipes'];
+    final recipe = relation is Map
+        ? Map<String, dynamic>.from(relation)
+        : relation is List && relation.isNotEmpty && relation.first is Map
+            ? Map<String, dynamic>.from(relation.first as Map)
+            : null;
+    return ShoppingItem(
+      id: (json['id'] ?? '').toString(),
+      name: (json['item_name'] ?? json['name'] ?? 'Shopping item').toString(),
+      quantity: _double(json['quantity']),
+      unit: (json['unit'] ?? '').toString(),
+      isPurchased: json['is_purchased'] == true,
+      recipeId: json['recipe_id']?.toString(),
+      source: (json['source'] ?? 'manual').toString(),
+      recipeTitle: recipe?['title']?.toString(),
+      purchasedAt: _date(json['purchased_at']),
+    );
+  }
 }
 
 class CookingHistoryEntry {
