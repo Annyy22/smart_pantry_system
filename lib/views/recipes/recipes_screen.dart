@@ -497,7 +497,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
               sliver: SliverGrid(
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 420,
-                  mainAxisExtent: 320,
+                  mainAxisExtent: 410,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
                 ),
@@ -701,7 +701,7 @@ class _RecipeTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              height: 145,
+              height: 225,
               width: double.infinity,
               child: Stack(
                 fit: StackFit.expand,
