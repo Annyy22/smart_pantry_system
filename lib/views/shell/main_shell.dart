@@ -8,6 +8,7 @@ import '../home/home_screen.dart';
 import '../pantry/pantry_screen.dart';
 import '../profile/me_screen.dart';
 import '../recipes/recipes_screen.dart';
+import '../shopping/shopping_screen.dart';
 import '../widgets/common_widgets.dart';
 
 class MainShell extends StatefulWidget {
