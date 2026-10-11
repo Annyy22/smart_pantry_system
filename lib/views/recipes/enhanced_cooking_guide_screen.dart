@@ -23,7 +23,7 @@ class EnhancedCookingGuideScreen extends StatefulWidget {
 class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animation;
-  final Set<int> _completed = {};
+
   Timer? _actionTimer;
   int _step = 0;
   int _actionIndex = 0;
@@ -264,7 +264,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     }
 
     final mentioned = _mentionedIngredients;
-    final complete = _completed.contains(_step);
     final progress = (_step + 1) / instructions.length;
 
     return Scaffold(
@@ -401,8 +400,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                 onPressed: _step == instructions.length - 1
                     ? _completeGuide
                     : () {
-                        setState(() => _completed.add(_step));
-                        _goTo(_step + 1);
+                                            _goTo(_step + 1);
                       },
                 icon: Icon(
                   _step == instructions.length - 1
