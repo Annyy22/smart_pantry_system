@@ -135,14 +135,30 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
           IconButton(
             tooltip: 'Shopping list',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => Scaffold(
-                  appBar: AppBar(title: const Text('Shopping List')),
-                  body: const ShoppingScreen(),
+            onPressed: () {
+              final shopping = context.read<ShoppingViewModel>();
+              final pantry = context.read<PantryViewModel>();
+              final recipes = context.read<RecipeViewModel>();
+              final library = context.read<RecipeLibraryViewModel>();
+              final history = context.read<CookingHistoryViewModel>();
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => MultiProvider(
+                    providers: [
+                      ChangeNotifierProvider.value(value: shopping),
+                      ChangeNotifierProvider.value(value: pantry),
+                      ChangeNotifierProvider.value(value: recipes),
+                      ChangeNotifierProvider.value(value: library),
+                      ChangeNotifierProvider.value(value: history),
+                    ],
+                    child: Scaffold(
+                      appBar: AppBar(title: const Text('Shopping List')),
+                      body: const ShoppingScreen(),
+                    ),
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
             icon: const Icon(Icons.shopping_cart_outlined),
           ),
         ],
