@@ -95,6 +95,25 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
     Widget body;
     if (vm.isLoading && vm.items.isEmpty) {
       body = const Center(child: CircularProgressIndicator());
+    } else if (vm.items.isEmpty && vm.error != null) {
+      body = CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: EmptyState(
+              icon: Icons.error_outline,
+              title: 'Could not load shopping list',
+              message: vm.error!,
+              action: FilledButton.icon(
+                onPressed: vm.load,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Try again'),
+              ),
+            ),
+          ),
+        ],
+      );
     } else if (vm.items.isEmpty) {
       body = const CustomScrollView(
         physics: AlwaysScrollableScrollPhysics(),
