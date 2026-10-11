@@ -21,6 +21,18 @@ class _PantryScreenState extends State<PantryScreen> {
   bool _expiryPreferenceLoaded = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final pantry = context.read<PantryViewModel>();
+      if (!pantry.isLoading) pantry.load();
+      final profile = context.read<ProfileViewModel>();
+      if (profile.profile == null && !profile.isLoading) profile.load();
+    });
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final profile = context.read<ProfileViewModel>().profile;
@@ -523,17 +535,28 @@ class _PantryScreenState extends State<PantryScreen> {
                             child: vm.isLoading
                                 ? const Center(
                                     child: CircularProgressIndicator())
-                                : EmptyState(
-                                    icon: Icons.kitchen_outlined,
-                                    title: 'Your pantry is empty',
-                                    message:
-                                        'Add a purchase manually or scan a photo to reduce typing.',
-                                    action: FilledButton.icon(
-                                      onPressed: () => _chooseAddMethod(context),
-                                      icon: const Icon(Icons.add),
-                                      label: const Text('Add first item'),
-                                    ),
-                                  ),
+                                : vm.error != null
+                                    ? EmptyState(
+                                        icon: Icons.error_outline,
+                                        title: 'Could not load pantry',
+                                        message: vm.error!,
+                                        action: FilledButton.icon(
+                                          onPressed: () => vm.load(),
+                                          icon: const Icon(Icons.refresh),
+                                          label: const Text('Try again'),
+                                        ),
+                                      )
+                                    : EmptyState(
+                                        icon: Icons.kitchen_outlined,
+                                        title: 'Your pantry is empty',
+                                        message:
+                                            'Add a purchase manually or scan a photo to reduce typing.',
+                                        action: FilledButton.icon(
+                                          onPressed: () => _chooseAddMethod(context),
+                                          icon: const Icon(Icons.add),
+                                          label: const Text('Add first item'),
+                                        ),
+                                      ),
                           )
                         ],
                       )
