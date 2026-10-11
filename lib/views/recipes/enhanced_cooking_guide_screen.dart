@@ -24,7 +24,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   Timer? _actionTimer;
   int _step = 0;
   int _actionIndex = 0;
-  int _fallbackActionIndex = 0;
   @override
   void initState() {
     super.initState();
@@ -65,7 +64,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     setState(() {
       _step = index.clamp(0, widget.recipe.instructions.length - 1).toInt();
       _actionIndex = 0;
-      _fallbackActionIndex = 0;
     });
     _animation
       ..reset()
