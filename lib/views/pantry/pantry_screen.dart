@@ -9,8 +9,15 @@ import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
 
-class PantryScreen extends StatelessWidget {
+class PantryScreen extends StatefulWidget {
   const PantryScreen({super.key});
+
+  @override
+  State<PantryScreen> createState() => _PantryScreenState();
+}
+
+class _PantryScreenState extends State<PantryScreen> {
+  bool _autoTrackExpiry = true;
 
   Future<void> _openForm(
     BuildContext context, [
@@ -27,6 +34,7 @@ class PantryScreen extends StatelessWidget {
         value: pantry,
         child: PantryItemForm(
           item: item,
+          autoTrackExpiryDefault: _autoTrackExpiry,
           confirmBeforeSave: confirmBeforeSave,
           reviewMessage: reviewMessage,
         ),
@@ -419,7 +427,22 @@ class PantryScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    value: _autoTrackExpiry,
+                    title: const Text(
+                      'Auto-track expiry',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: const Text(
+                      'Estimate expiry for new items without a date. You can override any item.',
+                      style: TextStyle(fontSize: 11, color: AppColors.muted),
+                    ),
+                    onChanged: (enabled) => setState(() => _autoTrackExpiry = enabled),
+                  ),
+                  const SizedBox(height: 4),
                   TextField(
                     onChanged: vm.search,
                     decoration: const InputDecoration(
@@ -476,9 +499,9 @@ class PantryScreen extends StatelessWidget {
                                     icon: Icons.kitchen_outlined,
                                     title: 'Your pantry is empty',
                                     message:
-                                        'Add a purchase directly or use AI Scan to reduce typing.',
+                                        'Add a purchase manually or scan a photo to reduce typing.',
                                     action: FilledButton.icon(
-                                      onPressed: () => _openForm(context),
+                                      onPressed: () => _chooseAddMethod(context),
                                       icon: const Icon(Icons.add),
                                       label: const Text('Add first item'),
                                     ),
@@ -712,11 +735,13 @@ class PantryItemForm extends StatefulWidget {
   const PantryItemForm({
     super.key,
     this.item,
+    this.autoTrackExpiryDefault = true,
     this.confirmBeforeSave = false,
     this.reviewMessage,
   });
 
   final PantryItem? item;
+  final bool autoTrackExpiryDefault;
   final bool confirmBeforeSave;
   final String? reviewMessage;
 
@@ -773,7 +798,9 @@ class _PantryItemFormState extends State<PantryItemForm> {
     _category = _categories.contains(item?.category) ? item!.category : 'other';
     _purchaseDate = item?.purchaseDate ?? (_isNew ? DateTime.now() : null);
     _expiryDate = item?.expiryDate;
-    _autoTrackExpiry = item?.expiryDate == null;
+    _autoTrackExpiry = item == null
+        ? widget.autoTrackExpiryDefault
+        : item.source == 'auto_expiry' || (item.expiryDate == null && widget.autoTrackExpiryDefault);
   }
 
   @override
@@ -839,7 +866,11 @@ class _PantryItemFormState extends State<PantryItemForm> {
       lowStockThreshold: double.parse(
         _threshold.text.isEmpty ? '0' : _threshold.text,
       ),
-      source: existing?.source ?? 'manual',
+      source: _autoTrackExpiry
+          ? 'auto_expiry'
+          : existing?.source == 'auto_expiry'
+              ? 'manual'
+              : existing?.source ?? 'manual',
     );
   }
 
