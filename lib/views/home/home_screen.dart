@@ -318,6 +318,13 @@ class _WeatherSummary extends StatelessWidget {
           color: AppColors.cream,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppColors.ink, width: 1.8),
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.peach,
+              offset: Offset(3, 3),
+              blurRadius: 0,
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -369,7 +376,14 @@ class _HealthGoal extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.paper,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.ink.withValues(alpha: .10), width: 1),
+          border: Border.all(color: AppColors.ink, width: 1.35),
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.peach,
+              offset: Offset(2, 3),
+              blurRadius: 0,
+            ),
+          ],
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
