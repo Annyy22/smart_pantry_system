@@ -310,77 +310,73 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.all(16),
         child: Row(
-          children: _step == instructions.length - 1
-              ? [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF43251F),
-                        side: const BorderSide(color: Color(0xFF43251F), width: 1.5),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        textStyle: const TextStyle(fontWeight: FontWeight.w800),
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                      ),
-                      onPressed: _justBrowsing,
-                      icon: const Icon(Icons.visibility_outlined),
-                      label: const Text('Just browsing'),
-                    ),
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF43251F),
+                  side: BorderSide(color: AppColors.ink.withValues(alpha: .35), width: 1),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                ),
+                onPressed: _step == 0 ? null : () => _goTo(_step - 1),
+                icon: const Icon(Icons.arrow_back),
+                label: const Text('Previous step'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFC94735),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: AppColors.ink.withValues(alpha: .35), width: 1),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFC94735),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: const BorderSide(color: AppColors.ink, width: 1.6),
+                  elevation: 0,
+                  textStyle: const TextStyle(fontWeight: FontWeight.w900),
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                ),
+                onPressed: () {
+                  if (_step < instructions.length - 1) {
+                    _goTo(_step + 1);
+                    return;
+                  }
+                  showDialog<void>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      backgroundColor: AppColors.cream,
+                      title: const Text('Finish cooking guide?'),
+                      content: const Text(
+                        'You have reached the last step. Would you like to finish and save this recipe to your cooking history?',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () {
+                            Navigator.pop(dialogContext);
+                            _justBrowsing();
+                          },
+                          child: const Text('Just browsing'),
                         ),
-                        elevation: 0,
-                        textStyle: const TextStyle(fontWeight: FontWeight.w900),
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                      ),
-                      onPressed: _completeGuide,
-                      icon: const Icon(Icons.check_circle_outline),
-                      label: const Text('Finish step'),
-                    ),
-                  ),
-                ]
-              : [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF43251F),
-                        side: const BorderSide(color: Color(0xFF43251F), width: 1.5),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        textStyle: const TextStyle(fontWeight: FontWeight.w800),
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                      ),
-                      onPressed: _step == 0 ? null : () => _goTo(_step - 1),
-                      icon: const Icon(Icons.arrow_back),
-                      label: const Text('Previous'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFC94735),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: const BorderSide(color: AppColors.ink, width: 1.6),
+                        FilledButton.icon(
+                          onPressed: () {
+                            Navigator.pop(dialogContext);
+                            _completeGuide();
+                          },
+                          icon: const Icon(Icons.check_circle_outline),
+                          label: const Text('Finish step'),
                         ),
-                        elevation: 0,
-                        textStyle: const TextStyle(fontWeight: FontWeight.w900),
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                      ),
-                      onPressed: () => _goTo(_step + 1),
-                      icon: const Icon(Icons.arrow_forward),
-                      label: const Text('Next step'),
+                      ],
                     ),
-                  ),
-                ],
+                  );
+                },
+                icon: const Icon(Icons.arrow_forward),
+                label: const Text('Next step'),
+              ),
+            ),
+          ],
         ),
       ),
     );
