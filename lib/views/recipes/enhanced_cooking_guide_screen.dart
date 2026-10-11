@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/unit_converter.dart';
 import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/ingredient_thumbnail.dart';
@@ -167,11 +168,13 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       if (required <= 0) continue;
       final index = pantry.items.indexWhere((item) =>
           item.name.trim().toLowerCase() == ingredient.name.trim().toLowerCase() &&
-          item.unit.trim().toLowerCase() == ingredient.unit.trim().toLowerCase());
+          UnitConverter.isCompatible(item.unit, ingredient.unit));
       if (index < 0) continue;
       final item = pantry.items[index];
-      final remaining = item.quantity - required;
-      if (remaining <= 0) {
+      final remainingBase = UnitConverter.toBase(item.quantity, item.unit) -
+          UnitConverter.toBase(required, ingredient.unit);
+      final remaining = remainingBase / UnitConverter.toBase(1, item.unit);
+      if (remainingBase <= 0) {
         await pantry.delete(item.id);
       } else {
         await pantry.save(
