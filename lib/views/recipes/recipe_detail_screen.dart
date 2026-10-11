@@ -371,7 +371,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       alignment: Alignment.center,
                       children: [
                         Container(
-                          height: 220,
+                          height: 320,
                           decoration: BoxDecoration(
                             color: AppColors.paper,
                             borderRadius: BorderRadius.circular(26),
@@ -388,7 +388,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                   ingredientNames: recipe.ingredients
                                       .map((ingredient) => ingredient.name),
                                   width: double.infinity,
-                                  height: 220,
+                                  height: 320,
                                 ),
                               ],
                             ),
