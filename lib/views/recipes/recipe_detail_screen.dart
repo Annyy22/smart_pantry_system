@@ -460,6 +460,16 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             ),
                         ],
                       ),
+                      const SizedBox(height: 12),
+                      Text(
+                        recipe.description.trim().isEmpty
+                            ? 'Recipe details and cooking guidance for ' + recipe.title + '.'
+                            : recipe.description,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          height: 1.45,
+                        ),
+                      ),
                       if (insight != null) ...[
                         const SizedBox(height: 16),
                         Card(
