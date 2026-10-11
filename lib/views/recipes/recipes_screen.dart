@@ -497,7 +497,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
               sliver: SliverGrid(
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 500,
-                  mainAxisExtent: 410,
+                  mainAxisExtent: 360,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
                 ),
@@ -701,7 +701,7 @@ class _RecipeTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              height: 190,
+              height: 176,
               width: double.infinity,
               child: Stack(
                 fit: StackFit.expand,
@@ -773,7 +773,7 @@ class _RecipeTile extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 11, 12, 9),
+              padding: const EdgeInsets.fromLTRB(11, 8, 11, 7),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -786,7 +786,7 @@ class _RecipeTile extends StatelessWidget {
                       fontSize: 17,
                     ),
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 3),
                   if (insight != null && insight!.score > 0) ...[
                     Text(
                       '${insight!.score.toStringAsFixed(0)}% match • ${reason ?? 'Recommended'}',
@@ -820,7 +820,7 @@ class _RecipeTile extends StatelessWidget {
                         fontSize: 12,
                       ),
                     ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 3),
                   Row(
                     children: [
                       const Icon(
@@ -1415,7 +1415,7 @@ class _IngredientResultsScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(10, 12, 10, 20),
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 500,
-                  mainAxisExtent: 410,
+                  mainAxisExtent: 360,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
                 ),
