@@ -212,18 +212,33 @@ class MeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  CircleAvatar(
-                    radius: 42,
-                    backgroundColor: AppColors.cream,
-                    backgroundImage: profile.avatarUrl?.isNotEmpty == true
-                        ? NetworkImage(profile.avatarUrl!)
-                        : null,
-                    child: profile.avatarUrl?.isNotEmpty == true
-                        ? null
-                        : Text(
-                            name[0].toUpperCase(),
-                            style: const TextStyle(fontSize: 30),
-                          ),
+                  Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: AppColors.peach,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.ink, width: 1.6),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.peach,
+                          offset: Offset(3, 3),
+                          blurRadius: 0,
+                        ),
+                      ],
+                    ),
+                    child: CircleAvatar(
+                      radius: 42,
+                      backgroundColor: AppColors.cream,
+                      backgroundImage: profile.avatarUrl?.isNotEmpty == true
+                          ? NetworkImage(profile.avatarUrl!)
+                          : null,
+                      child: profile.avatarUrl?.isNotEmpty == true
+                          ? null
+                          : Text(
+                              name[0].toUpperCase(),
+                              style: const TextStyle(fontSize: 30),
+                            ),
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Text(
