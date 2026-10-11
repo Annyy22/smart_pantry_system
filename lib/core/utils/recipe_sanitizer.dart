@@ -7,7 +7,6 @@ class RecipeSanitizer {
     '大火煮开': 'Bring to a boil over high heat',
     '煎至两面金黄': 'Pan-fry until golden on both sides',
     '搅拌均匀': 'Stir until evenly combined',
-    '切成小块': 'Cut into small pieces',
     '洗净切块': 'Wash and cut into chunks',
     '小火炖煮': 'Simmer over low heat',
     '油热后': 'Once the oil is hot',
@@ -108,7 +107,7 @@ class RecipeSanitizer {
     final keys = _translations.keys.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
     for (final key in keys) {
-      result = result.replaceAll(key, _translations[key]!);
+      result = result.replaceAll(key, ' ${_translations[key]!} ');
     }
     return result
         .replaceAll(_chineseRegExp, '')
