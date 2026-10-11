@@ -974,6 +974,7 @@ class _ShoppingTile extends StatelessWidget {
               ),
             ],
           ),
+          ),
         ),
       ),
     ),
