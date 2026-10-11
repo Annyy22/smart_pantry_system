@@ -165,6 +165,7 @@ class PantryViewModel extends LoadableViewModel {
   List<PantryItem> items = [];
   String query = '';
   String statusFilter = 'all';
+  Future<void>? _loadOperation;
 
   List<PantryItem> get visibleItems => items.where((item) {
         final matchesText =
@@ -199,7 +200,19 @@ class PantryViewModel extends LoadableViewModel {
     notifyListeners();
   }
 
-  Future<void> load() async {
+  Future<void> load() {
+    // The shell and Pantry screen can request a refresh at the same time.
+    // Share one in-flight request instead of racing duplicate loads.
+    final active = _loadOperation;
+    if (active != null) return active;
+    final operation = _loadOnce();
+    _loadOperation = operation;
+    return operation.whenComplete(() {
+      if (identical(_loadOperation, operation)) _loadOperation = null;
+    });
+  }
+
+  Future<void> _loadOnce() async {
     final loaded = await guard(_repository.getPantryItems);
     if (loaded != null) {
       items = loaded;
