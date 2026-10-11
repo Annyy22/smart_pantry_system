@@ -77,7 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ..addAll(profile.preferredMealTypes);
     _goals
       ..clear()
-      ..addAll(profile.goals);
+      ..addAll(profile.goals.where((goal) => goal != 'save_money'));
   }
 
   List<String> _list(String value) => value
