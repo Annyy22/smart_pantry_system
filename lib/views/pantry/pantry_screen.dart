@@ -888,8 +888,7 @@ class _PantryItemFormState extends State<PantryItemForm> {
       quantity: double.parse(_quantity.text),
       unit: _unit.text.trim(),
       purchaseDate: _purchaseDate,
-      expiryDate: _expiryDate ??
-          (_autoTrackExpiry ? _estimatedExpiryDate : null),
+      expiryDate: _autoTrackExpiry ? _estimatedExpiryDate : _expiryDate,
       category: _category,
       brand: _brand.text.trim(),
       remark: _remark.text.trim(),
@@ -1110,7 +1109,7 @@ class _PantryItemFormState extends State<PantryItemForm> {
                 label: _autoTrackExpiry
                     ? 'Estimated expiry date'
                     : 'Expiry date',
-                value: _expiryDate ?? (_autoTrackExpiry ? _estimatedExpiryDate : null),
+                value: _autoTrackExpiry ? _estimatedExpiryDate : _expiryDate,
                 icon: _autoTrackExpiry ? Icons.auto_awesome_outlined : Icons.event_outlined,
                 onTap: () => _chooseDateTime(true),
                 allowClear: true,
