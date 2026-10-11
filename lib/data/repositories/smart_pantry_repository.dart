@@ -145,6 +145,7 @@ class SmartPantryRepository {
   }
 
   Future<List<PantryItem>> getPantryItems() async {
+    List<PantryItem> items;
     try {
       final profile = await getProfile();
       final data = await _client
@@ -152,7 +153,7 @@ class SmartPantryRepository {
           .select()
           .eq('user_id', _userId)
           .order('expiry_date', ascending: true, nullsFirst: false);
-      final items = data.map((row) {
+      items = data.map((row) {
         final values = Map<String, dynamic>.from(row);
         final expiry = _effectiveExpiry(values);
         final quantity = (values['quantity'] as num?)?.toDouble() ?? 0;
@@ -168,15 +169,27 @@ class SmartPantryRepository {
         }
         return PantryItem.fromJson(values);
       }).toList();
-      await _localDb.savePantryItems(items);
-      return items;
-    } catch (_) {
-      final cached = await _localDb.getPantryItems();
-      if (cached.isNotEmpty) return cached;
-      rethrow;
+    } catch (remoteError, stackTrace) {
+      // Offline cache is optional: a local SQLite/plugin failure must not
+      // replace the original Supabase error or crash the Pantry screen.
+      try {
+        final cached = await _localDb.getPantryItems();
+        if (cached.isNotEmpty) return cached;
+      } catch (_) {
+        // Continue with the original remote error below.
+      }
+      Error.throwWithStackTrace(remoteError, stackTrace);
     }
-  }
 
+    // The remote result is authoritative. Cache it best-effort so an SQLite
+    // failure cannot turn a successful Pantry fetch into a failed screen.
+    try {
+      await _localDb.savePantryItems(items);
+    } catch (_) {
+      // Pantry remains usable even when local caching is unavailable.
+    }
+    return items;
+  }
   DateTime? _effectiveExpiry(Map<String, dynamic> row) {
     final exact = row['expires_at'];
     if (exact != null) return DateTime.tryParse(exact.toString())?.toLocal();
