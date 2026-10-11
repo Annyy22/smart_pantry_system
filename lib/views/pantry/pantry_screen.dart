@@ -828,7 +828,9 @@ class _PantryItemFormState extends State<PantryItemForm> {
     _expiryDate = item?.expiryDate;
     _autoTrackExpiry = item == null
         ? widget.autoTrackExpiryDefault
-        : item.source == 'auto_expiry' || (item.expiryDate == null && widget.autoTrackExpiryDefault);
+        : item.source == 'auto_expiry' ||
+            (item.source == 'ai_scan' && widget.autoTrackExpiryDefault) ||
+            (item.expiryDate == null && widget.autoTrackExpiryDefault);
   }
 
   @override
