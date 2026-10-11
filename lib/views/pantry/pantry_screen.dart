@@ -40,6 +40,40 @@ class PantryScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _chooseAddMethod(BuildContext context) async {
+    final method = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Wrap(
+          children: [
+            const ListTile(
+              title: Text('Add purchase', style: TextStyle(fontWeight: FontWeight.w900)),
+              subtitle: Text('Choose how to add groceries to your pantry.'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Add manually'),
+              onTap: () => Navigator.pop(sheetContext, 'manual'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.document_scanner_outlined),
+              title: const Text('Scan ingredients'),
+              subtitle: const Text('Use a photo to identify food items.'),
+              onTap: () => Navigator.pop(sheetContext, 'scan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted || method == null) return;
+    if (method == 'scan') {
+      await _scan(context);
+    } else {
+      await _openForm(context);
+    }
+  }
+
   PantryItem _scanDefaults(String name, String imageName) {
     final lower = name.trim().toLowerCase();
     var category = 'other';
@@ -370,6 +404,22 @@ class PantryScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
               child: Column(
                 children: [
+                  Row(
+                    children: [
+                      const Expanded(child: Text('Your Pantry', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
+                      IconButton(
+                        tooltip: 'Delete expired items',
+                        onPressed: () => _deleteExpired(context),
+                        icon: const Icon(Icons.delete_sweep_outlined),
+                      ),
+                      FilledButton.icon(
+                        onPressed: () => _chooseAddMethod(context),
+                        icon: const Icon(Icons.add_shopping_cart_outlined),
+                        label: const Text('Add purchase'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   TextField(
                     onChanged: vm.search,
                     decoration: const InputDecoration(
@@ -484,46 +534,7 @@ class PantryScreen extends StatelessWidget {
             ),
           ],
         ),
-        Positioned(
-          right: 18,
-          bottom: 18,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              FloatingActionButton.small(
-                heroTag: 'clear-expired-pantry',
-                onPressed: () => _deleteExpired(context),
-                tooltip: 'Delete all expired items',
-                backgroundColor: AppColors.cream,
-                foregroundColor: AppColors.ink,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(16)),
-                  side: BorderSide(color: AppColors.ink, width: 1.6),
-                ),
-                child: const Icon(Icons.delete_sweep_outlined),
-              ),
-              const SizedBox(height: 10),
-              FloatingActionButton.small(
-                heroTag: 'scan-pantry',
-                onPressed: () => _scan(context),
-                backgroundColor: AppColors.cream,
-                foregroundColor: AppColors.ink,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(16)),
-                  side: BorderSide(color: AppColors.ink, width: 1.6),
-                ),
-                child: const Icon(Icons.document_scanner_outlined),
-              ),
-              const SizedBox(height: 10),
-              FloatingActionButton.extended(
-                heroTag: 'add-pantry',
-                onPressed: () => _openForm(context),
-                icon: const Icon(Icons.add),
-                label: const Text('Add purchase'),
-              ),
-            ],
-          ),
-        ),
+      
       ],
     );
   }
