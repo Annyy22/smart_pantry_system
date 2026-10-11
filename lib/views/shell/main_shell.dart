@@ -8,7 +8,6 @@ import '../home/home_screen.dart';
 import '../pantry/pantry_screen.dart';
 import '../profile/me_screen.dart';
 import '../recipes/recipes_screen.dart';
-import '../shopping/shopping_screen.dart';
 import '../widgets/common_widgets.dart';
 
 class MainShell extends StatefulWidget {
@@ -114,15 +113,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       const RecipesScreen(),
       const HealthScreen(showAppBar: false),
       MeScreen(onBrowseRecipes: () => _navigate(2)),
-      const ShoppingScreen(),
     ];
     return Scaffold(
       appBar: AppBar(
         title: _index == 3
             ? const Text('Health Dashboard')
-            : _index == 5
-                ? const Text('Shopping List')
-                : const BrandMark(compact: true),
+            : const BrandMark(compact: true),
         actions: [
           Consumer<NotificationViewModel>(
             builder: (context, notifications, _) => IconButton(
@@ -136,12 +132,18 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     ),
             ),
           ),
-          if (_index != 5)
-            IconButton(
-              tooltip: 'Shopping list',
-              onPressed: () => _navigate(5),
-              icon: const Icon(Icons.shopping_cart_outlined),
+          IconButton(
+            tooltip: 'Shopping list',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(title: const Text('Shopping List')),
+                  body: const ShoppingScreen(),
+                ),
+              ),
             ),
+            icon: const Icon(Icons.shopping_cart_outlined),
+          ),
         ],
       ),
       body: KeyedSubtree(
@@ -209,11 +211,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                   label: 'Me',
                 );
               },
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.shopping_cart_outlined),
-              selectedIcon: Icon(Icons.shopping_cart),
-              label: 'Shopping',
             ),
           ],
         ),
