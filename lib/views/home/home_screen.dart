@@ -55,17 +55,13 @@ class HomeScreen extends StatelessWidget {
     final pantry = context.watch<PantryViewModel>();
     final recipes = context.watch<RecipeViewModel>();
     final shopping = context.watch<ShoppingViewModel>();
-    final health = context.watch<HealthViewModel>();
     final profile = context.watch<ProfileViewModel>().profile;
     final expiring = pantry.items
         .where((item) => item.expiryStatus == ExpiryStatus.expiringSoon)
         .take(3)
         .toList();
     final recommendations = recipes.homeRecommendations;
-    final steps = health.latestToday('steps');
-    final calories = health.latestToday('calories_burned');
-
-    return RefreshIndicator(
+remove home health values    return RefreshIndicator(
       onRefresh: () async {
         await Future.wait([pantry.load(), shopping.load(), health.load()]);
         await recipes.refreshRecommendations(
@@ -92,46 +88,7 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
           const SizedBox(height: 18),
-          const SectionTitle('Daily Health Goals'),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _HealthGoal(
-                  icon: Icons.local_fire_department,
-                  label: 'Daily Burn',
-                  value: '${quantityLabel(calories?.value ?? 0)} kcal',
-                  subtitle: calories == null
-                      ? 'No data today'
-                      : 'Updated ${DateFormat('h:mm a').format(calories.recordedAt.toLocal())}',
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: _HealthGoal(
-                  icon: Icons.fitness_center,
-                  label: 'Protein',
-                  value: '--/120 g',
-                  subtitle: 'Daily target',
-                  color: AppColors.green,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _HealthGoal(
-                  icon: Icons.directions_walk,
-                  label: 'Steps',
-                  value: '${quantityLabel(steps?.value ?? 0)}/10,000',
-                  subtitle: steps == null
-                      ? 'No data today'
-                      : 'Updated ${DateFormat('h:mm a').format(steps.recordedAt.toLocal())}',
-                  color: AppColors.amber,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 8),
           SectionTitle(
             'Expiring Soon',
             action: TextButton(
