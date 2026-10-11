@@ -25,16 +25,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   int _step = 0;
   int _actionIndex = 0;
   int _fallbackActionIndex = 0;
-  static const List<CookingAction> _fallbackActions = [
-    CookingAction.prepare,
-    CookingAction.chop,
-    CookingAction.mix,
-    CookingAction.pour,
-    CookingAction.season,
-    CookingAction.fry,
-    CookingAction.serve,
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -48,17 +38,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
           MediaQuery.disableAnimationsOf(context)) {
         return;
       }
-      setState(() {
-        if (_actions.length > 1) {
-          _actionIndex = (_actionIndex + 1) % _actions.length;
-        } else {
-          // A single-action instruction still gets a more lively guided
-          // animation by alternating to a related preparation motion.
-          _actionIndex = 0;
-          _fallbackActionIndex =
-              (_fallbackActionIndex + 1) % _fallbackActions.length;
-        }
-      });
+      // Keep the illustration tied to the current instruction. Animate the
+      // movement within that illustration instead of switching actions.
       _animation
         ..reset()
         ..repeat();
@@ -75,10 +56,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   String get _instruction => widget.recipe.instructions[_step];
   List<CookingAction> get _actions =>
       CookingActionDetector.detectAll(_instruction);
-  CookingAction get _action => _actions.length == 1
-      ? (_fallbackActionIndex == 0
-          ? _actions.first
-          : _fallbackActions[_fallbackActionIndex % _fallbackActions.length])
+  CookingAction get _action => _actions.isEmpty
+      ? CookingAction.prepare
       : _actions[_actionIndex.clamp(0, _actions.length - 1)];
 
   void _goTo(int index) {
@@ -86,7 +65,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     setState(() {
       _step = index.clamp(0, widget.recipe.instructions.length - 1).toInt();
       _actionIndex = 0;
-      _fallbackActionIndex = 0;
       _fallbackActionIndex = 0;
     });
     _animation
@@ -130,6 +108,21 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     if (value.contains('milk')) return '🥛';
     return '🥘';
   }
+
+  String _actionHeading(CookingAction action) => switch (action) {
+    CookingAction.crackEgg => 'Crack the eggs',
+    CookingAction.season => 'Season the ingredients',
+    CookingAction.fry => 'Cook in the pan',
+    CookingAction.chop => 'Cut the ingredients',
+    CookingAction.mix => 'Mix everything together',
+    CookingAction.pour => 'Add the ingredients',
+    CookingAction.boil => 'Bring to a boil',
+    CookingAction.bake => 'Bake until ready',
+    CookingAction.steam => 'Steam until cooked',
+    CookingAction.wash => 'Wash the ingredients',
+    CookingAction.serve => 'Serve the dish',
+    CookingAction.prepare => 'Prepare the ingredients',
+  };
 
   String _guidance(CookingAction action) => switch (action) {
     CookingAction.crackEgg =>
@@ -241,7 +234,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
             padding: const EdgeInsets.only(right: 12),
             child: Center(
               child: Text(
-                '${_completed.length}/${instructions.length} done',
+                '${_step + 1}/${instructions.length}',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
@@ -259,114 +252,47 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     value: value,
                     minHeight: 7,
                     backgroundColor: const Color(0xFFFFE1D1),
-                    color: const Color(0xFFB9E0D9),
+                    color: const Color(0xFF237D69),
                     borderRadius: BorderRadius.circular(10),
                   ),
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 120),
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 120),
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: Text(
-                      widget.recipe.title,
-                      style: const TextStyle(
-                        color: Color(0xFF43251F),
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: complete
-                              ? const Color(0xFFE7F3EA)
-                              : const Color(0xFFFFF4E4),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: const Color(0xFF43251F),
-                            width: 1.3,
-                          ),
+                          color: const Color(0xFF237D69),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFF43251F), width: 1),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 250),
-                              child: Icon(
-                                complete
-                                    ? Icons.check_circle
-                                    : Icons.play_circle_outline,
-                                key: ValueKey(complete),
-                                size: 18,
-                                color: complete
-                                    ? const Color(0xFF43251F)
-                                    : const Color(0xFFC94735),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Step ${_step + 1} of ${instructions.length}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          '${_step + 1}',
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
                         ),
                       ),
-                      const Spacer(),
-                      IconButton.filledTonal(
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _step == 0 ? 'Prepare the ingredients' : _actionHeading(_action),
+                          style: const TextStyle(color: Color(0xFF43251F), fontSize: 19, fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                      IconButton(
                         tooltip: 'Replay animation',
                         onPressed: () {
-                          _animation
-                            ..reset()
-                            ..repeat();
+                          _animation..reset()..repeat();
                         },
-                        icon: const Icon(Icons.replay),
+                        icon: const Icon(Icons.replay, color: Color(0xFF237D69)),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      for (final entry in _actions.indexed)
-                        ChoiceChip(
-                          backgroundColor: const Color(0xFFFFF3DF),
-                          selectedColor: const Color(0xFFFFE1D1),
-                          side: const BorderSide(color: Color(0xFF43251F), width: 1.3),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          label: Text(
-                            '${entry.$1 + 1}. ${CookingActionDetector.label(entry.$2).replaceFirst('Animated action: ', '')}',
-                            style: const TextStyle(
-                              color: Color(0xFF43251F),
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          selected: _actionIndex == entry.$1,
-                          onSelected: (_) {
-                            setState(() {
-                              _actionIndex = entry.$1;
-                              _fallbackActionIndex = 0;
-                            });
-                            _animation
-                              ..reset()
-                              ..repeat();
-                          },
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   if (mentioned.isNotEmpty)
                     Container(
                       margin: const EdgeInsets.only(bottom: 12),
@@ -423,21 +349,14 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                       return Transform.scale(
                         scale: pulse,
                         child: Container(
-                          height: 310,
+                          height: 300,
                           decoration: BoxDecoration(
                             color: const Color(0xFFFFFDF7),
                             borderRadius: BorderRadius.circular(24),
                             border: Border.all(
-                              color: const Color(0xFF43251F),
-                              width: 2.2,
+                              color: const Color(0xFF43251F).withValues(alpha: .72),
+                              width: 1.2,
                             ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x1F43251F),
-                                blurRadius: 0,
-                                offset: Offset(3, 4),
-                              ),
-                            ],
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(20),
