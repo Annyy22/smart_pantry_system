@@ -436,11 +436,16 @@ class PantryScreen extends StatelessWidget {
                           )
                         ],
                       )
-                    : ListView.separated(
+                    : GridView.builder(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(18, 8, 18, 110),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: .72,
+                        ),
                         itemCount: vm.visibleItems.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {
                           final item = vm.visibleItems[index];
                           return _PantryTile(
@@ -561,70 +566,92 @@ class _PantryTile extends StatelessWidget {
           ),
         ],
       ),
-      child: InkWell(
+      child: Material(
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              IngredientThumbnail(name: item.name, size: 58, borderRadius: 18),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
-                            ),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 94,
+                      child: IngredientThumbnail(
+                        name: item.name,
+                        size: 94,
+                        borderRadius: 16,
+                      ),
+                    ),
+                    if (item.isLowStock)
+                      const Positioned(
+                        top: 5,
+                        right: 5,
+                        child: CircleAvatar(
+                          radius: 13,
+                          backgroundColor: AppColors.paper,
+                          child: Icon(
+                            Icons.inventory_2_outlined,
+                            color: AppColors.red,
+                            size: 17,
                           ),
                         ),
-                        if (item.isLowStock)
-                          const Padding(
-                            padding: EdgeInsets.only(left: 6),
-                            child: Icon(
-                              Icons.inventory_2_outlined,
-                              color: AppColors.red,
-                              size: 18,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      '${quantityLabel(item.quantity)} ${item.unit} • ${item.category}',
-                      style: const TextStyle(color: AppColors.muted),
-                    ),
-                    if (item.purchaseDate != null)
-                      Text(
-                        'Purchased ${DateFormat('d MMM yyyy, h:mm a').format(item.purchaseDate!.toLocal())}',
-                        style: const TextStyle(
-                            color: AppColors.muted, fontSize: 10),
                       ),
-                    const SizedBox(height: 5),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        color: color,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
+                    Positioned(
+                      top: 5,
+                      left: 5,
+                      child: IconButton(
+                        tooltip: 'Remove',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: onDelete,
+                        icon: const Icon(Icons.delete_outline, size: 19),
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.paper.withValues(alpha: .92),
+                          foregroundColor: AppColors.ink,
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              IconButton(
-                tooltip: 'Remove',
-                onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline),
-              ),
-            ],
+                const SizedBox(height: 9),
+                Text(
+                  item.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${quantityLabel(item.quantity)} ${item.unit}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppColors.ink, fontSize: 12),
+                ),
+                Text(
+                  item.category,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                ),
+                const Spacer(),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12),
+                ),
+                if (item.purchaseDate != null)
+                  Text(
+                    'Bought ${DateFormat('d MMM').format(item.purchaseDate!.toLocal())}',
+                    style: const TextStyle(color: AppColors.muted, fontSize: 10),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
