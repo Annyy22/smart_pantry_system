@@ -347,7 +347,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                       return Transform.scale(
                         scale: pulse,
                         child: Container(
-                          height: 300,
+                          height: 360,
                           decoration: BoxDecoration(
                             color: AppColors.paper,
                             borderRadius: BorderRadius.circular(24),
