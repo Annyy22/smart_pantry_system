@@ -136,11 +136,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     ),
             ),
           ),
-          IconButton(
-            tooltip: 'Shopping list',
-            onPressed: () => _navigate(5),
-            icon: const Icon(Icons.shopping_cart_outlined),
-          ),
+          if (_index != 5)
+            IconButton(
+              tooltip: 'Shopping list',
+              onPressed: () => _navigate(5),
+              icon: const Icon(Icons.shopping_cart_outlined),
+            ),
         ],
       ),
       body: KeyedSubtree(
