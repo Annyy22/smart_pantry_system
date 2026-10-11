@@ -45,17 +45,18 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     _actionTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted ||
           widget.recipe.instructions.isEmpty ||
-          _actions.length < 2 ||
           MediaQuery.disableAnimationsOf(context)) {
         return;
       }
       setState(() {
-        _actionIndex = (_actionIndex + 1) % _actions.length;
-        if (_actions.length == 1) {
+        if (_actions.length > 1) {
+          _actionIndex = (_actionIndex + 1) % _actions.length;
+        } else {
           // A single-action instruction still gets a more lively guided
           // animation by alternating to a related preparation motion.
           _actionIndex = 0;
-          _fallbackActionIndex = (_fallbackActionIndex + 1) % _fallbackActions.length;
+          _fallbackActionIndex =
+              (_fallbackActionIndex + 1) % _fallbackActions.length;
         }
       });
       _animation
@@ -85,6 +86,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     setState(() {
       _step = index.clamp(0, widget.recipe.instructions.length - 1).toInt();
       _actionIndex = 0;
+      _fallbackActionIndex = 0;
       _fallbackActionIndex = 0;
     });
     _animation
@@ -353,7 +355,10 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                           ),
                           selected: _actionIndex == entry.$1,
                           onSelected: (_) {
-                            setState(() => _actionIndex = entry.$1);
+                            setState(() {
+                              _actionIndex = entry.$1;
+                              _fallbackActionIndex = 0;
+                            });
                             _animation
                               ..reset()
                               ..repeat();
