@@ -471,31 +471,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                           height: 1.45,
                         ),
                       ),
-                      if (insight != null) ...[
-                        const SizedBox(height: 16),
-                        Card(
-                          color: AppColors.cream,
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${insight.score.toStringAsFixed(0)}% personalised match',
-                                  style: const TextStyle(
-                                    color: AppColors.green,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                ...insight.reasons.map(
-                                  (reason) => Text('• $reason'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
                       if (recipe.isHowToCook) ...[
                         const SizedBox(height: 16),
                         const Text(
