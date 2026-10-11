@@ -540,13 +540,6 @@ class _WeatherDiscoveryBadge extends StatelessWidget {
           color: AppColors.cream,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppColors.ink, width: 1.8),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x1F43251F),
-              blurRadius: 0,
-              offset: Offset(2, 3),
-            ),
-          ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -602,14 +595,7 @@ class _DiscoveryAction extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.ink, width: 1.5),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x1F43251F),
-              blurRadius: 0,
-              offset: Offset(2, 3),
-            ),
-          ],
+          border: Border.all(color: AppColors.ink.withValues(alpha: .10), width: 1),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
