@@ -386,7 +386,15 @@ class CookingActionPainter extends CustomPainter {
       ),
       const Radius.circular(13),
     );
+    canvas.drawRRect(
+      rect.shift(const Offset(2, 3)),
+      _paint(AppColors.peach),
+    );
     canvas.drawRRect(rect, _paint(const Color(0xFFFFF0E3)));
+    canvas.drawRRect(
+      rect,
+      _paint(AppColors.ink, style: PaintingStyle.stroke, width: 1.8),
+    );
     painter.paint(
       canvas,
       Offset((size.width - painter.width) / 2, size.height - 33),
@@ -626,6 +634,10 @@ class CookingActionPainter extends CustomPainter {
       ),
       _paint(const Color(0xFFE7BF84)),
     );
+    canvas.drawRRect(
+      board,
+      _paint(AppColors.ink, style: PaintingStyle.stroke, width: 3),
+    );
 
     final name = (ingredientName ?? '').toLowerCase();
     final ingredientColor = _rawColor(name);
@@ -681,6 +693,43 @@ class CookingActionPainter extends CustomPainter {
       _paint(const Color(0xFF6D4936)),
     );
     canvas.restore();
+
+    // A clearly visible animated cartoon hand guides the knife like a cooking game.
+    final handBob = math.sin(progress * math.pi * 2) * 3;
+    final handCenter = Offset(knifeX + 119, knifeY - 2 + handBob);
+    final skin = _paint(const Color(0xFFFFD6B8));
+    canvas.drawLine(
+      handCenter.translate(8, 9),
+      handCenter.translate(24, 25),
+      _paint(const Color(0xFFFFD6B8), width: 18),
+    );
+    canvas.drawLine(
+      handCenter.translate(8, 9),
+      handCenter.translate(24, 25),
+      _paint(AppColors.ink, style: PaintingStyle.stroke, width: 2.5),
+    );
+    final palm = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: handCenter, width: 34, height: 26),
+      const Radius.circular(10),
+    );
+    canvas.drawRRect(palm, skin);
+    canvas.drawRRect(
+      palm,
+      _paint(AppColors.ink, style: PaintingStyle.stroke, width: 2.5),
+    );
+    for (var finger = 0; finger < 3; finger++) {
+      final x = handCenter.dx - 9 + finger * 9;
+      canvas.drawLine(
+        Offset(x, handCenter.dy - 8),
+        Offset(x + math.sin(progress * math.pi * 2) * 2, handCenter.dy - 17),
+        _paint(const Color(0xFFFFD6B8), width: 7),
+      );
+      canvas.drawLine(
+        Offset(x, handCenter.dy - 8),
+        Offset(x + math.sin(progress * math.pi * 2) * 2, handCenter.dy - 17),
+        _paint(AppColors.ink, style: PaintingStyle.stroke, width: 1.8),
+      );
+    }
 
     // Pieces separate slightly as the cutting cycle completes.
     final separation = cutProgress * 12;
