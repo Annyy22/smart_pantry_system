@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/unit_converter.dart';
 import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
+import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
 import 'cooking_guide_screen.dart';
 
@@ -94,43 +94,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
         .take(5)
         .toList();
   }
-
-  String _ingredientEmoji(String name) {
-    final value = name.toLowerCase();
-    if (value.contains('tomato')) return '🍅';
-    if (value.contains('carrot')) return '🥕';
-    if (value.contains('onion')) return '🧅';
-    if (value.contains('garlic')) return '🧄';
-    if (value.contains('broccoli')) return '🥦';
-    if (value.contains('mushroom')) return '🍄';
-    if (value.contains('potato')) return '🥔';
-    if (value.contains('chicken')) return '🐔';
-    if (value.contains('beef')) return '🥩';
-    if (value.contains('pork')) return '🥩';
-    if (value.contains('fish')) return '🐟';
-    if (value.contains('prawn') || value.contains('shrimp')) return '🦐';
-    if (value.contains('egg')) return '🥚';
-    if (value.contains('rice')) return '🍚';
-    if (value.contains('noodle')) return '🍜';
-    if (value.contains('bread')) return '🍞';
-    if (value.contains('milk')) return '🥛';
-    return '🥘';
-  }
-
-  String _actionHeading(CookingAction action) => switch (action) {
-    CookingAction.crackEgg => 'Crack the eggs',
-    CookingAction.season => 'Season the ingredients',
-    CookingAction.fry => 'Cook in the pan',
-    CookingAction.chop => 'Cut the ingredients',
-    CookingAction.mix => 'Mix everything together',
-    CookingAction.pour => 'Add the ingredients',
-    CookingAction.boil => 'Bring to a boil',
-    CookingAction.bake => 'Bake until ready',
-    CookingAction.steam => 'Steam until cooked',
-    CookingAction.wash => 'Wash the ingredients',
-    CookingAction.serve => 'Serve the dish',
-    CookingAction.prepare => 'Prepare the ingredients',
-  };
 
   String _guidance(CookingAction action) => switch (action) {
     CookingAction.crackEgg =>
