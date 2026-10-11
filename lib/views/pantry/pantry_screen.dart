@@ -436,15 +436,10 @@ class PantryScreen extends StatelessWidget {
                           )
                         ],
                       )
-                    : GridView.builder(
+                    : ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(18, 8, 18, 110),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          childAspectRatio: .72,
-                        ),
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
                         itemCount: vm.visibleItems.length,
                         itemBuilder: (context, index) {
                           final item = vm.visibleItems[index];
@@ -573,83 +568,76 @@ class _PantryTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
               children: [
                 Stack(
                   children: [
-                    SizedBox(
-                      width: double.infinity,
-                      height: 94,
-                      child: IngredientThumbnail(
-                        name: item.name,
-                        size: 94,
-                        borderRadius: 16,
-                      ),
+                    IngredientThumbnail(
+                      name: item.name,
+                      size: 58,
+                      borderRadius: 16,
                     ),
                     if (item.isLowStock)
                       const Positioned(
-                        top: 5,
-                        right: 5,
-                        child: CircleAvatar(
-                          radius: 13,
-                          backgroundColor: AppColors.paper,
-                          child: Icon(
-                            Icons.inventory_2_outlined,
-                            color: AppColors.red,
-                            size: 17,
-                          ),
+                        right: 0,
+                        top: 0,
+                        child: Icon(
+                          Icons.inventory_2_outlined,
+                          color: AppColors.red,
+                          size: 17,
                         ),
                       ),
-                    Positioned(
-                      top: 5,
-                      left: 5,
-                      child: IconButton(
-                        tooltip: 'Remove',
-                        visualDensity: VisualDensity.compact,
-                        onPressed: onDelete,
-                        icon: const Icon(Icons.delete_outline, size: 19),
-                        style: IconButton.styleFrom(
-                          backgroundColor: AppColors.paper.withValues(alpha: .92),
-                          foregroundColor: AppColors.ink,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
-                const SizedBox(height: 9),
-                Text(
-                  item.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${quantityLabel(item.quantity)} ${item.unit}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.ink, fontSize: 12),
-                ),
-                Text(
-                  item.category,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11),
-                ),
-                const Spacer(),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12),
-                ),
-                if (item.purchaseDate != null)
-                  Text(
-                    'Bought ${DateFormat('d MMM').format(item.purchaseDate!.toLocal())}',
-                    style: const TextStyle(color: AppColors.muted, fontSize: 10),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        item.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${quantityLabel(item.quantity)} ${item.unit} • ${item.category}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                      ),
+                      if (item.purchaseDate != null)
+                        Text(
+                          'Purchased ${DateFormat('d MMM yyyy').format(item.purchaseDate!.toLocal())}',
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 10,
+                          ),
+                        ),
+                      const SizedBox(height: 4),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          color: color,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Remove',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onDelete,
+                  icon: const Icon(Icons.delete_outline),
+                ),
               ],
             ),
           ),
@@ -663,26 +651,41 @@ DateTime _pantryEstimatedExpiry(String name, DateTime purchaseDate) {
   final lower = name.trim().toLowerCase();
   final days = lower.contains('bread')
       ? 5
-      : (lower.contains('milk') || lower.contains('yogurt'))
-          ? 7
-          : lower.contains('egg')
-              ? 21
-              : (lower.contains('chicken') ||
-                      lower.contains('beef') ||
-                      lower.contains('pork') ||
-                      lower.contains('fish') ||
-                      lower.contains('meat'))
-                  ? 2
-                  : (lower.contains('carrot') ||
-                          lower.contains('potato') ||
-                          lower.contains('garlic'))
-                      ? 14
-                      : (lower.contains('rice') ||
-                              lower.contains('flour') ||
-                              lower.contains('pasta') ||
-                              lower.contains('noodle'))
-                          ? 90
-                          : 7;
+      : (lower.contains('chicken') ||
+              lower.contains('beef') ||
+              lower.contains('pork') ||
+              lower.contains('fish') ||
+              lower.contains('prawn') ||
+              lower.contains('shrimp') ||
+              lower.contains('meat'))
+          ? 2
+          : (lower.contains('berry') ||
+                  lower.contains('strawberry') ||
+                  lower.contains('spinach') ||
+                  lower.contains('lettuce') ||
+                  lower.contains('mushroom'))
+              ? 3
+              : (lower.contains('milk') ||
+                      lower.contains('yogurt') ||
+                      lower.contains('tofu'))
+                  ? 5
+                  : lower.contains('egg')
+                      ? 21
+                      : (lower.contains('carrot') ||
+                              lower.contains('potato') ||
+                              lower.contains('garlic') ||
+                              lower.contains('onion') ||
+                              lower.contains('apple') ||
+                              lower.contains('orange'))
+                          ? 14
+                          : (lower.contains('rice') ||
+                                  lower.contains('flour') ||
+                                  lower.contains('pasta') ||
+                                  lower.contains('noodle') ||
+                                  lower.contains('salt') ||
+                                  lower.contains('spice'))
+                              ? 90
+                              : 3;
   return purchaseDate.add(Duration(days: days));
 }
 
@@ -724,6 +727,13 @@ class _PantryItemFormState extends State<PantryItemForm> {
   late String _category;
   DateTime? _purchaseDate;
   DateTime? _expiryDate;
+  bool _autoTrackExpiry = true;
+
+  DateTime? get _estimatedExpiryDate {
+    final purchaseDate = _purchaseDate;
+    if (purchaseDate == null || _name.text.trim().isEmpty) return null;
+    return _pantryEstimatedExpiry(_name.text, purchaseDate);
+  }
 
   bool get _isNew => widget.item == null || widget.item!.id == 'new';
 
@@ -744,6 +754,7 @@ class _PantryItemFormState extends State<PantryItemForm> {
     _category = _categories.contains(item?.category) ? item!.category : 'other';
     _purchaseDate = item?.purchaseDate ?? (_isNew ? DateTime.now() : null);
     _expiryDate = item?.expiryDate;
+    _autoTrackExpiry = item?.expiryDate == null;
   }
 
   @override
@@ -780,7 +791,14 @@ class _PantryItemFormState extends State<PantryItemForm> {
     if (time == null) return;
     final value =
         DateTime(date.year, date.month, date.day, time.hour, time.minute);
-    setState(() => expiry ? _expiryDate = value : _purchaseDate = value);
+    setState(() {
+      if (expiry) {
+        _expiryDate = value;
+        _autoTrackExpiry = false;
+      } else {
+        _purchaseDate = value;
+      }
+    });
   }
 
   PantryItem _buildItem() {
@@ -795,7 +813,7 @@ class _PantryItemFormState extends State<PantryItemForm> {
       unit: _unit.text.trim(),
       purchaseDate: _purchaseDate,
       expiryDate: _expiryDate ??
-          (_purchaseDate == null ? null : _pantryEstimatedExpiry(_name.text, _purchaseDate!)),
+          (_autoTrackExpiry ? _estimatedExpiryDate : null),
       category: _category,
       brand: _brand.text.trim(),
       remark: _remark.text.trim(),
@@ -988,14 +1006,44 @@ class _PantryItemFormState extends State<PantryItemForm> {
                 onTap: () => _chooseDateTime(false),
               ),
               const SizedBox(height: 10),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: _autoTrackExpiry,
+                title: const Text(
+                  'Auto-track expiry',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Estimate a shelf life from the ingredient name when no expiry date is entered.',
+                  style: TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+                onChanged: (enabled) => setState(() {
+                  _autoTrackExpiry = enabled;
+                  if (enabled) _expiryDate = null;
+                }),
+              ),
               _DateTimeField(
-                label: 'Expiry date (estimated if left blank)',
-                value: _expiryDate,
-                icon: Icons.event_outlined,
+                label: _autoTrackExpiry
+                    ? 'Estimated expiry date'
+                    : 'Expiry date',
+                value: _expiryDate ?? (_autoTrackExpiry ? _estimatedExpiryDate : null),
+                icon: _autoTrackExpiry ? Icons.auto_awesome_outlined : Icons.event_outlined,
                 onTap: () => _chooseDateTime(true),
                 allowClear: true,
-                onClear: () => setState(() => _expiryDate = null),
+                onClear: () => setState(() {
+                  _expiryDate = null;
+                  _autoTrackExpiry = true;
+                }),
               ),
+              if (_autoTrackExpiry && _estimatedExpiryDate != null)
+                const Padding(
+                  padding: EdgeInsets.only(top: 4),
+                  child: Text(
+                    'This is an estimate, not the manufacturer’s expiry date. Check the package when available.',
+                    style: TextStyle(fontSize: 11, color: AppColors.muted),
+                  ),
+                ),
               const SizedBox(height: 10),
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
