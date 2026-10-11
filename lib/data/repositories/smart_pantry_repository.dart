@@ -879,6 +879,16 @@ class SmartPantryRepository {
     return count;
   }
 
+  Future<void> recordCookingHistory(String recipeId, double servings) async {
+    await _client.from('cooking_history').insert({
+      'user_id': _userId,
+      'recipe_id': recipeId,
+      'selected_servings': servings,
+      'status': 'completed',
+      'confirmed_at': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
   Future<List<CookingHistoryEntry>> getCookingHistory() async {
     try {
       final data = await _client
