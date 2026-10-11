@@ -153,22 +153,28 @@ class SmartPantryRepository {
           .select()
           .eq('user_id', _userId)
           .order('expiry_date', ascending: true, nullsFirst: false);
-      items = data.map((row) {
-        final values = Map<String, dynamic>.from(row);
-        final expiry = _effectiveExpiry(values);
-        final quantity = (values['quantity'] as num?)?.toDouble() ?? 0;
-        final threshold =
-            (values['low_stock_threshold'] as num?)?.toDouble() ?? 0;
-        values['expiry_status'] = _expiryStatus(
-          expiry,
-          profile.expiryWarningDays,
-        );
-        values['is_low_stock'] = threshold > 0 && quantity <= threshold;
-        if (expiry != null) {
-          values['expires_at'] ??= expiry.toUtc().toIso8601String();
+      items = <PantryItem>[];
+      for (final row in data) {
+        try {
+          final values = Map<String, dynamic>.from(row);
+          final expiry = _effectiveExpiry(values);
+          final quantity = (values['quantity'] as num?)?.toDouble() ?? 0;
+          final threshold =
+              (values['low_stock_threshold'] as num?)?.toDouble() ?? 0;
+          values['expiry_status'] = _expiryStatus(
+            expiry,
+            profile.expiryWarningDays,
+          );
+          values['is_low_stock'] = threshold > 0 && quantity <= threshold;
+          if (expiry != null) {
+            values['expires_at'] ??= expiry.toUtc().toIso8601String();
+          }
+          items.add(PantryItem.fromJson(values));
+        } catch (_) {
+          // A legacy/incomplete row should not make the entire Pantry unusable.
+          continue;
         }
-        return PantryItem.fromJson(values);
-      }).toList();
+      }
     } catch (remoteError, stackTrace) {
       // Offline cache is optional: a local SQLite/plugin failure must not
       // replace the original Supabase error or crash the Pantry screen.
