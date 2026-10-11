@@ -114,6 +114,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                 label: 'To Buy',
                 value: active.length,
                 color: AppColors.primary,
+                icon: Icons.shopping_basket_outlined,
               ),
             ),
             const SizedBox(width: 10),
@@ -122,6 +123,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                 label: 'Purchased',
                 value: purchased.length,
                 color: AppColors.green,
+                icon: Icons.check_circle_outline,
               ),
             ),
           ],
@@ -832,10 +834,12 @@ class _Summary extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
+    required this.icon,
   });
   final String label;
   final int value;
   final Color color;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -845,16 +849,16 @@ class _Summary extends StatelessWidget {
             children: [
               CircleAvatar(
                 backgroundColor: color.withValues(alpha: .13),
-                child: Text(
-                  '$value',
-                  style: TextStyle(color: color, fontWeight: FontWeight.w800),
-                ),
+                child: Icon(icon, color: color),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('$value', style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w900)),
+                    Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ],
                 ),
               ),
             ],
