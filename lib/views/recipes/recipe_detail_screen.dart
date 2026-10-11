@@ -371,21 +371,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       alignment: Alignment.center,
                       children: [
                         Container(
-                          height: 238,
+                          height: 220,
                           decoration: BoxDecoration(
                             color: AppColors.cream,
                             borderRadius: BorderRadius.circular(26),
-                            border: Border.all(
-                              color: const Color(0xFF43251F),
-                              width: 2.2,
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x1F43251F),
-                                blurRadius: 0,
-                                offset: Offset(3, 4),
-                              ),
-                            ],
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(23),
@@ -398,36 +387,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                   ingredientNames: recipe.ingredients
                                       .map((ingredient) => ingredient.name),
                                   width: double.infinity,
-                                  height: 238,
-                                ),
-                                Positioned(
-                                  left: 12,
-                                  top: 12,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: AppColors.cream,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: const Color(0xFF43251F),
-                                        width: 1.4,
-                                      ),
-                                    ),
-                                    child: const Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 6,
-                                      ),
-                                      child: Text(
-                                        'HOME-COOKED FAVOURITE',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: .4,
-                                          color: Color(0xFF43251F),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                                  height: 220,
                                 ),
                               ],
                             ),
@@ -461,16 +421,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             ?.copyWith(fontWeight: FontWeight.w900, color: const Color(0xFF43251F)),
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        recipe.description.trim().isEmpty
-                            ? 'Recipe details and cooking guidance for ${recipe.title}.'
-                            : recipe.description,
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          height: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -577,19 +527,25 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                           color: AppColors.cream,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                            side: const BorderSide(color: Color(0xFF43251F), width: 1.35),
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(color: const Color(0xFF43251F).withValues(alpha: .12), width: 1),
                           ),
                           child: ListTile(
-                            leading: Container(
+                            leading: SizedBox(
                               width: 42,
                               height: 42,
-                              decoration: BoxDecoration(
-                                color: AppColors.cream,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: const Color(0xFF43251F), width: 1.3),
+                              child: Center(
+                                child: Text(
+                                  ingredient.name.toLowerCase().contains('tomato')
+                                      ? '🍅'
+                                      : ingredient.name.toLowerCase().contains('egg')
+                                          ? '🥚'
+                                          : ingredient.name.toLowerCase().contains('onion')
+                                              ? '🧅'
+                                              : '🥕',
+                                  style: const TextStyle(fontSize: 26),
+                                ),
                               ),
-                              child: const Icon(Icons.restaurant, color: Color(0xFF43251F)),
                             ),
                             title: Text(
                               ingredient.name,
@@ -675,6 +631,16 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                           ),
                         ),
                       ],
+                      const SizedBox(height: 12),
+                      Text(
+                        recipe.description.trim().isEmpty
+                            ? 'Recipe details and cooking guidance for ${recipe.title}.'
+                            : recipe.description,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          height: 1.45,
+                        ),
+                      ),
                     ],
                   ),
                 ),
