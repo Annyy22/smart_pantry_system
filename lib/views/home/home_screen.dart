@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../recipes/recipe_detail_screen.dart';
+import '../shopping/shopping_screen.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
 import '../widgets/recipe_image.dart';
@@ -139,7 +140,7 @@ class HomeScreen extends StatelessWidget {
                     MaterialPageRoute<void>(
                       builder: (_) => Scaffold(
                         appBar: AppBar(title: const Text('Shopping List')),
-                        body: const _HomeShoppingRoute(),
+                        body: const ShoppingScreen(),
                       ),
                     ),
                   ),
@@ -333,15 +334,6 @@ class _MetricCard extends StatelessWidget {
           ),
         ),
       );
-}
-
-class _HomeShoppingRoute extends StatelessWidget {
-  const _HomeShoppingRoute();
-
-  @override
-  Widget build(BuildContext context) {
-    return const SizedBox.shrink();
-  }
 }
 
 class _WeatherSummary extends StatelessWidget {
