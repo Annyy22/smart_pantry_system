@@ -620,6 +620,14 @@ class _PantryTile extends StatelessWidget {
                             fontSize: 10,
                           ),
                         ),
+                      if (item.expiryDate != null)
+                        Text(
+                          'Expires ${DateFormat('d MMM yyyy').format(item.expiryDate!.toLocal())}',
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 10,
+                          ),
+                        ),
                       const SizedBox(height: 4),
                       Text(
                         label,
@@ -957,6 +965,9 @@ class _PantryItemFormState extends State<PantryItemForm> {
                 controller: _name,
                 decoration:
                     const InputDecoration(labelText: 'Ingredient name *'),
+                onChanged: (_) {
+                  if (_autoTrackExpiry) setState(() {});
+                },
                 validator: (v) => v?.trim().isEmpty == true ? 'Required' : null,
               ),
               const SizedBox(height: 12),
