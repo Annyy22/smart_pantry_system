@@ -108,7 +108,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       favoriteFoods: const [],
       dislikedFoods: const [],
       allergies: [..._selectedAllergies, ..._list(_allergies.text)],
-      dietaryRestrictions: [..._selectedRestrictions, ..._list(_restrictions.text)],
+      dietaryRestrictions: const [],
       dietaryLifestyle: _dietaryLifestyle,
       preferredCuisines: const [],
       preferredMealTypes: _meals.toList(),
@@ -389,6 +389,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       setState(() => _dietaryLifestyle = values.first),
                 ),
                 const SizedBox(height: 14),
+                const Divider(height: 28),
                 const _PreferenceLabel('Allergies'),
                 Wrap(
                   spacing: 8,
@@ -417,35 +418,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                const _PreferenceLabel('Dietary restrictions'),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final option in _restrictionOptions)
-                      FilterChip(
-                        label: Text(option),
-                        selected: _selectedRestrictions.contains(option),
-                        onSelected: (selected) => setState(() {
-                          if (selected) {
-                            _selectedRestrictions.add(option);
-                          } else {
-                            _selectedRestrictions.remove(option);
-                          }
-                        }),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _restrictions,
-                  decoration: const InputDecoration(
-                    labelText: 'Other dietary restrictions (optional)',
-                    hintText: 'Add a restriction not listed above',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const SizedBox(height: 14),
+                const Divider(height: 28),
+                const Divider(height: 28),
                 const _PreferenceLabel('Preferred meal types'),
                 Wrap(
                   spacing: 8,
@@ -473,29 +447,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _ProfileSectionCard(
               title: 'Goals',
               children: [
-                DropdownButtonFormField<String>(
-                  initialValue: _goal,
-                  decoration: const InputDecoration(
-                    labelText: 'Primary health goal',
-                  ),
-                  items: const {
-                    'weight_loss': 'Eat healthier',
-                    'muscle_gain': 'Gain muscle',
-                    'maintenance': 'Maintain health',
-                    'low_fat': 'Lower fat intake',
-                  }
-                      .entries
-                      .map(
-                        (entry) => DropdownMenuItem(
-                          value: entry.key,
-                          child: Text(entry.value),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) =>
-                      setState(() => _goal = value ?? 'maintenance'),
+                const _PreferenceLabel('Primary health goal'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final entry in const {
+                      'weight_loss': 'Eat Healthier',
+                      'muscle_gain': 'Gain Muscle',
+                      'maintenance': 'Maintain Health',
+                      'low_fat': 'Lower Fat Intake',
+                    }.entries)
+                      FilterChip(
+                        label: Text(entry.value),
+                        selected: _goal == entry.key,
+                        onSelected: (_) => setState(() => _goal = entry.key),
+                      ),
+                  ],
                 ),
-                const SizedBox(height: 14),
+                const Divider(height: 28),
+                const _PreferenceLabel('Other goals'),
+                const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
