@@ -387,7 +387,7 @@ class RecipeIngredient {
             json['name'] ??
             'Ingredient') as String,
         quantity: _double(json['quantity']),
-        unit: (json['unit'] ?? '') as String,
+        unit: RecipeSanitizer.sanitizeText((json['unit'] ?? '') as String),
         note: json['preparation_note'] as String?,
       );
 }
@@ -459,11 +459,8 @@ class Recipe {
     final rawDesc = (json['description'] ?? '') as String;
     final description = RecipeSanitizer.sanitizeDescription(rawDesc, title);
     final rawInstructions = _instructionSteps(json);
-    // HowToCook instructions are source data: keep each complete step intact.
-    // Stripping untranslated Chinese characters can otherwise leave only punctuation.
-    final instructions = json['dataset_source'] == 'howtocook'
-        ? rawInstructions
-        : RecipeSanitizer.sanitizeInstructions(rawInstructions);
+    // Recipe text shown in the app must be English-only, including source datasets.
+    final instructions = RecipeSanitizer.sanitizeInstructions(rawInstructions);
     final rawCuisine = json['cuisine_type'] as String?;
     final cuisine = rawCuisine == null ? null : RecipeSanitizer.sanitizeText(rawCuisine);
 
@@ -473,8 +470,12 @@ class Recipe {
       description: description,
       instructions: instructions,
       ingredients: _ingredientsFromJson(json),
-      mealType: (json['meal_type'] ?? 'dinner') as String,
-      difficulty: (json['difficulty'] ?? 'easy') as String,
+      mealType: RecipeSanitizer.sanitizeText(
+        (json['meal_type'] ?? 'dinner') as String,
+      ),
+      difficulty: RecipeSanitizer.sanitizeText(
+        (json['difficulty'] ?? 'easy') as String,
+      ),
       prepTime: _int(json['prep_time']),
       cookTime: _int(json['cook_time']),
       baseServings: _double(json['base_servings'] ?? 1),
@@ -484,9 +485,18 @@ class Recipe {
           : _double(json['protein_content']),
       cuisine: cuisine,
       imageUrl: json['image_url'] as String?,
-      dietaryTags: List<String>.from(json['dietary_tags'] ?? const []),
-      allergenTags: List<String>.from(json['allergen_tags'] ?? const []),
-      weatherTags: List<String>.from(json['weather_tags'] ?? const []),
+      dietaryTags: (json['dietary_tags'] as List? ?? const [])
+          .map((tag) => RecipeSanitizer.sanitizeText(tag.toString()))
+          .where((tag) => tag.isNotEmpty)
+          .toList(),
+      allergenTags: (json['allergen_tags'] as List? ?? const [])
+          .map((tag) => RecipeSanitizer.sanitizeText(tag.toString()))
+          .where((tag) => tag.isNotEmpty)
+          .toList(),
+      weatherTags: (json['weather_tags'] as List? ?? const [])
+          .map((tag) => RecipeSanitizer.sanitizeText(tag.toString()))
+          .where((tag) => tag.isNotEmpty)
+          .toList(),
       datasetSource: json['dataset_source'] as String?,
       sourceRecordId: json['source_record_id'] as String?,
       sourceText:
