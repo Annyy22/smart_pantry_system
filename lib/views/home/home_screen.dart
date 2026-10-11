@@ -58,6 +58,9 @@ class HomeScreen extends StatelessWidget {
     final shopping = context.watch<ShoppingViewModel>();
     final health = context.watch<HealthViewModel>();
     final profile = context.watch<ProfileViewModel>().profile;
+    final expiringCount = pantry.items
+        .where((item) => item.expiryStatus == ExpiryStatus.expiringSoon)
+        .length;
     final expiring = pantry.items
         .where((item) => item.expiryStatus == ExpiryStatus.expiringSoon)
         .take(3)
@@ -73,22 +76,77 @@ class HomeScreen extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(18, 10, 18, 32),
         children: [
-          if (recipes.weather != null)
-            _WeatherSummary(weather: recipes.weather!)
-          else
-            Row(
-              children: [
-                const Text(
-                  'Welcome home',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+          Row(
+            children: [
+              Expanded(
+                child: _QuickAction(
+                  icon: Icons.document_scanner_outlined,
+                  label: 'Scan Pantry',
+                  color: AppColors.peach,
+                  onTap: () => onNavigate(1),
                 ),
-                const Spacer(),
-                Chip(
-                  avatar: const Icon(Icons.track_changes, size: 17),
-                  label: Text(_title(profile?.healthGoal ?? 'maintenance')),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _QuickAction(
+                  icon: Icons.kitchen_outlined,
+                  label: 'Ingredients',
+                  color: AppColors.mint,
+                  onTap: () => onNavigate(1),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _QuickAction(
+                  icon: Icons.auto_fix_high,
+                  label: 'Spin Meal',
+                  color: AppColors.cream,
+                  onTap: () => onNavigate(2),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _MetricCard(
+                  label: 'Expiring Soon',
+                  value: expiringCount,
+                  icon: Icons.schedule,
+                  color: AppColors.amber,
+                  onTap: () => onNavigate(1),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _MetricCard(
+                  label: 'Item Tracker',
+                  value: pantry.items.length,
+                  icon: Icons.kitchen_outlined,
+                  color: AppColors.green,
+                  onTap: () => onNavigate(1),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _MetricCard(
+                  label: 'Shopping List',
+                  value: shopping.remaining,
+                  icon: Icons.shopping_basket_outlined,
+                  color: AppColors.primary,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => Scaffold(
+                        appBar: AppBar(title: const Text('Shopping List')),
+                        body: const _HomeShoppingRoute(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 18),
           SectionTitle(
             'Expiring Soon',
@@ -179,38 +237,7 @@ class HomeScreen extends StatelessWidget {
                   ),
           ),
           const SizedBox(height: 22),
-          Row(
-            children: [
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.center_focus_strong,
-                  label: 'AI Scan',
-                  color: AppColors.peach,
-                  onTap: () => onNavigate(1),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.kitchen_outlined,
-                  label: 'Ingredients',
-                  color: AppColors.mint,
-                  onTap: () => onNavigate(1),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.auto_fix_high,
-                  label: 'Spin Meal',
-                  color: AppColors.cream,
-                  onTap: () => onNavigate(2),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          SectionTitle(
+          const SizedBox(height: 24),          SectionTitle(
             'Recommended for You',
             action: TextButton(
               onPressed: () => onNavigate(2),
@@ -263,6 +290,58 @@ class HomeScreen extends StatelessWidget {
             : '${word[0].toUpperCase()}${word.substring(1)}',
       )
       .join(' ');
+}
+
+class _MetricCard extends StatelessWidget {
+  const _MetricCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final int value;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: AppColors.paper,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 96),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.ink.withValues(alpha: .12)),
+            ),
+            child: Column(
+              children: [
+                Icon(icon, color: color, size: 20),
+                const SizedBox(height: 5),
+                Text('$value', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: color)),
+                const SizedBox(height: 3),
+                Text(label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+class _HomeShoppingRoute extends StatelessWidget {
+  const _HomeShoppingRoute();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
 }
 
 class _WeatherSummary extends StatelessWidget {
