@@ -93,7 +93,7 @@ class RecommendationEngine {
             restriction != 'vegan' &&
             restriction != 'vegetarian') {
           final avoidPhrase = restriction
-              .replaceFirst(RegExp(r'^(no|avoid|without)\\s+'), '')
+              .replaceFirst(RegExp(r'^(no|avoid|without)\s+'), '')
               .trim();
           if (avoidPhrase.isNotEmpty &&
               ingredientNames.any((name) => name.contains(avoidPhrase))) {
