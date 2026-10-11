@@ -58,7 +58,6 @@ class HomeScreen extends StatelessWidget {
     final recipes = context.watch<RecipeViewModel>();
     final shopping = context.watch<ShoppingViewModel>();
     final health = context.watch<HealthViewModel>();
-    final profile = context.watch<ProfileViewModel>().profile;
     final expiringCount = pantry.items
         .where((item) => item.expiryStatus == ExpiryStatus.expiringSoon)
         .length;
@@ -282,15 +281,6 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  static String _title(String value) => value
-      .replaceAll('_', ' ')
-      .split(' ')
-      .map(
-        (word) => word.isEmpty
-            ? word
-            : '${word[0].toUpperCase()}${word.substring(1)}',
-      )
-      .join(' ');
 }
 
 class _MetricCard extends StatelessWidget {
@@ -332,56 +322,6 @@ class _MetricCard extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      );
-}
-
-class _WeatherSummary extends StatelessWidget {
-  const _WeatherSummary({required this.weather});
-  final WeatherSnapshot weather;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.cream,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.ink, width: 1.8),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColors.peach,
-              offset: Offset(3, 3),
-              blurRadius: 0,
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            const CircleAvatar(
-              backgroundColor: AppColors.cream,
-              foregroundColor: AppColors.amber,
-              child: Icon(Icons.light_mode),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${weather.locationName} • ${weather.condition}, ${weather.temperatureC.toStringAsFixed(0)}°C',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  Text(
-                    'Weather updated ${DateFormat('d MMM yyyy • h:mm a').format(weather.recordedAt.toLocal())}',
-                    style:
-                        const TextStyle(color: AppColors.muted, fontSize: 11),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       );
 }
