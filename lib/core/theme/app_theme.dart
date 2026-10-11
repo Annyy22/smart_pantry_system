@@ -66,10 +66,12 @@ abstract final class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: AppColors.paper,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: AppColors.ink, width: 1.35),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
