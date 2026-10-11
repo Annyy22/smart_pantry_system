@@ -274,6 +274,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _initialize(profile);
     return Theme(
       data: Theme.of(context).copyWith(
+        chipTheme: Theme.of(context).chipTheme.copyWith(
+          side: BorderSide(color: AppColors.ink.withValues(alpha: .06), width: .5),
+        ),
         inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
