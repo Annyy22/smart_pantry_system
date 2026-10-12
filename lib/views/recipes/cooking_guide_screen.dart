@@ -630,143 +630,156 @@ class CookingActionPainter extends CustomPainter {
   }
 
   void _paintChop(Canvas canvas, Size size, Offset center) {
+    // Wooden chopping board with a double hand-inked edge and visible grain.
     final boardCenter = Offset(center.dx, center.dy + 54);
     final board = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: boardCenter,
-        width: 238,
-        height: 112,
-      ),
+      Rect.fromCenter(center: boardCenter, width: 238, height: 112),
       const Radius.circular(18),
     );
-    canvas.drawRRect(board, _paint(const Color(0xFFD7A86E)));
+    canvas.drawRRect(board, _paint(const Color(0xFFD4A16A)));
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: boardCenter,
-          width: 214,
-          height: 88,
-        ),
+        Rect.fromCenter(center: boardCenter, width: 218, height: 92),
         const Radius.circular(14),
       ),
-      _paint(const Color(0xFFE7BF84)),
+      _paint(const Color(0xFFE9C18A)),
     );
+    final grain = _paint(
+      const Color(0xFFB9824D),
+      style: PaintingStyle.stroke,
+      width: 1.8,
+    );
+    for (var i = 0; i < 5; i++) {
+      final y = boardCenter.dy - 31 + i * 15.0;
+      canvas.drawLine(
+        Offset(center.dx - 92 + (i % 2) * 8, y),
+        Offset(center.dx - 48 + (i % 2) * 8, y - 3),
+        grain,
+      );
+      canvas.drawLine(
+        Offset(center.dx + 46, y + 2),
+        Offset(center.dx + 88, y - 1),
+        grain,
+      );
+    }
     canvas.drawRRect(
       board,
-      _paint(AppColors.ink, style: PaintingStyle.stroke, width: 3),
+      _paint(const Color(0xFF382A24), style: PaintingStyle.stroke, width: 3),
     );
 
     final name = (ingredientName ?? '').toLowerCase();
     final ingredientColor = _rawColor(name);
-    final cutProgress = Curves.easeInOut.transform(progress);
+    final isTomato = RegExp(r'tomato|tomatoes').hasMatch(name);
 
-    // The ingredient is deliberately large and simple, like a 2D game sprite.
-    _paintRecognizableIngredient(
-      canvas,
-      Offset(center.dx, center.dy + 24),
-      size: 104,
-      cooked: 0,
-    );
-
-    // Multiple visible cutting guides. The knife follows one guide at a time.
-    final guideXs = [-34.0, 0.0, 34.0];
-    for (var i = 0; i < guideXs.length; i++) {
-      final x = center.dx + guideXs[i];
-      _dashedLine(
+    // Main ingredient stays recognisable; tomato steps get illustrated seeds
+    // and a leafy crown like the user's hand-drawn reference.
+    if (isTomato) {
+      final tomatoCenter = Offset(center.dx - 37, center.dy + 13);
+      canvas.drawCircle(tomatoCenter, 37, _paint(const Color(0xFFE84D3D)));
+      canvas.drawCircle(
+        tomatoCenter.translate(-8, -12),
+        8,
+        _paint(const Color(0xFFFF8970)),
+      );
+      final leaf = Path()
+        ..moveTo(tomatoCenter.dx - 20, tomatoCenter.dy - 29)
+        ..quadraticBezierTo(tomatoCenter.dx - 35, tomatoCenter.dy - 49,
+            tomatoCenter.dx - 12, tomatoCenter.dy - 38)
+        ..quadraticBezierTo(tomatoCenter.dx - 4, tomatoCenter.dy - 53,
+            tomatoCenter.dx + 1, tomatoCenter.dy - 35)
+        ..quadraticBezierTo(tomatoCenter.dx + 19, tomatoCenter.dy - 47,
+            tomatoCenter.dx + 13, tomatoCenter.dy - 28)
+        ..close();
+      canvas.drawPath(leaf, _paint(const Color(0xFF4E8A45)));
+      canvas.drawPath(
+        leaf,
+        _paint(const Color(0xFF382A24), style: PaintingStyle.stroke, width: 2.2),
+      );
+      canvas.drawLine(
+        tomatoCenter.translate(0, -35),
+        tomatoCenter.translate(0, -43),
+        _paint(const Color(0xFF426F37), width: 3),
+      );
+    } else {
+      _paintRecognizableIngredient(
         canvas,
-        Offset(x, center.dy - 35),
-        Offset(x, center.dy + 80),
-        color: i == 1
-            ? const Color(0xFFFF8F00)
-            : const Color(0xFFFFC46B),
-        width: i == 1 ? 4 : 2.5,
-        dash: i == 1 ? 7 : 5,
-        gap: 5,
+        Offset(center.dx - 38, center.dy + 16),
+        size: 82,
+        cooked: 0,
       );
     }
 
-    final active = guideXs[(progress * guideXs.length).floor().clamp(
-      0,
-      guideXs.length - 1,
-    )];
-    final knifeX = center.dx + active + math.sin(progress * math.pi * 2) * 4;
-    final knifeY = center.dy - 92 + math.sin(progress * math.pi).abs() * 82;
+    // Cut slices with an inner ring and seed marks instead of generic squares.
+    for (var i = 0; i < 2; i++) {
+      final sliceCenter = Offset(center.dx + 38 + i * 32, center.dy + 42 + i * 2);
+      canvas.drawOval(
+        Rect.fromCenter(center: sliceCenter, width: 49, height: 35),
+        _paint(isTomato ? const Color(0xFFE84D3D) : ingredientColor),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: sliceCenter, width: 35, height: 23),
+        _paint(const Color(0xFFFFD9A2)),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: sliceCenter, width: 49, height: 35),
+        _paint(const Color(0xFF382A24), style: PaintingStyle.stroke, width: 2.3),
+      );
+      if (isTomato) {
+        for (var seed = 0; seed < 3; seed++) {
+          canvas.drawOval(
+            Rect.fromCenter(
+              center: sliceCenter.translate(-7 + seed * 7.0, (seed.isEven ? -3 : 4)),
+              width: 3.5,
+              height: 5,
+            ),
+            _paint(const Color(0xFFB83B31)),
+          );
+        }
+      }
+    }
 
+    // A static, diagonal kitchen knife with a steel highlight and dark handle.
     canvas.save();
-    canvas.translate(knifeX, knifeY);
-    canvas.rotate(-0.12);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(-10, -8, 112, 17),
-        const Radius.circular(6),
-      ),
-      _paint(const Color(0xFFCFD8DC)),
+    canvas.translate(center.dx + 30, center.dy - 55);
+    canvas.rotate(.58);
+    final blade = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(-85, -8, 112, 17),
+      const Radius.circular(5),
+    );
+    canvas.drawRRect(blade, _paint(const Color(0xFFCFD8DC)));
+    canvas.drawLine(
+      const Offset(-76, -3),
+      const Offset(13, -3),
+      _paint(const Color(0xFFF8FFFF), width: 2),
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        const Rect.fromLTWH(85, -15, 42, 31),
-        const Radius.circular(8),
+        const Rect.fromLTWH(22, -12, 43, 25),
+        const Radius.circular(7),
       ),
       _paint(const Color(0xFF6D4936)),
     );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(22, -12, 43, 25),
+        const Radius.circular(7),
+      ),
+      _paint(const Color(0xFF382A24), style: PaintingStyle.stroke, width: 2.4),
+    );
     canvas.restore();
 
-    // A clearly visible animated cartoon hand guides the knife like a cooking game.
-    final handBob = math.sin(progress * math.pi * 2) * 3;
-    final handCenter = Offset(knifeX + 119, knifeY - 2 + handBob);
-    final skin = _paint(const Color(0xFFFFD6B8));
-    canvas.drawLine(
-      handCenter.translate(8, 9),
-      handCenter.translate(24, 25),
-      _paint(const Color(0xFFFFD6B8), width: 18),
+    // Small ink strokes suggest movement without animating the illustration.
+    final accent = _paint(
+      const Color(0xFF382A24),
+      style: PaintingStyle.stroke,
+      width: 2.5,
     );
-    canvas.drawLine(
-      handCenter.translate(8, 9),
-      handCenter.translate(24, 25),
-      _paint(AppColors.ink, style: PaintingStyle.stroke, width: 2.5),
-    );
-    final palm = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: handCenter, width: 34, height: 26),
-      const Radius.circular(10),
-    );
-    canvas.drawRRect(palm, skin);
-    canvas.drawRRect(
-      palm,
-      _paint(AppColors.ink, style: PaintingStyle.stroke, width: 2.5),
-    );
-    for (var finger = 0; finger < 3; finger++) {
-      final x = handCenter.dx - 9 + finger * 9;
-      canvas.drawLine(
-        Offset(x, handCenter.dy - 8),
-        Offset(x + math.sin(progress * math.pi * 2) * 2, handCenter.dy - 17),
-        _paint(const Color(0xFFFFD6B8), width: 7),
-      );
-      canvas.drawLine(
-        Offset(x, handCenter.dy - 8),
-        Offset(x + math.sin(progress * math.pi * 2) * 2, handCenter.dy - 17),
-        _paint(AppColors.ink, style: PaintingStyle.stroke, width: 1.8),
-      );
-    }
-
-    // Pieces separate slightly as the cutting cycle completes.
-    final separation = cutProgress * 12;
-    for (var i = 0; i < 4; i++) {
-      final x = center.dx - 48 + i * 32 + (i - 1.5) * separation;
-      final y = center.dy + 25 + (i.isEven ? -3 : 4);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset(x, y), width: 26, height: 26),
-          const Radius.circular(7),
-        ),
-        _paint(ingredientColor),
-      );
-    }
-
-    _arrow(
-      canvas,
-      Offset(center.dx - 104, center.dy - 75),
-      Offset(center.dx - 64, center.dy - 48),
-    );
+    canvas.drawLine(Offset(center.dx - 112, center.dy - 53),
+        Offset(center.dx - 126, center.dy - 61), accent);
+    canvas.drawLine(Offset(center.dx - 108, center.dy - 38),
+        Offset(center.dx - 124, center.dy - 39), accent);
+    canvas.drawLine(Offset(center.dx + 103, center.dy + 3),
+        Offset(center.dx + 116, center.dy - 5), accent);
   }
 
   void _paintMix(Canvas canvas, Size size, Offset center) {
