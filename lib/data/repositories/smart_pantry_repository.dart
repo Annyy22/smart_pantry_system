@@ -23,6 +23,16 @@ class SmartPantryRepository {
   final HealthConnectService _healthConnectService;
   final LocalDbService _localDb;
 
+  Profile? _cachedProfile;
+  List<PantryItem>? _cachedPantryItems;
+  List<Recipe>? _cachedRecipes;
+
+  void clearMemoryCache() {
+    _cachedProfile = null;
+    _cachedPantryItems = null;
+    _cachedRecipes = null;
+  }
+
   String get _userId {
     final id = _client.auth.currentUser?.id;
     if (id == null) {
@@ -31,24 +41,31 @@ class SmartPantryRepository {
     return id;
   }
 
-  Future<Profile> getProfile() async {
+  Future<Profile> getProfile([bool forceRefresh = false]) async {
+    if (!forceRefresh && _cachedProfile != null) return _cachedProfile!;
+    Profile resultProfile;
     final existing = await _client
         .from('profiles')
         .select()
         .eq('id', _userId)
         .maybeSingle();
-    if (existing != null) return _profileWithAvatar(existing);
-    final metadata = _client.auth.currentUser?.userMetadata ?? const {};
-    final created = await _client
-        .from('profiles')
-        .insert({
-          'id': _userId,
-          'display_name': metadata['display_name'] ?? '',
-          'username': metadata['display_name'] ?? '',
-        })
-        .select()
-        .single();
-    return Profile.fromJson(created);
+    if (existing != null) {
+      resultProfile = await _profileWithAvatar(existing);
+    } else {
+      final metadata = _client.auth.currentUser?.userMetadata ?? const {};
+      final created = await _client
+          .from('profiles')
+          .insert({
+            'id': _userId,
+            'display_name': metadata['display_name'] ?? '',
+            'username': metadata['display_name'] ?? '',
+          })
+          .select()
+          .single();
+      resultProfile = Profile.fromJson(created);
+    }
+    _cachedProfile = resultProfile;
+    return resultProfile;
   }
 
   Future<String> uploadAvatar(Uint8List bytes, String extension) async {
@@ -104,16 +121,26 @@ class SmartPantryRepository {
         .upsert(values)
         .select()
         .single();
-    return _profileWithAvatar(result);
+    final updated = await _profileWithAvatar(result);
+    _cachedProfile = updated;
+    return updated;
   }
 
   Future<bool> isOnboardingComplete() async {
-    final row = await _client
-        .from('profiles')
-        .select('onboarding_completed')
-        .eq('id', _userId)
-        .single();
-    return (row['onboarding_completed'] ?? false) as bool;
+    try {
+      if (_cachedProfile != null) {
+        return _cachedProfile!.onboardingCompleted;
+      }
+      final row = await _client
+          .from('profiles')
+          .select('onboarding_completed')
+          .eq('id', _userId)
+          .maybeSingle();
+      if (row == null) return false;
+      return (row['onboarding_completed'] ?? false) as bool;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<Profile> completeOnboarding(Profile profile) async {
@@ -124,46 +151,63 @@ class SmartPantryRepository {
         .upsert(values)
         .select()
         .single();
-    return Profile.fromJson(result);
+    final updated = Profile.fromJson(result);
+    _cachedProfile = updated;
+    return updated;
   }
 
   Future<String> ensureDefaultPantry() async {
-    final existing = await _client
-        .from('pantries')
-        .select('id')
-        .eq('user_id', _userId)
-        .order('created_at')
-        .limit(1)
-        .maybeSingle();
-    if (existing != null) return existing['id'] as String;
-    final created = await _client
-        .from('pantries')
-        .insert({'user_id': _userId, 'name': 'My Pantry'})
-        .select('id')
-        .single();
-    return created['id'] as String;
+    try {
+      final existing = await _client
+          .from('pantries')
+          .select('id')
+          .eq('user_id', _userId)
+          .limit(1)
+          .maybeSingle();
+      if (existing != null && existing['id'] != null) {
+        return existing['id'] as String;
+      }
+      final created = await _client
+          .from('pantries')
+          .insert({'user_id': _userId, 'name': 'My Pantry'})
+          .select('id')
+          .single();
+      return created['id'] as String;
+    } catch (_) {
+      return _userId;
+    }
   }
 
-  Future<List<PantryItem>> getPantryItems() async {
+  Future<List<PantryItem>> getPantryItems([bool forceRefresh = false]) async {
+    if (!forceRefresh && _cachedPantryItems != null) {
+      return _cachedPantryItems!;
+    }
     List<PantryItem> items;
     try {
-      final profile = await getProfile();
+      int warningDays = 7;
+      try {
+        final profile = await getProfile();
+        warningDays = profile.expiryWarningDays;
+      } catch (_) {
+        // Fall back to default warning days if profile fetch fails.
+      }
+
       final data = await _client
           .from('pantry_items')
           .select()
-          .eq('user_id', _userId)
-          .order('expiry_date', ascending: true, nullsFirst: false);
+          .eq('user_id', _userId);
+
       items = <PantryItem>[];
       for (final row in data) {
         try {
-          final values = Map<String, dynamic>.from(row);
+          final values = Map<String, dynamic>.from(row as Map);
           final expiry = _effectiveExpiry(values);
           final quantity = (values['quantity'] as num?)?.toDouble() ?? 0;
           final threshold =
               (values['low_stock_threshold'] as num?)?.toDouble() ?? 0;
           values['expiry_status'] = _expiryStatus(
             expiry,
-            profile.expiryWarningDays,
+            warningDays,
           );
           values['is_low_stock'] = threshold > 0 && quantity <= threshold;
           if (expiry != null) {
@@ -175,12 +219,23 @@ class SmartPantryRepository {
           continue;
         }
       }
+
+      items.sort((a, b) {
+        if (a.expiryDate == null && b.expiryDate == null) return 0;
+        if (a.expiryDate == null) return 1;
+        if (b.expiryDate == null) return -1;
+        return a.expiryDate!.compareTo(b.expiryDate!);
+      });
+      _cachedPantryItems = items;
     } catch (remoteError, stackTrace) {
       // Offline cache is optional: a local SQLite/plugin failure must not
       // replace the original Supabase error or crash the Pantry screen.
       try {
         final cached = await _localDb.getPantryItems();
-        if (cached.isNotEmpty) return cached;
+        if (cached.isNotEmpty) {
+          _cachedPantryItems = cached;
+          return cached;
+        }
       } catch (_) {
         // Continue with the original remote error below.
       }
@@ -272,6 +327,7 @@ class SmartPantryRepository {
   }
 
   Future<void> addPantryItem(PantryItem item) async {
+    _cachedPantryItems = null;
     final pantryId = await ensureDefaultPantry();
     final mutation = item.toMutation(_userId, pantryId)..remove('updated_at');
     mutation['ingredient_id'] ??= await _tryResolveIngredientId(item.name);
@@ -280,6 +336,7 @@ class SmartPantryRepository {
   }
 
   Future<void> updatePantryItem(PantryItem item) async {
+    _cachedPantryItems = null;
     final pantryId = item.pantryId ?? await ensureDefaultPantry();
     final mutation = item.toMutation(_userId, pantryId);
     mutation['ingredient_id'] ??= await _tryResolveIngredientId(item.name);
@@ -288,6 +345,7 @@ class SmartPantryRepository {
   }
 
   Future<int> deleteExpiredPantryItems() async {
+    _cachedPantryItems = null;
     final items = await getPantryItems();
     final expired = items
         .where((item) => item.expiryStatus == ExpiryStatus.expired)
@@ -299,6 +357,7 @@ class SmartPantryRepository {
   }
 
   Future<void> deletePantryItem(String id) async {
+    _cachedPantryItems = null;
     await _client
         .from('pantry_items')
         .delete()
@@ -507,7 +566,10 @@ class SmartPantryRepository {
         .toList();
   }
 
-  Future<List<Recipe>> getRecipes() async {
+  Future<List<Recipe>> getRecipes([bool forceRefresh = false]) async {
+    if (!forceRefresh && _cachedRecipes != null && _cachedRecipes!.isNotEmpty) {
+      return _cachedRecipes!;
+    }
     const pageSize = 1000;
     final recipes = <Recipe>[];
 
@@ -548,6 +610,7 @@ class SmartPantryRepository {
           .inFilter('id', oldIds);
       recipes.addAll(archived.map(Recipe.fromJson));
     }
+    _cachedRecipes = recipes;
     return recipes;
   }
 

@@ -59,11 +59,17 @@ class Profile {
   final int servingPreference;
   final Map<String, dynamic> preferences;
 
+  bool get onboardingCompleted =>
+      (preferences['onboarding_completed'] ?? false) as bool;
+
   factory Profile.fromJson(Map<String, dynamic> json) {
     final rawPreferences = json['preferences'];
     final preferences = rawPreferences is Map
         ? Map<String, dynamic>.from(rawPreferences)
         : <String, dynamic>{};
+    if (json['onboarding_completed'] != null) {
+      preferences['onboarding_completed'] = json['onboarding_completed'];
+    }
     return Profile(
       id: json['id'] as String,
       displayName: (json['display_name'] ?? json['username'] ?? '') as String,

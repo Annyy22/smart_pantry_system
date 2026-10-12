@@ -98,17 +98,23 @@ class _SignedInGate extends StatefulWidget {
 class _SignedInGateState extends State<_SignedInGate> {
   Future<bool>? _onboardingComplete;
 
+  Future<bool> _checkOnboarding() async {
+    final repo = context.read<SmartPantryRepository>();
+    try {
+      await repo.getProfile();
+    } catch (_) {}
+    return repo.isOnboardingComplete();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _onboardingComplete ??=
-        context.read<SmartPantryRepository>().isOnboardingComplete();
+    _onboardingComplete ??= _checkOnboarding();
   }
 
   void _reloadOnboardingState() {
     setState(() {
-      _onboardingComplete =
-          context.read<SmartPantryRepository>().isOnboardingComplete();
+      _onboardingComplete = _checkOnboarding();
     });
   }
 

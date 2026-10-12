@@ -129,8 +129,8 @@ class ProfileViewModel extends LoadableViewModel {
   final SmartPantryRepository _repository;
   Profile? profile;
 
-  Future<void> load() async {
-    final loaded = await guard(_repository.getProfile);
+  Future<void> load({bool forceRefresh = false}) async {
+    final loaded = await guard(() => _repository.getProfile(forceRefresh: forceRefresh));
     if (loaded != null) {
       profile = loaded;
       notifyListeners();
@@ -200,20 +200,21 @@ class PantryViewModel extends LoadableViewModel {
     notifyListeners();
   }
 
-  Future<void> load() {
+  Future<void> load({bool forceRefresh = false}) {
     // The shell and Pantry screen can request a refresh at the same time.
     // Share one in-flight request instead of racing duplicate loads.
     final active = _loadOperation;
-    if (active != null) return active;
-    final operation = _loadOnce();
+    if (active != null && !forceRefresh) return active;
+    final operation = _loadOnce(forceRefresh: forceRefresh);
     _loadOperation = operation;
     return operation.whenComplete(() {
       if (identical(_loadOperation, operation)) _loadOperation = null;
     });
   }
 
-  Future<void> _loadOnce() async {
-    final loaded = await guard(_repository.getPantryItems);
+  Future<void> _loadOnce({bool forceRefresh = false}) async {
+    final loaded =
+        await guard(() => _repository.getPantryItems(forceRefresh: forceRefresh));
     if (loaded != null) {
       items = loaded;
       notifyListeners();
@@ -444,7 +445,8 @@ class RecipeViewModel extends LoadableViewModel {
     notifyListeners();
     try {
       if (refreshCatalogue || recipes.isEmpty) {
-        recipes = await _repository.getRecipes();
+        recipes =
+            await _repository.getRecipes(forceRefresh: refreshCatalogue);
       }
       if (recipes.isEmpty) return;
 

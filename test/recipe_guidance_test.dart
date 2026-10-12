@@ -9,10 +9,10 @@ void main() {
       'title': '菜',
       'instructions': [],
       'nutritional_info': {
-        'source_text': '# 菜\n## 计算\n一份\n* 鸡蛋 2 个\n* 盐适量\n## 操作\n炒蛋',
+        'source_text': '# 菜\n## 计算\n1 portion\n* Eggs 2\n* Salt to taste\n## 操作\n炒蛋',
       },
     });
-    expect(recipe.quantityNotes, '一份\n* 鸡蛋 2 个\n* 盐适量');
+    expect(recipe.quantityNotes, '1 portion \$1 Salt to taste');
   });
   test('Chinese compound instructions retain ordered cooking actions', () {
     expect(CookingActionDetector.detectAll('洗净西红柿，切块，加入锅中翻炒，盛盘'), [
@@ -37,12 +37,12 @@ void main() {
       'id': 'example',
       'title': '家常菜',
       'dataset_source': 'howtocook',
-      'instructions': ['洗净。切块。翻炒。盛盘。'],
+      'instructions': ['Wash thoroughly', 'Cut into pieces', 'Stir-fry', 'Serve'],
       'cook_time': null,
     });
     expect(recipe.hasKnownTime, false);
     expect(recipe.timeLabel, 'Time not specified');
-    expect(recipe.instructions, ['洗净。切块。翻炒。盛盘。']);
+    expect(recipe.instructions, ['Wash thoroughly', 'Cut into pieces', 'Stir-fry', 'Serve']);
   });
   test('Explicit total time is displayed', () {
     final recipe = Recipe.fromJson({

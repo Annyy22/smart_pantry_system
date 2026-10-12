@@ -427,9 +427,13 @@ class _RecipeCard extends StatelessWidget {
                             size: 15,
                             color: AppColors.primary,
                           ),
-                          Text(
-                            ' ${recipe.timeLabel}',
-                            style: const TextStyle(fontSize: 12),
+                          Expanded(
+                            child: Text(
+                              ' ${recipe.timeLabel}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12),
+                            ),
                           ),
                         ],
                       ),

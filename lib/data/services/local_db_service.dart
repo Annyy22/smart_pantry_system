@@ -103,13 +103,17 @@ class LocalDbService {
     final List<Map<String, dynamic>> maps = await db.query('pantry_items');
     return maps.map((map) {
       return PantryItem(
-        id: map['id'],
-        name: map['name'],
-        quantity: map['quantity'],
-        unit: map['unit'],
-        category: map['category'],
-        expiryDate: map['expiry_date'] != null ? DateTime.parse(map['expiry_date']) : null,
-        purchaseDate: map['purchase_date'] != null ? DateTime.parse(map['purchase_date']) : null,
+        id: map['id']?.toString() ?? '',
+        name: map['name']?.toString() ?? '',
+        quantity: (map['quantity'] as num?)?.toDouble() ?? 0.0,
+        unit: map['unit']?.toString() ?? '',
+        category: map['category']?.toString() ?? 'other',
+        expiryDate: map['expiry_date'] != null
+            ? DateTime.tryParse(map['expiry_date'].toString())
+            : null,
+        purchaseDate: map['purchase_date'] != null
+            ? DateTime.tryParse(map['purchase_date'].toString())
+            : null,
         isLowStock: map['is_low_stock'] == 1,
       );
     }).toList();
