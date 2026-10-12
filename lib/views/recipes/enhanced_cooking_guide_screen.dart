@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -21,53 +19,11 @@ class EnhancedCookingGuideScreen extends StatefulWidget {
       _EnhancedCookingGuideScreenState();
 }
 
-class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _animation;
-
-  Timer? _actionTimer;
+class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen> {
   int _step = 0;
-  int _actionIndex = 0;
-  @override
-  void initState() {
-    super.initState();
-    _animation = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1800),
-    )..repeat(reverse: true);
-    _actionTimer = Timer.periodic(const Duration(milliseconds: 2600), (_) {
-      if (!mounted ||
-          widget.recipe.instructions.isEmpty ||
-          MediaQuery.disableAnimationsOf(context)) {
-        return;
-      }
-      // Cycle through every action detected in this instruction, like a short
-      // game animation sequence, rather than looping one frozen pose forever.
-      final actions = _actions;
-      if (actions.length > 1) {
-        setState(() {
-          _actionIndex = (_actionIndex + 1) % actions.length;
-        });
-      }
-      _animation
-        ..reset()
-        ..forward();
-    });
-  }
-
-  @override
-  void dispose() {
-    _animation.dispose();
-    _actionTimer?.cancel();
-    super.dispose();
-  }
 
   String get _instruction => widget.recipe.instructions[_step];
-  List<CookingAction> get _actions =>
-      CookingActionDetector.detectAll(_instruction);
-  CookingAction get _action => _actions.isEmpty
-      ? CookingAction.prepare
-      : _actions[_actionIndex.clamp(0, _actions.length - 1)];
+  CookingAction get _action => CookingActionDetector.detect(_instruction);
 
   void _goTo(int index) {
     if (widget.recipe.instructions.isEmpty) return;
@@ -75,9 +31,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       _step = index.clamp(0, widget.recipe.instructions.length - 1).toInt();
       _actionIndex = 0;
     });
-    _animation
-      ..reset()
-      ..repeat(reverse: true);
   }
 
   List<RecipeIngredient> get _mentionedIngredients {
@@ -101,7 +54,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     CookingAction.season =>
       'Add seasoning gradually, distribute it evenly, then taste before adding more.',
     CookingAction.fry =>
-      'Keep the pan at the required heat and watch the colour change shown in the animation.',
+      'Keep the pan at the required heat and watch the colour change shown in the illustration.',
     CookingAction.chop =>
       'Use a stable board, curl your fingertips back and make even cuts.',
     CookingAction.mix =>
@@ -238,20 +191,17 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                 padding: const EdgeInsets.fromLTRB(18, 12, 18, 120),
                 children: [
                   const SizedBox(height: 4),
-                  AnimatedBuilder(
-                    animation: _animation,
-                    builder: (context, _) => SizedBox(
-                      width: double.infinity,
-                      height: 300,
-                      child: CustomPaint(
-                        painter: CookingActionPainter(
-                          progress: _animation.value,
-                          action: _action,
-                          instruction: _instruction,
-                          ingredientName: mentioned.isEmpty ? null : mentioned.first.name,
-                          ingredientQuantity: mentioned.isEmpty ? null : mentioned.first.quantity,
-                          ingredientUnit: mentioned.isEmpty ? null : mentioned.first.unit,
-                        ),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 300,
+                    child: CustomPaint(
+                      painter: CookingActionPainter(
+                        progress: 0,
+                        action: _action,
+                        instruction: _instruction,
+                        ingredientName: mentioned.isEmpty ? null : mentioned.first.name,
+                        ingredientQuantity: mentioned.isEmpty ? null : mentioned.first.quantity,
+                        ingredientUnit: mentioned.isEmpty ? null : mentioned.first.unit,
                       ),
                     ),
                   ),
