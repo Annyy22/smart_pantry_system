@@ -328,34 +328,51 @@ class CookingActionPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round;
 
   void _paintGameBoard(Canvas canvas, Size size) {
-    // A light 2D-game "play area" with a subtle floor and corner markers.
-    final bg = _paint(const Color(0xFFFFFBF7));
-    canvas.drawRect(Offset.zero & size, bg);
-
-    final floor = _paint(const Color(0xFFF6E6D5));
+    // Warm paper-like canvas inspired by hand-drawn cooking illustrations.
     canvas.drawRect(
-      Rect.fromLTWH(0, size.height * .78, size.width, size.height * .22),
-      floor,
+      Offset.zero & size,
+      _paint(const Color(0xFFFFFBF3)),
     );
 
-    final line = _paint(
-      AppColors.peach,
+    final outline = _paint(
+      const Color(0xFF382A24),
       style: PaintingStyle.stroke,
-      width: 2,
+      width: 1.6,
     );
-    canvas.drawLine(
-      Offset(18, size.height * .78),
-      Offset(size.width - 18, size.height * .78),
-      line,
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(5, 5, size.width - 10, size.height - 10),
+        const Radius.circular(18),
+      ),
+      outline,
     );
 
-    // Small game-board dots give the scene the illustrated/storyboard feel.
-    for (var i = 0; i < 5; i++) {
-      canvas.drawCircle(
-        Offset(28.0 + i * 58.0, 24.0),
-        2.5,
-        _paint(const Color(0xFFE8D3BE)),
-      );
+    // Small hand-drawn accent strokes keep the scene lively without animation.
+    final accent = _paint(
+      const Color(0xFF382A24),
+      style: PaintingStyle.stroke,
+      width: 2.6,
+    );
+    final marks = <List<Offset>>[
+      [Offset(size.width * .12, size.height * .19), Offset(size.width * .09, size.height * .15)],
+      [Offset(size.width * .16, size.height * .13), Offset(size.width * .15, size.height * .08)],
+      [Offset(size.width * .84, size.height * .18), Offset(size.width * .88, size.height * .14)],
+      [Offset(size.width * .88, size.height * .23), Offset(size.width * .93, size.height * .23)],
+    ];
+    for (final mark in marks) {
+      canvas.drawLine(mark[0], mark[1], accent);
+    }
+
+    // A few soft paper flecks, deliberately sparse so the cooking action stays
+    // the focus and the illustration does not look like a game interface.
+    final fleck = _paint(const Color(0xFFEBD9C4));
+    for (final point in <Offset>[
+      Offset(size.width * .22, size.height * .12),
+      Offset(size.width * .76, size.height * .11),
+      Offset(size.width * .9, size.height * .72),
+      Offset(size.width * .12, size.height * .75),
+    ]) {
+      canvas.drawCircle(point, 1.8, fleck);
     }
   }
 
