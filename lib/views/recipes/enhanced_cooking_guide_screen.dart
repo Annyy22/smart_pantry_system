@@ -198,7 +198,9 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                         progress: 0,
                         action: _action,
                         instruction: _instruction,
-                        ingredientName: mentioned.isEmpty ? null : mentioned.first.name,
+                        ingredientName: mentioned.isEmpty
+                            ? null
+                            : mentioned.map((ingredient) => ingredient.name).join(', '),
                         ingredientQuantity: mentioned.isEmpty ? null : mentioned.first.quantity,
                         ingredientUnit: mentioned.isEmpty ? null : mentioned.first.unit,
                       ),
