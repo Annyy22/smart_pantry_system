@@ -312,7 +312,7 @@ class CookingActionPainter extends CustomPainter {
         _paintPrepare(canvas, size, center);
     }
 
-    _paintActionBadge(canvas, size);
+    // Keep all instructional text outside the illustration; the artwork itself is text-free.
   }
 
   Paint _paint(
@@ -328,51 +328,21 @@ class CookingActionPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round;
 
   void _paintGameBoard(Canvas canvas, Size size) {
-    // Warm paper-like canvas inspired by hand-drawn cooking illustrations.
-    canvas.drawRect(
-      Offset.zero & size,
-      _paint(const Color(0xFFFFFBF3)),
-    );
+    // Pure white keeps the illustration easy to isolate for sprite animation.
+    canvas.drawRect(Offset.zero & size, _paint(Colors.white));
 
-    final outline = _paint(
-      const Color(0xFF382A24),
-      style: PaintingStyle.stroke,
-      width: 1.6,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(5, 5, size.width - 10, size.height - 10),
-        const Radius.circular(18),
-      ),
-      outline,
-    );
-
-    // Small hand-drawn accent strokes keep the scene lively without animation.
-    final accent = _paint(
-      const Color(0xFF382A24),
-      style: PaintingStyle.stroke,
-      width: 2.6,
-    );
-    final marks = <List<Offset>>[
-      [Offset(size.width * .12, size.height * .19), Offset(size.width * .09, size.height * .15)],
-      [Offset(size.width * .16, size.height * .13), Offset(size.width * .15, size.height * .08)],
-      [Offset(size.width * .84, size.height * .18), Offset(size.width * .88, size.height * .14)],
-      [Offset(size.width * .88, size.height * .23), Offset(size.width * .93, size.height * .23)],
-    ];
-    for (final mark in marks) {
-      canvas.drawLine(mark[0], mark[1], accent);
-    }
-
-    // A few soft paper flecks, deliberately sparse so the cooking action stays
-    // the focus and the illustration does not look like a game interface.
-    final fleck = _paint(const Color(0xFFEBD9C4));
+    // Fine, sparse flecks suggest printed paper without tinting the white
+    // background or making background removal difficult.
+    final fleck = _paint(const Color(0xFFF0ECE5));
     for (final point in <Offset>[
-      Offset(size.width * .22, size.height * .12),
-      Offset(size.width * .76, size.height * .11),
-      Offset(size.width * .9, size.height * .72),
-      Offset(size.width * .12, size.height * .75),
+      Offset(size.width * .08, size.height * .13),
+      Offset(size.width * .91, size.height * .16),
+      Offset(size.width * .88, size.height * .83),
+      Offset(size.width * .11, size.height * .78),
+      Offset(size.width * .19, size.height * .91),
+      Offset(size.width * .79, size.height * .08),
     ]) {
-      canvas.drawCircle(point, 1.8, fleck);
+      canvas.drawCircle(point, 1.1, fleck);
     }
   }
 
@@ -664,7 +634,7 @@ class CookingActionPainter extends CustomPainter {
     }
     canvas.drawRRect(
       board,
-      _paint(const Color(0xFF382A24), style: PaintingStyle.stroke, width: 3),
+      _paint(const Color(0xFF211D1A), style: PaintingStyle.stroke, width: 3),
     );
 
     final name = (ingredientName ?? '').toLowerCase();
@@ -693,7 +663,7 @@ class CookingActionPainter extends CustomPainter {
       canvas.drawPath(leaf, _paint(const Color(0xFF4E8A45)));
       canvas.drawPath(
         leaf,
-        _paint(const Color(0xFF382A24), style: PaintingStyle.stroke, width: 2.2),
+        _paint(const Color(0xFF211D1A), style: PaintingStyle.stroke, width: 2.2),
       );
       canvas.drawLine(
         tomatoCenter.translate(0, -35),
@@ -722,7 +692,7 @@ class CookingActionPainter extends CustomPainter {
       );
       canvas.drawOval(
         Rect.fromCenter(center: sliceCenter, width: 49, height: 35),
-        _paint(const Color(0xFF382A24), style: PaintingStyle.stroke, width: 2.3),
+        _paint(const Color(0xFF211D1A), style: PaintingStyle.stroke, width: 2.3),
       );
       if (isTomato) {
         for (var seed = 0; seed < 3; seed++) {
@@ -764,13 +734,13 @@ class CookingActionPainter extends CustomPainter {
         const Rect.fromLTWH(22, -12, 43, 25),
         const Radius.circular(7),
       ),
-      _paint(const Color(0xFF382A24), style: PaintingStyle.stroke, width: 2.4),
+      _paint(const Color(0xFF211D1A), style: PaintingStyle.stroke, width: 2.4),
     );
     canvas.restore();
 
     // Small ink strokes suggest movement without animating the illustration.
     final accent = _paint(
-      const Color(0xFF382A24),
+      const Color(0xFF211D1A),
       style: PaintingStyle.stroke,
       width: 2.5,
     );
@@ -1194,6 +1164,12 @@ class CookingActionPainter extends CustomPainter {
 
   Color _rawColor(String name) {
     final n = name.toLowerCase();
+    if (n.contains('tofu')) return const Color(0xFFFFFEF8);
+    if (n.contains('soy sauce') || n.contains('soy')) return const Color(0xFF5A2E1B);
+    if (n.contains('leafy') || n.contains('spinach') || n.contains('lettuce') ||
+        n.contains('cabbage') || n.contains('vegetable') || n.contains('greens')) {
+      return const Color(0xFF78AD63);
+    }
     if (n.contains('tomato')) return const Color(0xFFF28B82);
     if (n.contains('carrot')) return const Color(0xFFFFB74D);
     if (n.contains('broccoli') || n.contains('bok choy')) {
@@ -1242,7 +1218,94 @@ class CookingActionPainter extends CustomPainter {
       cooked,
     )!;
 
-    if (name.contains('egg')) {
+    if (name.contains('tofu')) {
+      final tofu = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: center,
+          width: size * .92,
+          height: size * .66,
+        ),
+        const Radius.circular(9),
+      );
+      canvas.drawRRect(tofu, _paint(const Color(0xFFFFFEF8)));
+      canvas.drawRRect(
+        tofu,
+        _paint(const Color(0xFF211D1A), style: PaintingStyle.stroke, width: 3.2),
+      );
+      canvas.drawLine(
+        Offset(center.dx - size * .27, center.dy - size * .08),
+        Offset(center.dx + size * .25, center.dy - size * .08),
+        _paint(const Color(0xFFE5DED1), width: 2),
+      );
+    } else if (name.contains('soy sauce') || name.contains('soy')) {
+      final sauce = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: center,
+          width: size * .78,
+          height: size * .36,
+        ),
+        Radius.circular(size * .18),
+      );
+      canvas.drawRRect(sauce, _paint(const Color(0xFF5A2E1B)));
+      canvas.drawRRect(
+        sauce,
+        _paint(const Color(0xFF211D1A), style: PaintingStyle.stroke, width: 3),
+      );
+      canvas.drawArc(
+        Rect.fromCenter(
+          center: center.translate(0, -size * .02),
+          width: size * .53,
+          height: size * .19,
+        ),
+        math.pi,
+        math.pi,
+        false,
+        _paint(const Color(0xFF9A5B35), width: 2.5),
+      );
+    } else if (name.contains('leafy') ||
+        name.contains('spinach') ||
+        name.contains('lettuce') ||
+        name.contains('cabbage') ||
+        name.contains('vegetable') ||
+        name.contains('greens')) {
+      final greens = <Offset>[
+        center.translate(-size * .22, size * .03),
+        center.translate(size * .04, -size * .12),
+        center.translate(size * .24, size * .04),
+        center.translate(-size * .03, size * .18),
+      ];
+      for (var i = 0; i < greens.length; i++) {
+        final leafCenter = greens[i];
+        final leaf = Path()
+          ..moveTo(leafCenter.dx, leafCenter.dy + size * .25)
+          ..quadraticBezierTo(
+            leafCenter.dx - size * .42,
+            leafCenter.dy - size * .08,
+            leafCenter.dx,
+            leafCenter.dy - size * .35,
+          )
+          ..quadraticBezierTo(
+            leafCenter.dx + size * .39,
+            leafCenter.dy - size * .05,
+            leafCenter.dx,
+            leafCenter.dy + size * .25,
+          )
+          ..close();
+        canvas.drawPath(
+          leaf,
+          _paint(i.isEven ? const Color(0xFF6FAD61) : const Color(0xFF91BF76)),
+        );
+        canvas.drawPath(
+          leaf,
+          _paint(const Color(0xFF211D1A), style: PaintingStyle.stroke, width: 2.6),
+        );
+        canvas.drawLine(
+          Offset(leafCenter.dx, leafCenter.dy + size * .19),
+          Offset(leafCenter.dx, leafCenter.dy - size * .22),
+          _paint(const Color(0xFF477D3C), width: 2),
+        );
+      }
+    } else if (name.contains('egg')) {
       canvas.drawOval(
         Rect.fromCenter(
           center: center,
