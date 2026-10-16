@@ -26,11 +26,13 @@ class SmartPantryRepository {
   Profile? _cachedProfile;
   List<PantryItem>? _cachedPantryItems;
   List<Recipe>? _cachedRecipes;
+  WeatherSnapshot? _cachedWeather;
 
   void clearMemoryCache() {
     _cachedProfile = null;
     _cachedPantryItems = null;
     _cachedRecipes = null;
+    _cachedWeather = null;
   }
 
   String get _userId {
@@ -1090,35 +1092,50 @@ class SmartPantryRepository {
   }
 
   Future<WeatherSnapshot?> getLatestWeather() async {
-    final data = await _client
-        .from('weather_data')
-        .select()
-        .eq('user_id', _userId)
-        .order('recorded_at', ascending: false)
-        .limit(1)
-        .maybeSingle();
-    return data == null ? null : WeatherSnapshot.fromJson(data);
+    if (_cachedWeather != null) return _cachedWeather;
+    try {
+      final data = await _client
+          .from('weather_data')
+          .select()
+          .eq('user_id', _userId)
+          .order('recorded_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      if (data != null) {
+        _cachedWeather = WeatherSnapshot.fromJson(data);
+      }
+    } catch (_) {}
+    return _cachedWeather;
   }
 
   Future<WeatherSnapshot?> refreshWeather() async {
-    final current = await _weatherService.fetchCurrentWeather();
-    if (current == null) return getLatestWeather();
-    final inserted = await _client
-        .from('weather_data')
-        .insert({
-          'user_id': _userId,
-          'location_name': current.locationName,
-          'latitude': 3.1390,
-          'longitude': 101.6869,
-          'temperature_c': current.temperatureC,
-          'humidity_percent': current.humidityPercent,
-          'condition': current.condition,
-          'recorded_at': current.recordedAt.toIso8601String(),
-          'raw_data': {'provider': 'openweather'},
-        })
-        .select()
-        .single();
-    return WeatherSnapshot.fromJson(inserted);
+    if (_cachedWeather != null) {
+      final diff = DateTime.now().difference(_cachedWeather!.recordedAt);
+      if (diff.inMinutes < 30) return _cachedWeather;
+    }
+    try {
+      final current = await _weatherService.fetchCurrentWeather();
+      if (current == null) return getLatestWeather();
+      final inserted = await _client
+          .from('weather_data')
+          .insert({
+            'user_id': _userId,
+            'location_name': current.locationName,
+            'latitude': 3.1390,
+            'longitude': 101.6869,
+            'temperature_c': current.temperatureC,
+            'humidity_percent': current.humidityPercent,
+            'condition': current.condition,
+            'recorded_at': current.recordedAt.toIso8601String(),
+            'raw_data': {'provider': 'openweather'},
+          })
+          .select()
+          .single();
+      _cachedWeather = WeatherSnapshot.fromJson(inserted);
+      return _cachedWeather;
+    } catch (_) {
+      return getLatestWeather();
+    }
   }
 
   Future<List<PantryNotification>> getNotifications({

@@ -40,8 +40,7 @@ class MeScreen extends StatelessWidget {
 
   Future<void> _openHistory(BuildContext context) async {
     final vm = context.read<CookingHistoryViewModel>();
-    await vm.load();
-    if (!context.mounted) return;
+    unawaited(vm.load());
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -55,8 +54,7 @@ class MeScreen extends StatelessWidget {
 
   Future<void> _openRecentHistory(BuildContext context) async {
     final recentVm = context.read<RecentRecipeHistoryViewModel>();
-    await recentVm.load();
-    if (!context.mounted) return;
+    unawaited(recentVm.load());
 
     await Navigator.push<void>(
       context,

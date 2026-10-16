@@ -26,10 +26,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   void _navigate(int index) {
     setState(() => _index = index);
-    _refreshData();
   }
 
-  Future<void> _refreshData() async {
+  Future<void> _refreshData({bool refreshCatalogue = false}) async {
     if (_refreshing) {
       _refreshAgain = true;
       return;
@@ -58,7 +57,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           if (!notifications.isLoading) notifications.load(generate: false),
         ]);
         await recipes.refreshRecommendations(
-          refreshCatalogue: true,
+          refreshCatalogue: refreshCatalogue,
           varySuggestions: true,
         );
       } while (_refreshAgain && mounted);

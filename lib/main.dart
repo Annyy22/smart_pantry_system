@@ -101,9 +101,11 @@ class _SignedInGateState extends State<_SignedInGate> {
   Future<bool> _checkOnboarding() async {
     final repo = context.read<SmartPantryRepository>();
     try {
-      await repo.getProfile();
-    } catch (_) {}
-    return repo.isOnboardingComplete();
+      final profile = await repo.getProfile();
+      return profile.onboardingCompleted;
+    } catch (_) {
+      return repo.isOnboardingComplete();
+    }
   }
 
   @override

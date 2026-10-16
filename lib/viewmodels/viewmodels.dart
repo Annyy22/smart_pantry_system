@@ -130,7 +130,8 @@ class ProfileViewModel extends LoadableViewModel {
   Profile? profile;
 
   Future<void> load({bool forceRefresh = false}) async {
-    final loaded = await guard(() => _repository.getProfile(forceRefresh: forceRefresh));
+    if (!forceRefresh && profile != null) return;
+    final loaded = await guard(() => _repository.getProfile(forceRefresh));
     if (loaded != null) {
       profile = loaded;
       notifyListeners();
@@ -214,7 +215,7 @@ class PantryViewModel extends LoadableViewModel {
 
   Future<void> _loadOnce({bool forceRefresh = false}) async {
     final loaded =
-        await guard(() => _repository.getPantryItems(forceRefresh: forceRefresh));
+        await guard(() => _repository.getPantryItems(forceRefresh));
     if (loaded != null) {
       items = loaded;
       notifyListeners();
@@ -446,7 +447,7 @@ class RecipeViewModel extends LoadableViewModel {
     try {
       if (refreshCatalogue || recipes.isEmpty) {
         recipes =
-            await _repository.getRecipes(forceRefresh: refreshCatalogue);
+            await _repository.getRecipes(refreshCatalogue);
       }
       if (recipes.isEmpty) return;
 
@@ -499,20 +500,18 @@ class RecipeViewModel extends LoadableViewModel {
   }
 
   Future<Recipe?> loadDetails(String recipeId) async {
-    Recipe? cached;
     for (final recipe in recipes) {
-      if (recipe.id == recipeId) {
-        cached = recipe;
-        break;
+      if (recipe.id == recipeId && recipe.instructions.isNotEmpty) {
+        return recipe;
       }
     }
 
     try {
       return await _repository
           .getRecipeById(recipeId)
-          .timeout(const Duration(seconds: 12));
+          .timeout(const Duration(seconds: 5));
     } catch (_) {
-      return cached;
+      return null;
     }
   }
 
