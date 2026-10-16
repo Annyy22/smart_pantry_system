@@ -581,6 +581,27 @@ class CookingActionPainter extends CustomPainter {
       size: 98,
       cooked: Curves.easeInOut.transform(progress),
     );
+    // When a recipe step mentions both greens and carrots, show both foods
+    // together instead of allowing the first ingredient to hide the second.
+    final ingredientNames = (ingredientName ?? '').toLowerCase();
+    if (ingredientNames.contains('carrot') &&
+        RegExp(r'green|spinach|bok choy|cabbage|lettuce|vegetable').hasMatch(ingredientNames)) {
+      for (var i = 0; i < 4; i++) {
+        final coin = foodCenter.translate(-30 + i * 20.0, (i.isEven ? -12 : 9));
+        canvas.drawOval(
+          Rect.fromCenter(center: coin, width: 25, height: 18),
+          _paint(const Color(0xFFFFA044)),
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: coin, width: 14, height: 9),
+          _paint(const Color(0xFFFFD19A)),
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: coin, width: 25, height: 18),
+          _paint(const Color(0xFF211D1A), style: PaintingStyle.stroke, width: 2),
+        );
+      }
+    }
     canvas.restore();
 
     _paintAroma(canvas, Offset(panCenter.dx + shake, panCenter.dy));
@@ -679,31 +700,66 @@ class CookingActionPainter extends CustomPainter {
       );
     }
 
-    // Cut slices with an inner ring and seed marks instead of generic squares.
-    for (var i = 0; i < 2; i++) {
-      final sliceCenter = Offset(center.dx + 38 + i * 32, center.dy + 42 + i * 2);
-      canvas.drawOval(
-        Rect.fromCenter(center: sliceCenter, width: 49, height: 35),
-        _paint(isTomato ? const Color(0xFFE84D3D) : ingredientColor),
+    // Ingredient-specific cut pieces: tofu cubes, carrot coins, or tomato slices.
+    final isTofu = name.contains('tofu');
+    final isCarrot = name.contains('carrot');
+    for (var i = 0; i < 3; i++) {
+      final sliceCenter = Offset(
+        center.dx + 24 + i * 31,
+        center.dy + 35 + (i.isEven ? 0 : 7),
       );
-      canvas.drawOval(
-        Rect.fromCenter(center: sliceCenter, width: 35, height: 23),
-        _paint(const Color(0xFFFFD9A2)),
-      );
-      canvas.drawOval(
-        Rect.fromCenter(center: sliceCenter, width: 49, height: 35),
-        _paint(const Color(0xFF211D1A), style: PaintingStyle.stroke, width: 2.3),
-      );
-      if (isTomato) {
-        for (var seed = 0; seed < 3; seed++) {
-          canvas.drawOval(
-            Rect.fromCenter(
-              center: sliceCenter.translate(-7 + seed * 7.0, (seed.isEven ? -3 : 4)),
-              width: 3.5,
-              height: 5,
-            ),
-            _paint(const Color(0xFFB83B31)),
-          );
+      if (isTofu) {
+        final cube = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: sliceCenter, width: 29, height: 27),
+          const Radius.circular(3),
+        );
+        canvas.drawRRect(cube, _paint(const Color(0xFFFFFEF8)));
+        canvas.drawLine(
+          sliceCenter.translate(-10, -4),
+          sliceCenter.translate(10, -4),
+          _paint(const Color(0xFFE5DED1), width: 1.8),
+        );
+        canvas.drawRRect(
+          cube,
+          _paint(const Color(0xFF211D1A), style: PaintingStyle.stroke, width: 2.2),
+        );
+      } else if (isCarrot) {
+        canvas.drawOval(
+          Rect.fromCenter(center: sliceCenter, width: 31, height: 25),
+          _paint(const Color(0xFFFFA044)),
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: sliceCenter, width: 19, height: 14),
+          _paint(const Color(0xFFFFD19A)),
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: sliceCenter, width: 31, height: 25),
+          _paint(const Color(0xFF211D1A), style: PaintingStyle.stroke, width: 2.2),
+        );
+      } else {
+        canvas.drawOval(
+          Rect.fromCenter(center: sliceCenter, width: 42, height: 31),
+          _paint(isTomato ? const Color(0xFFE84D3D) : ingredientColor),
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: sliceCenter, width: 29, height: 19),
+          _paint(isTomato ? const Color(0xFFFFD9A2) : const Color(0xFFF8E9CE)),
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: sliceCenter, width: 42, height: 31),
+          _paint(const Color(0xFF211D1A), style: PaintingStyle.stroke, width: 2.2),
+        );
+        if (isTomato) {
+          for (var seed = 0; seed < 3; seed++) {
+            canvas.drawOval(
+              Rect.fromCenter(
+                center: sliceCenter.translate(-7 + seed * 7.0, (seed.isEven ? -3 : 4)),
+                width: 3.5,
+                height: 5,
+              ),
+              _paint(const Color(0xFFB83B31)),
+            );
+          }
         }
       }
     }
@@ -803,7 +859,9 @@ class CookingActionPainter extends CustomPainter {
 
   void _paintPour(Canvas canvas, Size size, Offset center) {
     _bowl(canvas, center, width: 165);
-    final pourColor = _rawColor((ingredientName ?? '').toLowerCase());
+    final name = (ingredientName ?? '').toLowerCase();
+    final isSoySauce = name.contains('soy sauce') || name.contains('soy');
+    final pourColor = _rawColor(name);
 
     final angle = -0.55 - 0.45 * math.sin(progress * math.pi);
     final jugCenter = Offset(center.dx - 60, center.dy - 58);
@@ -811,18 +869,42 @@ class CookingActionPainter extends CustomPainter {
     canvas.save();
     canvas.translate(jugCenter.dx, jugCenter.dy);
     canvas.rotate(angle);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(-42, -35, 84, 72),
-        const Radius.circular(15),
-      ),
-      _paint(const Color(0xFF90CAF9)),
-    );
-    canvas.drawLine(
-      const Offset(40, -4),
-      const Offset(70, -4),
-      _paint(const Color(0xFF90CAF9), width: 10),
-    );
+    if (isSoySauce) {
+      // A recognisable spoon of dark soy sauce, with the handle angled upward.
+      canvas.drawLine(
+        const Offset(-8, -2),
+        const Offset(70, -20),
+        _paint(const Color(0xFF6D4936), width: 8),
+      );
+      canvas.drawOval(
+        const Rect.fromLTWH(-30, -14, 35, 22),
+        _paint(const Color(0xFF5A2E1B)),
+      );
+      canvas.drawOval(
+        const Rect.fromLTWH(-30, -14, 35, 22),
+        _paint(const Color(0xFF211D1A), style: PaintingStyle.stroke, width: 2.5),
+      );
+    } else {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(-42, -35, 84, 72),
+          const Radius.circular(15),
+        ),
+        _paint(const Color(0xFFE4C39B)),
+      );
+      canvas.drawLine(
+        const Offset(40, -4),
+        const Offset(70, -4),
+        _paint(const Color(0xFF6D4936), width: 10),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(-42, -35, 84, 72),
+          const Radius.circular(15),
+        ),
+        _paint(const Color(0xFF211D1A), style: PaintingStyle.stroke, width: 2.8),
+      );
+    }
     canvas.restore();
 
     final streamHeight = 82 * math.sin(progress * math.pi).abs();
@@ -836,10 +918,11 @@ class CookingActionPainter extends CustomPainter {
       dash: 6,
       gap: 6,
     );
+    final streamX = isSoySauce ? center.dx - 32 : center.dx - 20;
     canvas.drawLine(
-      Offset(center.dx - 20, center.dy - 66),
-      Offset(center.dx - 20, center.dy - 66 + streamHeight),
-      _paint(pourColor, width: 7),
+      Offset(streamX, center.dy - 66),
+      Offset(streamX + (isSoySauce ? 17 : 0), center.dy - 66 + streamHeight),
+      _paint(pourColor, width: isSoySauce ? 5.5 : 7),
     );
     for (var i = 0; i < 5; i++) {
       final t = (progress + i * .17) % 1;
