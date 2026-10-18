@@ -451,9 +451,11 @@ class RecipeViewModel extends LoadableViewModel {
       }
       if (recipes.isEmpty) return;
 
+      // Recommendations must use the latest user profile and pantry rows.
+      // The repository caches both, so bypass those caches on every refresh.
       final results = await Future.wait<Object>([
-        _repository.getProfile(),
-        _repository.getPantryItems(),
+        _repository.getProfile(true),
+        _repository.getPantryItems(true),
         _repository.getHealthRecords(),
       ]);
       final profile = results[0] as Profile;
