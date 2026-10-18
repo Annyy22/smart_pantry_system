@@ -163,6 +163,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     final instructions = widget.recipe.instructions;
     final mentioned = _mentionedIngredients;
     final isLastStep = _step >= instructions.length - 1;
+    var advanceToNextStep = false;
+    var finishRecipe = false;
 
     await showDialog<void>(
       context: context,
@@ -332,16 +334,10 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                             borderRadius: BorderRadius.circular(15),
                           ),
                         ),
-                        onPressed: () async {
+                        onPressed: () {
+                          finishRecipe = isLastStep;
+                          advanceToNextStep = !isLastStep;
                           Navigator.pop(dialogContext);
-                          if (isLastStep) {
-                            await _completeGuide();
-                          } else {
-                            _goTo(_step + 1);
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              if (mounted) _showStepDialog();
-                            });
-                          }
                         },
                         icon: Icon(isLastStep ? Icons.check_circle_outline : Icons.done),
                         label: const Text('Finish step'),
@@ -356,6 +352,15 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       ),
     );
     _stepDialogOpen = false;
+    if (!mounted) return;
+    if (finishRecipe) {
+      await _completeGuide();
+    } else if (advanceToNextStep) {
+      _goTo(_step + 1);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showStepDialog();
+      });
+    }
   }
 
   @override
