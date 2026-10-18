@@ -147,187 +147,271 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     Navigator.pop(context);
   }
 
+  bool _stepDialogOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showStepDialog();
+    });
+  }
+
+  Future<void> _showStepDialog() async {
+    if (!mounted || _stepDialogOpen || widget.recipe.instructions.isEmpty) return;
+    _stepDialogOpen = true;
+    final instructions = widget.recipe.instructions;
+    final mentioned = _mentionedIngredients;
+    final isLastStep = _step >= instructions.length - 1;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: AppColors.cream,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520, maxHeight: 760),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Step ${_step + 1} of ${instructions.length}',
+                            style: const TextStyle(
+                              color: Color(0xFF43251F),
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Just browse',
+                          onPressed: () {
+                            Navigator.pop(dialogContext);
+                            _justBrowsing();
+                          },
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
+                    ),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: LinearProgressIndicator(
+                        value: (_step + 1) / instructions.length,
+                        minHeight: 7,
+                        backgroundColor: AppColors.peach,
+                        color: AppColors.green,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: double.infinity,
+                        height: 240,
+                        child: CustomPaint(
+                          painter: CookingActionPainter(
+                            progress: 0,
+                            action: _action,
+                            instruction: _instruction,
+                            ingredientName: mentioned.isEmpty
+                                ? null
+                                : mentioned.map((ingredient) => ingredient.name).join(', '),
+                            ingredientQuantity: mentioned.isEmpty ? null : mentioned.first.quantity,
+                            ingredientUnit: mentioned.isEmpty ? null : mentioned.first.unit,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        _instruction,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: const Color(0xFF43251F),
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                          height: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _guidance(_action),
+                        style: const TextStyle(color: AppColors.muted, height: 1.4),
+                      ),
+                      if (mentioned.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Ingredients used in this step',
+                          style: TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                        const SizedBox(height: 8),
+                        for (final ingredient in mentioned)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 7),
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.paper,
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: Row(
+                              children: [
+                                IngredientThumbnail(
+                                  name: ingredient.name,
+                                  size: 42,
+                                  borderRadius: 10,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    ingredient.name,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.w800),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${quantityLabel(ingredient.quantity)} ${ingredient.unit}',
+                                  style: const TextStyle(
+                                    color: AppColors.muted,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF43251F),
+                          side: BorderSide(color: AppColors.ink.withValues(alpha: .28)),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                        ),
+                        onPressed: () {
+                          Navigator.pop(dialogContext);
+                          _justBrowsing();
+                        },
+                        child: const Text('Just browse'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFC94735),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                        ),
+                        onPressed: () async {
+                          Navigator.pop(dialogContext);
+                          if (isLastStep) {
+                            await _completeGuide();
+                          } else {
+                            _goTo(_step + 1);
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (mounted) _showStepDialog();
+                            });
+                          }
+                        },
+                        icon: Icon(isLastStep ? Icons.check_circle_outline : Icons.done),
+                        label: const Text('Finish step'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    _stepDialogOpen = false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final instructions = widget.recipe.instructions;
     if (instructions.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Cooking Guide')),
+        backgroundColor: AppColors.cream,
+        appBar: AppBar(
+          backgroundColor: AppColors.cream,
+          title: const Text('Cooking Guide'),
+        ),
         body: const Center(child: Text('No cooking steps are available.')),
       );
     }
-
-    final mentioned = _mentionedIngredients;
-    final progress = (_step + 1) / instructions.length;
 
     return Scaffold(
       backgroundColor: AppColors.cream,
       appBar: AppBar(
         backgroundColor: AppColors.cream,
         surfaceTintColor: Colors.transparent,
-        title: Text(
-          'Step ${_step + 1} of ${instructions.length}',
-          style: const TextStyle(color: Color(0xFF43251F), fontWeight: FontWeight.w900),
+        title: const Text(
+          'Cooking Guide',
+          style: TextStyle(color: Color(0xFF43251F), fontWeight: FontWeight.w900),
         ),
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: progress),
-              duration: const Duration(milliseconds: 450),
-              builder: (_, value, __) =>
-                  LinearProgressIndicator(
-                    value: value,
-                    minHeight: 7,
-                    backgroundColor: AppColors.peach,
-                    color: AppColors.green,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 120),
-                children: [
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 300,
-                    child: CustomPaint(
-                      painter: CookingActionPainter(
-                        progress: 0,
-                        action: _action,
-                        instruction: _instruction,
-                        ingredientName: mentioned.isEmpty
-                            ? null
-                            : mentioned.map((ingredient) => ingredient.name).join(', '),
-                        ingredientQuantity: mentioned.isEmpty ? null : mentioned.first.quantity,
-                        ingredientUnit: mentioned.isEmpty ? null : mentioned.first.unit,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    _instruction,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      height: 1.35,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _guidance(_action),
-                    style: const TextStyle(color: AppColors.muted, height: 1.45),
-                  ),
-                  if (mentioned.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    const Text('Ingredients used in this step', style: TextStyle(fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 8),
-                    for (final ingredient in mentioned)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.all(9),
-                        decoration: BoxDecoration(
-                          color: AppColors.paper,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.ink.withValues(alpha: .14), width: 1),
-                        ),
-                        child: Row(
-                          children: [
-                            IngredientThumbnail(name: ingredient.name, size: 46, borderRadius: 10),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(ingredient.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
-                                  const SizedBox(height: 2),
-                                  Text('${quantityLabel(ingredient.quantity)} ${ingredient.unit}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF43251F),
-                  side: BorderSide(color: AppColors.ink.withValues(alpha: .35), width: 1),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  textStyle: const TextStyle(fontWeight: FontWeight.w800),
-                  padding: const EdgeInsets.symmetric(vertical: 15),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.menu_book_rounded, size: 58, color: Color(0xFFC94735)),
+              const SizedBox(height: 16),
+              Text(
+                widget.recipe.name,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFF43251F),
+                  fontSize: 23,
+                  fontWeight: FontWeight.w900,
                 ),
-                onPressed: _step == 0 ? null : () => _goTo(_step - 1),
-                icon: const Icon(Icons.arrow_back),
-                label: const Text('Previous step'),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFC94735),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: AppColors.ink.withValues(alpha: .35), width: 1),
-                  ),
-                  elevation: 0,
-                  textStyle: const TextStyle(fontWeight: FontWeight.w900),
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                ),
-                onPressed: () {
-                  if (_step < instructions.length - 1) {
-                    _goTo(_step + 1);
-                    return;
-                  }
-                  showDialog<void>(
-                    context: context,
-                    builder: (dialogContext) => AlertDialog(
-                      backgroundColor: AppColors.cream,
-                      title: const Text('Finish cooking guide?'),
-                      content: const Text(
-                        'You have reached the last step. Would you like to finish and save this recipe to your cooking history?',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () {
-                            Navigator.pop(dialogContext);
-                            _justBrowsing();
-                          },
-                          child: const Text('Just browsing'),
-                        ),
-                        FilledButton.icon(
-                          onPressed: () {
-                            Navigator.pop(dialogContext);
-                            _completeGuide();
-                          },
-                          icon: const Icon(Icons.check_circle_outline),
-                          label: const Text('Finish step'),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.arrow_forward),
-                label: const Text('Next step'),
+              const SizedBox(height: 8),
+              Text(
+                '${instructions.length} illustrated cooking steps',
+                style: const TextStyle(color: AppColors.muted),
               ),
-            ),
-          ],
+              const SizedBox(height: 22),
+              FilledButton.icon(
+                onPressed: _showStepDialog,
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: const Text('Open cooking steps'),
+              ),
+            ],
+          ),
         ),
       ),
     );
