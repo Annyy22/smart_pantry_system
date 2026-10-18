@@ -866,7 +866,10 @@ class _PantryTile extends StatelessWidget {
   }
 }
 
-DateTime _pantryEstimatedExpiry(String name, DateTime purchaseDate) {
+/// Broad planning estimates inspired by published food-storage guidance.
+/// They are not manufacturer dates. Unknown items intentionally return null.
+DateTime? _pantryEstimatedExpiry(String name, DateTime? purchaseDate) {
+  if (purchaseDate == null) return null;
   final lower = name.trim().toLowerCase();
   final days = lower.contains('bread')
       ? 5
@@ -904,7 +907,8 @@ DateTime _pantryEstimatedExpiry(String name, DateTime purchaseDate) {
                                   lower.contains('salt') ||
                                   lower.contains('spice'))
                               ? 90
-                              : 3;
+                              : null;
+  if (days == null) return null;
   return purchaseDate.add(Duration(days: days));
 }
 
