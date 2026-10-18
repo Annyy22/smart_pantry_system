@@ -283,7 +283,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                   const SizedBox(height: 4),
                   SizedBox(
                     width: double.infinity,
-                    height: 300,
+                    height: 330,
                     child: CustomPaint(
                       painter: CookingActionPainter(
                         progress: 0,
