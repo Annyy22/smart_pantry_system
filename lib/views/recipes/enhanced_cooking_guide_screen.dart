@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/unit_converter.dart';
 import '../../data/models/models.dart';
+import '../../data/repositories/smart_pantry_repository.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
+import '../widgets/recipe_image.dart';
 import 'cooking_guide_screen.dart';
 
 class EnhancedCookingGuideScreen extends StatefulWidget {
@@ -21,20 +23,48 @@ class EnhancedCookingGuideScreen extends StatefulWidget {
 
 class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen> {
   int _step = 0;
+  late Recipe _recipe;
+  bool _isRefreshing = false;
 
-  String get _instruction => widget.recipe.instructions[_step];
+  @override
+  void initState() {
+    super.initState();
+    _recipe = widget.recipe;
+    _refreshRecipeFromSupabase();
+  }
+
+  Future<void> _refreshRecipeFromSupabase() async {
+    setState(() => _isRefreshing = true);
+    try {
+      final repo = context.read<SmartPantryRepository>();
+      final updated = await repo.getRecipeById(widget.recipe.id);
+      if (mounted) {
+        setState(() {
+          _recipe = updated;
+          _isRefreshing = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isRefreshing = false);
+    }
+  }
+
+  String get _instruction => _recipe.instructions.isEmpty
+      ? ''
+      : _recipe.instructions[_step.clamp(0, _recipe.instructions.length - 1)];
+
   CookingAction get _action => CookingActionDetector.detect(_instruction);
 
   void _goTo(int index) {
-    if (widget.recipe.instructions.isEmpty) return;
+    if (_recipe.instructions.isEmpty) return;
     setState(() {
-      _step = index.clamp(0, widget.recipe.instructions.length - 1).toInt();
+      _step = index.clamp(0, _recipe.instructions.length - 1).toInt();
     });
   }
 
   List<RecipeIngredient> get _mentionedIngredients {
     final instruction = _instruction.toLowerCase();
-    return widget.recipe.ingredients
+    return _recipe.ingredients
         .where((ingredient) {
           final name = ingredient.name.trim().toLowerCase();
           if (name.isEmpty) return false;
@@ -78,7 +108,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     final pantry = context.read<PantryViewModel>();
     await pantry.load();
     var deducted = 0;
-    for (final ingredient in widget.recipe.ingredients) {
+    for (final ingredient in _recipe.ingredients) {
       final required = ingredient.quantity;
       if (required <= 0) continue;
       final index = pantry.items.indexWhere((item) =>
@@ -129,7 +159,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
 
   Future<void> _completeGuide() async {
     final history = context.read<CookingHistoryViewModel>();
-    final saved = await history.recordCompleted(widget.recipe);
+    final saved = await history.recordCompleted(_recipe);
     if (!mounted) return;
     if (!saved) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -149,7 +179,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
 
   @override
   Widget build(BuildContext context) {
-    final instructions = widget.recipe.instructions;
+    final instructions = _recipe.instructions;
     if (instructions.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: const Text('Cooking Guide')),
@@ -169,6 +199,19 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
           'Step ${_step + 1} of ${instructions.length}',
           style: const TextStyle(color: Color(0xFF43251F), fontWeight: FontWeight.w900),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh recipe from Supabase',
+            onPressed: _isRefreshing ? null : _refreshRecipeFromSupabase,
+            icon: _isRefreshing
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -189,6 +232,54 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(18, 12, 18, 120),
                 children: [
+                  if (_recipe.imageUrl != null && _recipe.imageUrl!.trim().isNotEmpty) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 14),
+                      height: 150,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppColors.ink.withValues(alpha: .2), width: 1.5),
+                        boxShadow: const [
+                          BoxShadow(color: AppColors.peach, offset: Offset(2, 3), blurRadius: 0),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        children: [
+                          RecipeImage(
+                            title: _recipe.title,
+                            imageUrl: _recipe.imageUrl,
+                            width: double.infinity,
+                            height: 150,
+                            fit: BoxFit.cover,
+                          ),
+                          Positioned(
+                            bottom: 8,
+                            left: 12,
+                            right: 12,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: .65),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                _recipe.title,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 4),
                   SizedBox(
                     width: double.infinity,
