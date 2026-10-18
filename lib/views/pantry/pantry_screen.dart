@@ -210,11 +210,11 @@ class _PantryScreenState extends State<PantryScreen> {
       unit: unit,
       purchaseDate: now,
       expiryDate: _autoTrackExpiry
-          ? now.add(Duration(days: shelfDays))
+          ? _pantryEstimatedExpiry(name, now)
           : null,
       category: category,
       source: 'ai_scan',
-      remark: 'AI scan from $imageName. Please verify the suggested details.',
+      remark: 'AI scan from $imageName. Verify the item details. Any expiry date is a general estimate, not a package date; check the label and storage conditions.',
     );
   }
 
