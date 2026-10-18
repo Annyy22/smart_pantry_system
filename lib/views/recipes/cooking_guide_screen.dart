@@ -346,7 +346,7 @@ class CookingActionPainter extends CustomPainter {
 
   void _paintRecognisableIngredient(Canvas canvas, Size size, Offset c) {
     final name = (ingredientName ?? instruction).toLowerCase();
-    final scale = math.min(size.width / 320, size.height / 300).clamp(.72, 1.2);
+    final scale = math.min(size.width / 320, size.height / 300).clamp(.72, 1.2).toDouble();
     canvas.save();
     canvas.translate(c.dx, c.dy - size.height * .055);
     canvas.scale(scale);
