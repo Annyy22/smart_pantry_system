@@ -108,16 +108,16 @@ class RecipeImage extends StatelessWidget {
 
   String? _genericIngredientName(String raw) {
     var value = raw
-        .replaceAll(RegExp(r'\\([^)]*\\)'), ' ')
-        .replaceAll(RegExp(r'^[\\d\\s./¼½¾⅓⅔⅛⅜⅝⅞-]+'), ' ')
+        .replaceAll(RegExp(r'\([^)]*\)'), ' ')
+        .replaceAll(RegExp(r'^[\d\s./¼½¾⅓⅔⅛⅜⅝⅞-]+'), ' ')
         .replaceAll(
           RegExp(
-            r'\\b(?:cups?|tablespoons?|tbsp|teaspoons?|tsp|grams?|g|kilograms?|kg|millilit(?:er|re)s?|ml|lit(?:er|re)s?|l|ounces?|oz|pounds?|lbs?|pieces?|cloves?|cans?|packages?|bunch(?:es)?|large|small|medium|fresh|frozen|dried|chopped|minced|sliced|diced)\\b',
+            r'\b(?:cups?|tablespoons?|tbsp|teaspoons?|tsp|grams?|g|kilograms?|kg|millilit(?:er|re)s?|ml|lit(?:er|re)s?|l|ounces?|oz|pounds?|lbs?|pieces?|cloves?|cans?|packages?|bunch(?:es)?|large|small|medium|fresh|frozen|dried|chopped|minced|sliced|diced)\b',
             caseSensitive: false,
           ),
           ' ',
         )
-        .replaceAll(RegExp(r'\\s+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
 
     if (value.contains(',')) value = value.split(',').first.trim();
