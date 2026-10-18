@@ -396,6 +396,102 @@ class _PantryScreenState extends State<PantryScreen> {
     );
   }
 
+
+  Future<void> _autoDetectMissingExpiry(BuildContext context) async {
+    final vm = context.read<PantryViewModel>();
+    final missing = vm.items.where((item) => item.expiryDate == null).toList();
+    if (missing.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('All pantry items already have an expiry date.')),
+      );
+      return;
+    }
+
+    final estimates = <PantryItem>[];
+    final unable = <String>[];
+    for (final item in missing) {
+      final estimate = _pantryEstimatedExpiry(item.name, item.purchaseDate);
+      if (estimate == null) {
+        unable.add(item.name);
+      } else {
+        estimates.add(PantryItem(
+          id: item.id,
+          userId: item.userId,
+          pantryId: item.pantryId,
+          ingredientId: item.ingredientId,
+          name: item.name,
+          quantity: item.quantity,
+          unit: item.unit,
+          purchaseDate: item.purchaseDate,
+          expiryDate: estimate,
+          category: item.category,
+          brand: item.brand,
+          remark: [
+            if (item.remark?.trim().isNotEmpty == true) item.remark!.trim(),
+            'Estimated from a general storage-life rule; not a package or manufacturer date. Verify label and storage conditions.',
+          ].join(' '),
+          lowStockThreshold: item.lowStockThreshold,
+          source: 'auto_expiry',
+        ));
+      }
+    }
+
+    if (!context.mounted) return;
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Review expiry estimates'),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('${estimates.length} estimate(s) can be suggested. Nothing is saved until you confirm.'),
+                const SizedBox(height: 10),
+                ...estimates.map((item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.event_note_outlined, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text('${item.name} — ${DateFormat('d MMM yyyy').format(item.expiryDate!.toLocal())}\nEstimated only; verify the package label.')),
+                    ],
+                  ),
+                )),
+                if (unable.isNotEmpty) ...[
+                  const Divider(),
+                  const Text('Could not estimate these items safely:', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text('${unable.join(', ')}. Add a purchase date or enter the package date manually.'),
+                ],
+                const SizedBox(height: 8),
+                const Text('Estimates are not a food-safety guarantee.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: estimates.isEmpty ? null : () => Navigator.pop(dialogContext, true), child: const Text('Apply estimates')),
+        ],
+      ),
+    );
+
+    if (approved != true || !context.mounted) return;
+    var saved = 0;
+    for (final item in estimates) {
+      if (await vm.save(item, isNew: false)) saved++;
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$saved expiry estimate(s) saved. ${unable.length} item(s) still need a date or more information.')),
+    );
+    context.read<RecipeViewModel>().refreshRecommendations();
+  }
+
   Future<void> _deleteExpired(BuildContext context) async {
     final vm = context.read<PantryViewModel>();
     if (vm.expiredCount == 0) {
@@ -483,6 +579,15 @@ class _PantryScreenState extends State<PantryScreen> {
                       style: TextStyle(fontSize: 11, color: AppColors.muted),
                     ),
                     onChanged: _setAutoTrackExpiry,
+                  ),
+                  const SizedBox(height: 2),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: _autoTrackExpiry ? () => _autoDetectMissingExpiry(context) : null,
+                      icon: const Icon(Icons.fact_check_outlined),
+                      label: const Text('Auto-detect missing dates'),
+                    ),
                   ),
                   const SizedBox(height: 4),
                   TextField(
