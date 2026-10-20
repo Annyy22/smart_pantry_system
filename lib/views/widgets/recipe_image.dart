@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// Displays the recipe's finished-dish photo when one is available.
+/// Displays a finished-dish photo from the recipe database.
 ///
-/// If the recipe photo is missing or fails to load, a neutral local placeholder
-/// is shown instead of an ingredient photo that could misrepresent the dish.
+/// Remote images are fetched through the project's allowlisted Supabase Edge
+/// Function. This avoids depending on direct third-party image redirects in
+/// Flutter's image decoder and gives one place to cache and diagnose failures.
 class RecipeImage extends StatelessWidget {
   const RecipeImage({
     required this.title,
@@ -26,18 +27,24 @@ class RecipeImage extends StatelessWidget {
   final double? height;
   final BorderRadius? borderRadius;
 
+  static const _supabaseHost = 'jgcfonrkmseuvoojbkvi.supabase.co';
+  static const _proxyPath = '/functions/v1/recipe-image-proxy';
+
   String? get _sourceUrl {
     final value = imageUrl?.trim();
     if (value == null || value.isEmpty) return null;
-    if (value.startsWith('//')) return 'https:$value';
 
-    final uri = Uri.tryParse(value);
-    if (uri == null || !uri.hasAuthority) return null;
-    if (uri.scheme == 'https') return value;
-    if (uri.scheme == 'http') {
-      return uri.replace(scheme: 'https').toString();
-    }
-    return null;
+    final parsed = Uri.tryParse(value.startsWith('//') ? 'https:$value' : value);
+    if (parsed == null || !parsed.hasAuthority) return null;
+    if (parsed.scheme != 'https' && parsed.scheme != 'http') return null;
+    if (parsed.host.isEmpty) return null;
+
+    final source = parsed.scheme == 'http'
+        ? parsed.replace(scheme: 'https').toString()
+        : parsed.toString();
+
+    // Uri.https safely percent-encodes the full source URL as a query value.
+    return Uri.https(_supabaseHost, _proxyPath, {'url': source}).toString();
   }
 
   Widget _localFallback() => Container(
@@ -58,34 +65,41 @@ class RecipeImage extends StatelessWidget {
         ),
       );
 
-  Widget _networkChain(List<String> urls, int index) {
-    if (index >= urls.length) return _localFallback();
-
-    return Image.network(
-      urls[index],
-      width: width,
-      height: height,
-      fit: fit,
-      errorBuilder: (_, __, ___) => _networkChain(urls, index + 1),
-      loadingBuilder: (context, child, progress) => progress == null
-          ? child
-          : Stack(
-              fit: StackFit.expand,
-              children: [
-                _localFallback(),
-                Opacity(opacity: .01, child: child),
-              ],
-            ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final urls = <String>[
-      if (_sourceUrl != null) _sourceUrl!,
-    ];
+    final url = _sourceUrl;
+    Widget image = url == null
+        ? _localFallback()
+        : Image.network(
+            url,
+            width: width,
+            height: height,
+            fit: fit,
+            errorBuilder: (_, __, ___) => _localFallback(),
+            loadingBuilder: (context, child, progress) {
+              if (progress == null) return child;
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  _localFallback(),
+                  Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        value: progress.expectedTotalBytes == null
+                            ? null
+                            : progress.cumulativeBytesLoaded /
+                                progress.expectedTotalBytes!,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
 
-    Widget image = _networkChain(urls, 0);
     final radius = borderRadius;
     if (radius != null) {
       image = ClipRRect(borderRadius: radius, child: image);
