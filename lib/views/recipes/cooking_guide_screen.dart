@@ -554,15 +554,6 @@ class CookingActionPainter extends CustomPainter {
       3, _ink(color: const Color(0xFFE6A13A), style: PaintingStyle.fill));
   }
 
-  void _paintPourAction(Canvas canvas, Size size, Offset c) {
-    final stream = _ink(color: const Color(0xFF6B9BB5), width: 4);
-    for (var i = 0; i < 3; i++) {
-      final x = c.dx + size.width * (.08 + i * .035);
-      canvas.drawLine(Offset(x, c.dy - size.height * .23),
-          Offset(x - 3, c.dy - size.height * .12), stream);
-    }
-  }
-
   void _paintHeatAction(Canvas canvas, Size size, Offset c) {
     final steam = _ink(color: const Color(0xFFB8A69A), width: 3);
     for (var i = 0; i < 3; i++) {
@@ -743,7 +734,7 @@ class CookingActionPainter extends CustomPainter {
         height: size.height * .04,
       );
       canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(4)), piecePaint);
-      canvas.drawRRect(RRect.fromRectAndRadius(rect, _ink(width: 2)), _ink(width: 2));
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(4)), _ink(width: 2));
     }
   }
 
@@ -809,10 +800,4 @@ class CookingActionPainter extends CustomPainter {
       oldDelegate.ingredientUnit != ingredientUnit ||
       oldDelegate.timerSeconds != timerSeconds;
 }
-extension on Canvas {
-  void rotateAt(double x, double y, double radians) {
-    translate(x, y);
-    rotate(radians);
-    translate(-x, -y);
-  }
-}
+
