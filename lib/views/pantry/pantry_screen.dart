@@ -26,9 +26,7 @@ class _PantryScreenState extends State<PantryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final pantry = context.read<PantryViewModel>();
-      // Always join the ViewModel's in-flight load. The shell may have started
-      // loading just before this screen was mounted.
-      pantry.load();
+      pantry.load(forceRefresh: pantry.items.isEmpty);
       final profile = context.read<ProfileViewModel>();
       if (profile.profile == null && !profile.isLoading) profile.load();
     });
@@ -126,6 +124,7 @@ class _PantryScreenState extends State<PantryScreen> {
     final lower = name.trim().toLowerCase();
     var category = 'other';
     var unit = 'piece';
+    int? shelfDays;
 
     const vegetables = {
       'spinach',
@@ -202,15 +201,16 @@ class _PantryScreenState extends State<PantryScreen> {
     }
 
     final now = DateTime.now();
+    final estimatedExpiry = shelfDays != null
+        ? now.add(Duration(days: shelfDays))
+        : _pantryEstimatedExpiry(name, now);
     return PantryItem(
       id: 'new',
       name: name,
       quantity: 1,
       unit: unit,
       purchaseDate: now,
-      expiryDate: _autoTrackExpiry
-          ? _pantryEstimatedExpiry(name, now)
-          : null,
+      expiryDate: _autoTrackExpiry ? estimatedExpiry : null,
       category: category,
       source: 'ai_scan',
       remark: 'AI scan from $imageName. Verify the item details. Any expiry date is a general estimate, not a package date; check the label and storage conditions.',
@@ -628,7 +628,7 @@ class _PantryScreenState extends State<PantryScreen> {
               child: RefreshIndicator(
                 onRefresh: () async {
                   final recipes = context.read<RecipeViewModel>();
-                  await vm.load();
+                  await vm.load(forceRefresh: true);
                   await recipes.refreshRecommendations(
                       refreshCatalogue: true, varySuggestions: true);
                 },
@@ -647,7 +647,8 @@ class _PantryScreenState extends State<PantryScreen> {
                                         title: 'Could not load pantry',
                                         message: vm.error!,
                                         action: FilledButton.icon(
-                                          onPressed: () => vm.load(),
+                                          onPressed: () =>
+                                              vm.load(forceRefresh: true),
                                           icon: const Icon(Icons.refresh),
                                           label: const Text('Try again'),
                                         ),
@@ -1111,6 +1112,7 @@ class _PantryItemFormState extends State<PantryItemForm> {
     if (!_key.currentState!.validate()) return;
     final item = _buildItem();
     if (!await _confirm(item)) return;
+    if (!mounted) return;
 
     final vm = context.read<PantryViewModel>();
     final ok = await vm.save(item, isNew: _isNew);

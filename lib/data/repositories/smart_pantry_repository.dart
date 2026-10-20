@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -194,10 +197,20 @@ class SmartPantryRepository {
         // Fall back to default warning days if profile fetch fails.
       }
 
-      final data = await _client
-          .from('pantry_items')
-          .select()
-          .eq('user_id', _userId);
+      final pantryId = await ensureDefaultPantry();
+
+      List<dynamic> data;
+      try {
+        data = await _client
+            .from('pantry_items')
+            .select()
+            .or('user_id.eq.$_userId,pantry_id.eq.$pantryId');
+      } catch (_) {
+        data = await _client
+            .from('pantry_items')
+            .select()
+            .eq('user_id', _userId);
+      }
 
       items = <PantryItem>[];
       for (final row in data) {
@@ -216,8 +229,8 @@ class SmartPantryRepository {
             values['expires_at'] ??= expiry.toUtc().toIso8601String();
           }
           items.add(PantryItem.fromJson(values));
-        } catch (_) {
-          // A legacy/incomplete row should not make the entire Pantry unusable.
+        } catch (e, st) {
+          debugPrint('PantryItem row parse error: $e\n$st');
           continue;
         }
       }
@@ -233,7 +246,9 @@ class SmartPantryRepository {
       // Offline cache is optional: a local SQLite/plugin failure must not
       // replace the original Supabase error or crash the Pantry screen.
       try {
-        final cached = await _localDb.getPantryItems();
+        final cached = await _localDb.getPantryItems().timeout(
+              const Duration(seconds: 2),
+            );
         if (cached.isNotEmpty) {
           _cachedPantryItems = cached;
           return cached;
@@ -244,13 +259,9 @@ class SmartPantryRepository {
       Error.throwWithStackTrace(remoteError, stackTrace);
     }
 
-    // The remote result is authoritative. Cache it best-effort so an SQLite
-    // failure cannot turn a successful Pantry fetch into a failed screen.
-    try {
-      await _localDb.savePantryItems(items);
-    } catch (_) {
-      // Pantry remains usable even when local caching is unavailable.
-    }
+    // The remote result is authoritative. Cache it best-effort so local DB
+    // latency or errors never block returning pantry items to the caller.
+    unawaited(_localDb.savePantryItems(items).catchError((_) {}));
     return items;
   }
   DateTime? _effectiveExpiry(Map<String, dynamic> row) {
@@ -329,25 +340,34 @@ class SmartPantryRepository {
   }
 
   Future<void> addPantryItem(PantryItem item) async {
-    _cachedPantryItems = null;
     final pantryId = await ensureDefaultPantry();
     final mutation = item.toMutation(_userId, pantryId)..remove('updated_at');
     mutation['ingredient_id'] ??= await _tryResolveIngredientId(item.name);
     final created = await _insertPantryMutation(mutation);
-    await _localDb.upsertPantryItem(PantryItem.fromJson(created));
+    final newItem = PantryItem.fromJson(created);
+    await _localDb.upsertPantryItem(newItem);
+    if (_cachedPantryItems != null) {
+      _cachedPantryItems = [..._cachedPantryItems!, newItem];
+    } else {
+      _cachedPantryItems = [newItem];
+    }
   }
 
   Future<void> updatePantryItem(PantryItem item) async {
-    _cachedPantryItems = null;
     final pantryId = item.pantryId ?? await ensureDefaultPantry();
     final mutation = item.toMutation(_userId, pantryId);
     mutation['ingredient_id'] ??= await _tryResolveIngredientId(item.name);
     final updated = await _updatePantryMutation(item.id, mutation);
-    await _localDb.upsertPantryItem(PantryItem.fromJson(updated));
+    final updatedItem = PantryItem.fromJson(updated);
+    await _localDb.upsertPantryItem(updatedItem);
+    if (_cachedPantryItems != null) {
+      _cachedPantryItems = _cachedPantryItems!
+          .map((i) => i.id == item.id ? updatedItem : i)
+          .toList();
+    }
   }
 
   Future<int> deleteExpiredPantryItems() async {
-    _cachedPantryItems = null;
     final items = await getPantryItems();
     final expired = items
         .where((item) => item.expiryStatus == ExpiryStatus.expired)
@@ -359,7 +379,10 @@ class SmartPantryRepository {
   }
 
   Future<void> deletePantryItem(String id) async {
-    _cachedPantryItems = null;
+    if (_cachedPantryItems != null) {
+      _cachedPantryItems =
+          _cachedPantryItems!.where((i) => i.id != id).toList();
+    }
     await _client
         .from('pantry_items')
         .delete()

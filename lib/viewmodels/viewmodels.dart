@@ -202,8 +202,8 @@ class PantryViewModel extends LoadableViewModel {
   }
 
   Future<void> load({bool forceRefresh = false}) {
-    // The shell and Pantry screen can request a refresh at the same time.
-    // Share one in-flight request instead of racing duplicate loads.
+    // Share active in-flight load operations to prevent redundant parallel requests,
+    // but allow explicit forceRefresh requests to start a new fetch.
     final active = _loadOperation;
     if (active != null && !forceRefresh) return active;
     final operation = _loadOnce(forceRefresh: forceRefresh);
@@ -214,12 +214,9 @@ class PantryViewModel extends LoadableViewModel {
   }
 
   Future<void> _loadOnce({bool forceRefresh = false}) async {
-    final loaded =
-        await guard(() => _repository.getPantryItems(forceRefresh));
-    if (loaded != null) {
-      items = loaded;
-      notifyListeners();
-    }
+    await guard(() async {
+      items = await _repository.getPantryItems(forceRefresh);
+    });
   }
 
   Future<bool> save(PantryItem item, {required bool isNew}) async {
@@ -229,18 +226,18 @@ class PantryViewModel extends LoadableViewModel {
           : _repository.updatePantryItem(item),
     );
     if (!succeeded) return false;
-    await load();
+    await load(forceRefresh: true);
     return true;
   }
 
   Future<void> delete(String id) async {
     await command(() => _repository.deletePantryItem(id));
-    await load();
+    await load(forceRefresh: true);
   }
 
   Future<int?> deleteExpired() async {
     final count = await guard<int>(_repository.deleteExpiredPantryItems);
-    if (count != null) await load();
+    if (count != null) await load(forceRefresh: true);
     return count;
   }
 

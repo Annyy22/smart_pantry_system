@@ -7,10 +7,22 @@ class LocalDbService {
   static Database? _database;
   final Map<String, PantryItem> _webPantryItems = {};
 
-  Future<Database> get database async {
-    if (_database != null) return _database!;
-    _database = await _initDb();
-    return _database!;
+  bool get _isSupportedPlatform =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.macOS);
+
+  Future<Database?> get database async {
+    if (!_isSupportedPlatform) return null;
+    if (_database != null && _database!.isOpen) return _database!;
+    try {
+      _database = await _initDb();
+      return _database;
+    } catch (e) {
+      debugPrint('LocalDbService init error: $e');
+      return null;
+    }
   }
 
   Future<Database> _initDb() async {
@@ -49,41 +61,56 @@ class LocalDbService {
   }
 
   Future<void> savePantryItems(List<PantryItem> items) async {
-    if (kIsWeb) {
+    if (kIsWeb || !_isSupportedPlatform) {
       _webPantryItems
         ..clear()
         ..addEntries(items.map((item) => MapEntry(item.id, item)));
       return;
     }
     final db = await database;
-    await db.transaction((txn) async {
-      await txn.delete('pantry_items');
-      for (final item in items) {
-        await txn.insert('pantry_items', _toLocalMap(item));
-      }
-    });
+    if (db == null) return;
+    try {
+      await db.transaction((txn) async {
+        await txn.delete('pantry_items');
+        for (final item in items) {
+          await txn.insert('pantry_items', _toLocalMap(item));
+        }
+      });
+    } catch (e) {
+      debugPrint('savePantryItems error: $e');
+    }
   }
 
   Future<void> upsertPantryItem(PantryItem item) async {
-    if (kIsWeb) {
+    if (kIsWeb || !_isSupportedPlatform) {
       _webPantryItems[item.id] = item;
       return;
     }
     final db = await database;
-    await db.insert(
-      'pantry_items',
-      _toLocalMap(item),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    if (db == null) return;
+    try {
+      await db.insert(
+        'pantry_items',
+        _toLocalMap(item),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } catch (e) {
+      debugPrint('upsertPantryItem error: $e');
+    }
   }
 
   Future<void> deletePantryItem(String id) async {
-    if (kIsWeb) {
+    if (kIsWeb || !_isSupportedPlatform) {
       _webPantryItems.remove(id);
       return;
     }
     final db = await database;
-    await db.delete('pantry_items', where: 'id = ?', whereArgs: [id]);
+    if (db == null) return;
+    try {
+      await db.delete('pantry_items', where: 'id = ?', whereArgs: [id]);
+    } catch (e) {
+      debugPrint('deletePantryItem error: $e');
+    }
   }
 
   Map<String, dynamic> _toLocalMap(PantryItem item) => {
@@ -98,24 +125,30 @@ class LocalDbService {
   };
 
   Future<List<PantryItem>> getPantryItems() async {
-    if (kIsWeb) return _webPantryItems.values.toList();
+    if (kIsWeb || !_isSupportedPlatform) return _webPantryItems.values.toList();
     final db = await database;
-    final List<Map<String, dynamic>> maps = await db.query('pantry_items');
-    return maps.map((map) {
-      return PantryItem(
-        id: map['id']?.toString() ?? '',
-        name: map['name']?.toString() ?? '',
-        quantity: (map['quantity'] as num?)?.toDouble() ?? 0.0,
-        unit: map['unit']?.toString() ?? '',
-        category: map['category']?.toString() ?? 'other',
-        expiryDate: map['expiry_date'] != null
-            ? DateTime.tryParse(map['expiry_date'].toString())
-            : null,
-        purchaseDate: map['purchase_date'] != null
-            ? DateTime.tryParse(map['purchase_date'].toString())
-            : null,
-        isLowStock: map['is_low_stock'] == 1,
-      );
-    }).toList();
+    if (db == null) return _webPantryItems.values.toList();
+    try {
+      final List<Map<String, dynamic>> maps = await db.query('pantry_items');
+      return maps.map((map) {
+        return PantryItem(
+          id: map['id']?.toString() ?? '',
+          name: map['name']?.toString() ?? '',
+          quantity: (map['quantity'] as num?)?.toDouble() ?? 0.0,
+          unit: map['unit']?.toString() ?? '',
+          category: map['category']?.toString() ?? 'other',
+          expiryDate: map['expiry_date'] != null
+              ? DateTime.tryParse(map['expiry_date'].toString())
+              : null,
+          purchaseDate: map['purchase_date'] != null
+              ? DateTime.tryParse(map['purchase_date'].toString())
+              : null,
+          isLowStock: map['is_low_stock'] == 1,
+        );
+      }).toList();
+    } catch (e) {
+      debugPrint('getPantryItems local error: $e');
+      return [];
+    }
   }
 }

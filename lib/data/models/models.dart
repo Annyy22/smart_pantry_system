@@ -2,11 +2,36 @@ import '../../core/utils/recipe_sanitizer.dart';
 
 enum ExpiryStatus { fresh, expiringSoon, expired, unknown }
 
-double _double(dynamic value) => value == null ? 0 : (value as num).toDouble();
-int _int(dynamic value) => value == null ? 0 : (value as num).toInt();
+double _double(dynamic value) {
+  if (value == null) return 0;
+  if (value is num) return value.toDouble();
+  return double.tryParse(value.toString()) ?? 0;
+}
+
+int _int(dynamic value, {int defaultValue = 0}) {
+  if (value == null) return defaultValue;
+  if (value is num) return value.toInt();
+  return int.tryParse(value.toString()) ?? defaultValue;
+}
+
+bool _bool(dynamic value, {bool defaultValue = false}) {
+  if (value == null) return defaultValue;
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  final str = value.toString().toLowerCase();
+  if (str == 'true' || str == '1') return true;
+  if (str == 'false' || str == '0') return false;
+  return defaultValue;
+}
+
+String _string(dynamic value, {String defaultValue = ''}) {
+  if (value == null) return defaultValue;
+  return value.toString();
+}
 
 DateTime? _date(dynamic value) {
   if (value == null) return null;
+  if (value is DateTime) return value;
   return DateTime.tryParse(value.toString());
 }
 
@@ -71,16 +96,16 @@ class Profile {
       preferences['onboarding_completed'] = json['onboarding_completed'];
     }
     return Profile(
-      id: json['id'] as String,
-      displayName: (json['display_name'] ?? json['username'] ?? '') as String,
-      avatarUrl: json['avatar_url'] as String?,
+      id: _string(json['id']),
+      displayName: _string(json['display_name'] ?? json['username']),
+      avatarUrl: json['avatar_url'] != null ? _string(json['avatar_url']) : null,
       favoriteFoods: List<String>.from(json['favorite_foods'] ?? const []),
       dislikedFoods: List<String>.from(json['disliked_foods'] ?? const []),
       allergies: List<String>.from(json['allergies'] ?? const []),
       dietaryRestrictions: List<String>.from(
         json['dietary_restrictions'] ?? const [],
       ),
-      dietaryLifestyle: (json['dietary_lifestyle'] ?? 'omnivore') as String,
+      dietaryLifestyle: _string(json['dietary_lifestyle'], defaultValue: 'omnivore'),
       preferredCuisines: List<String>.from(
         json['preferred_cuisines'] ?? const [],
       ),
@@ -88,15 +113,15 @@ class Profile {
         json['preferred_meal_types'] ?? const [],
       ),
       goals: List<String>.from(preferences['goals'] ?? const []),
-      healthGoal: (json['health_goal'] ?? 'maintenance') as String,
-      spiceLevel: (json['spice_level'] ?? 'medium') as String,
-      oilLevel: (json['oil_level'] ?? 'medium') as String,
-      saltLevel: (json['salt_level'] ?? 'medium') as String,
-      expiryWarningDays: (json['expiry_warning_days'] ?? 3) as int,
-      notificationEnabled: (json['notification_enabled'] ?? true) as bool,
-      dailyMealReminders: (preferences['daily_meal_reminders'] ?? true) as bool,
-      healthConnectEnabled: (json['health_connect_enabled'] ?? false) as bool,
-      maxPrepTime: (json['max_prep_time'] ?? 60) as int,
+      healthGoal: _string(json['health_goal'], defaultValue: 'maintenance'),
+      spiceLevel: _string(json['spice_level'], defaultValue: 'medium'),
+      oilLevel: _string(json['oil_level'], defaultValue: 'medium'),
+      saltLevel: _string(json['salt_level'], defaultValue: 'medium'),
+      expiryWarningDays: _int(json['expiry_warning_days'], defaultValue: 3),
+      notificationEnabled: _bool(json['notification_enabled'], defaultValue: true),
+      dailyMealReminders: _bool(preferences['daily_meal_reminders'], defaultValue: true),
+      healthConnectEnabled: _bool(json['health_connect_enabled']),
+      maxPrepTime: _int(json['max_prep_time'], defaultValue: 60),
       servingPreference: switch (
           (json['serving_preference'] ?? '2').toString()) {
         '1' => 1,
@@ -230,29 +255,29 @@ class PantryItem {
   final bool isLowStock;
 
   factory PantryItem.fromJson(Map<String, dynamic> json) {
-    final rawStatus = (json['expiry_status'] ?? 'unknown') as String;
+    final rawStatus = (json['expiry_status'] ?? 'unknown').toString();
     return PantryItem(
-      id: json['id'] as String,
-      userId: json['user_id'] as String?,
-      pantryId: json['pantry_id'] as String?,
-      ingredientId: json['ingredient_id'] as String?,
-      name: json['name'] as String,
+      id: _string(json['id']),
+      userId: json['user_id'] != null ? _string(json['user_id']) : null,
+      pantryId: json['pantry_id'] != null ? _string(json['pantry_id']) : null,
+      ingredientId: json['ingredient_id'] != null ? _string(json['ingredient_id']) : null,
+      name: _string(json['name']),
       quantity: _double(json['quantity']),
-      unit: (json['unit'] ?? '') as String,
+      unit: _string(json['unit']),
       purchaseDate: _date(json['purchased_at'] ?? json['purchase_date']),
       expiryDate: _date(json['expires_at'] ?? json['expiry_date']),
-      category: (json['category'] ?? 'other') as String,
-      brand: json['brand'] as String?,
-      remark: json['remark'] as String?,
+      category: json['category'] != null ? _string(json['category']) : 'other',
+      brand: json['brand'] != null ? _string(json['brand']) : null,
+      remark: json['remark'] != null ? _string(json['remark']) : null,
       lowStockThreshold: _double(json['low_stock_threshold']),
-      source: (json['source'] ?? 'manual') as String,
+      source: json['source'] != null ? _string(json['source']) : 'manual',
       expiryStatus: switch (rawStatus) {
         'fresh' => ExpiryStatus.fresh,
         'expiring_soon' => ExpiryStatus.expiringSoon,
         'expired' => ExpiryStatus.expired,
         _ => ExpiryStatus.unknown,
       },
-      isLowStock: (json['is_low_stock'] ?? false) as bool,
+      isLowStock: _bool(json['is_low_stock']),
     );
   }
 
