@@ -276,10 +276,11 @@ class CookingActionPainter extends CustomPainter {
     _paintPaperGrain(canvas, size);
 
     final center = Offset(size.width * .5, size.height * .49);
+    final surfaceCenter = center.translate(0, size.height * .12);
     switch (action) {
       case CookingAction.chop:
         _paintIsometricBoard(canvas, size);
-        _paintRecognisableIngredient(canvas, size, center);
+        _paintRecognisableIngredient(canvas, size, surfaceCenter);
         _paintChoppedPieces(canvas, size, center);
         _paintKnifeAction(canvas, size, center);
         _paintTrace(canvas, size, action);
@@ -294,22 +295,22 @@ class CookingActionPainter extends CustomPainter {
       case CookingAction.boil:
       case CookingAction.steam:
         _paintPan(canvas, size, center, action);
-        _paintRecognisableIngredient(canvas, size, center);
+        _paintRecognisableIngredient(canvas, size, surfaceCenter);
         _paintHeatAction(canvas, size, center);
         _paintTrace(canvas, size, action);
       case CookingAction.mix:
         _paintBowl(canvas, size, center);
-        _paintRecognisableIngredient(canvas, size, center);
+        _paintRecognisableIngredient(canvas, size, surfaceCenter);
         _paintStirAction(canvas, size, center);
         _paintTrace(canvas, size, action);
       case CookingAction.season:
         _paintPan(canvas, size, center, action);
-        _paintRecognisableIngredient(canvas, size, center);
+        _paintRecognisableIngredient(canvas, size, surfaceCenter);
         _paintSeasonAction(canvas, size, center);
         _paintTrace(canvas, size, action);
       case CookingAction.bake:
         _paintOvenTray(canvas, size, center);
-        _paintRecognisableIngredient(canvas, size, center);
+        _paintRecognisableIngredient(canvas, size, surfaceCenter);
         _paintGentleActionAccent(canvas, size, center);
         _paintTrace(canvas, size, action);
       case CookingAction.wash:
@@ -702,6 +703,7 @@ class CookingActionPainter extends CustomPainter {
 
   void _paintPouringScene(Canvas canvas, Size size, Offset c) {
     _paintBowl(canvas, size, c);
+    _paintRecognisableIngredient(canvas, size, c.translate(0, size.height * .12));
     // A tilted jug and a curved stream make this scene visually different from
     // chopping or stirring, while the dotted path communicates pour direction.
     canvas.save();
