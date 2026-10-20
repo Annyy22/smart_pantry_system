@@ -126,7 +126,6 @@ class _PantryScreenState extends State<PantryScreen> {
     final lower = name.trim().toLowerCase();
     var category = 'other';
     var unit = 'piece';
-    var shelfDays = 7;
 
     const vegetables = {
       'spinach',
