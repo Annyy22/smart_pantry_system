@@ -32,7 +32,14 @@ class RecipeImage extends StatelessWidget {
 
   String? get _sourceUrl {
     final value = imageUrl?.trim();
-    if (value == null || value.isEmpty) return null;
+    if (value == null || value.isEmpty) {
+      // A portion of the imported catalogue has no image_url. Try a
+      // title-matched Wikimedia Commons photo with a public-domain/CC0
+      // licence instead of leaving the recipe card blank.
+      final cleanTitle = title.trim();
+      if (cleanTitle.isEmpty) return null;
+      return Uri.https(_supabaseHost, _proxyPath, {'title': cleanTitle}).toString();
+    }
 
     final parsed = Uri.tryParse(value.startsWith('//') ? 'https:$value' : value);
     if (parsed == null || !parsed.hasAuthority) return null;
