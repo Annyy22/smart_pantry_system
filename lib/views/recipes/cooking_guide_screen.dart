@@ -791,7 +791,7 @@ class CookingActionPainter extends CustomPainter {
     for (double d = 0; d < metric.length; d += dashLength + gapLength) {
       canvas.drawPath(metric.extractPath(d, math.min(d + dashLength, metric.length)), tracePaint);
     }
-    final markerDistance = metric.length * progress.clamp(0.0, 1.0);
+    final markerDistance = metric.length * progress.clamp(0.0, 1.0).toDouble();
     final marker = metric.getTangentForOffset(markerDistance);
     if (marker != null) {
       canvas.drawCircle(marker.position, 5.5,
