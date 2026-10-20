@@ -358,21 +358,35 @@ class RecipeViewModel extends LoadableViewModel {
     return result;
   }
 
-  List<Recipe> get visibleRecipes => rankedRecipes.where((recipe) {
-        final search = query.toLowerCase();
-        final matchesText = recipe.title.toLowerCase().contains(search) ||
-            (recipe.cuisine?.toLowerCase().contains(search) ?? false) ||
-            recipe.ingredients.any(
-              (ingredient) => ingredient.name.toLowerCase().contains(search),
-            );
-        final matchesDifficulty =
-            difficulty == 'all' || recipe.difficulty == difficulty;
-        final totalMinutes = recipe.prepTime + recipe.cookTime;
-        final matchesTime = maxMinutes == 0 ||
-            (recipe.hasKnownTime &&
-                totalMinutes >= minMinutes && totalMinutes <= maxMinutes);
-        return matchesText && matchesDifficulty && matchesTime;
-      }).toList();
+  List<Recipe> get visibleRecipes {
+    final filtered = rankedRecipes.where((recipe) {
+      final search = query.toLowerCase();
+      final matchesText = recipe.title.toLowerCase().contains(search) ||
+          (recipe.cuisine?.toLowerCase().contains(search) ?? false) ||
+          recipe.ingredients.any(
+            (ingredient) => ingredient.name.toLowerCase().contains(search),
+          );
+      final matchesDifficulty =
+          difficulty == 'all' || recipe.difficulty == difficulty;
+      final totalMinutes = recipe.prepTime + recipe.cookTime;
+      final matchesTime = maxMinutes == 0 ||
+          (recipe.hasKnownTime &&
+              totalMinutes >= minMinutes && totalMinutes <= maxMinutes);
+      return matchesText && matchesDifficulty && matchesTime;
+    }).toList();
+
+    // Rotate only the highest-priority suggestion pool, keeping the priority
+    // ranking inside that pool and leaving the remaining catalogue afterwards.
+    // This lets users discover different top recommendations between visits.
+    final poolSize = filtered.length < 20 ? filtered.length : 20;
+    if (poolSize < 2 || _recommendationOffset == 0) return filtered;
+    final offset = _recommendationOffset % poolSize;
+    return [
+      ...filtered.take(poolSize).skip(offset),
+      ...filtered.take(poolSize).take(offset),
+      ...filtered.skip(poolSize),
+    ];
+  }
 
   RecommendationInsight? insightFor(Recipe recipe) => insights[recipe.id];
 
