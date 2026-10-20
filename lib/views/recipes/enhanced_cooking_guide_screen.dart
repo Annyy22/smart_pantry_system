@@ -21,16 +21,28 @@ class EnhancedCookingGuideScreen extends StatefulWidget {
       _EnhancedCookingGuideScreenState();
 }
 
-class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen> {
+class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
+    with SingleTickerProviderStateMixin {
   int _step = 0;
   late Recipe _recipe;
   bool _isRefreshing = false;
+  late final AnimationController _traceController;
 
   @override
   void initState() {
     super.initState();
+    _traceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    )..repeat();
     _recipe = widget.recipe;
     _refreshRecipeFromSupabase();
+  }
+
+  @override
+  void dispose() {
+    _traceController.dispose();
+    super.dispose();
   }
 
   Future<void> _refreshRecipeFromSupabase() async {
@@ -281,17 +293,20 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     ),
                   ],
                   const SizedBox(height: 4),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 330,
-                    child: CustomPaint(
-                      painter: CookingActionPainter(
-                        progress: 0,
-                        action: _action,
-                        instruction: _instruction,
-                        ingredientName: mentioned.isEmpty ? null : mentioned.first.name,
-                        ingredientQuantity: mentioned.isEmpty ? null : mentioned.first.quantity,
-                        ingredientUnit: mentioned.isEmpty ? null : mentioned.first.unit,
+                  AnimatedBuilder(
+                    animation: _traceController,
+                    builder: (context, _) => SizedBox(
+                      width: double.infinity,
+                      height: 330,
+                      child: CustomPaint(
+                        painter: CookingActionPainter(
+                          progress: _traceController.value,
+                          action: _action,
+                          instruction: _instruction,
+                          ingredientName: mentioned.isEmpty ? null : mentioned.first.name,
+                          ingredientQuantity: mentioned.isEmpty ? null : mentioned.first.quantity,
+                          ingredientUnit: mentioned.isEmpty ? null : mentioned.first.unit,
+                        ),
                       ),
                     ),
                   ),
