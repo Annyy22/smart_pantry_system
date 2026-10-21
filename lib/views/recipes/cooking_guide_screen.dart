@@ -1075,17 +1075,34 @@ class CookingActionPainter extends CustomPainter {
     }
     final metrics = path.computeMetrics().toList();
     if (metrics.isEmpty) return;
-    final metric = metrics.first;
     final tracePaint = _ink(color: const Color(0xFFC94735), width: 2.5);
-    // Dashed tracing guide; the moving marker advances with the existing
-    // animation controller in the basic guide and stays visible in enhanced mode.
+    // Some actions (washing, steaming and seasoning) use multiple parallel
+    // traces. Draw every sub-path instead of silently dropping all but the first.
     const dashLength = 7.0;
     const gapLength = 5.0;
-    for (double d = 0; d < metric.length; d += dashLength + gapLength) {
-      canvas.drawPath(metric.extractPath(d, math.min(d + dashLength, metric.length)), tracePaint);
+    var totalLength = 0.0;
+    for (final metric in metrics) {
+      totalLength += metric.length;
+      for (double d = 0; d < metric.length; d += dashLength + gapLength) {
+        canvas.drawPath(
+          metric.extractPath(d, math.min(d + dashLength, metric.length)),
+          tracePaint,
+        );
+      }
     }
-    final markerDistance = metric.length * progress.clamp(0.0, 1.0).toDouble();
-    final marker = metric.getTangentForOffset(markerDistance);
+    var markerDistance = totalLength * progress.clamp(0.0, 1.0).toDouble();
+    PathMetric? activeMetric;
+    for (final metric in metrics) {
+      if (markerDistance <= metric.length) {
+        activeMetric = metric;
+        break;
+      }
+      markerDistance -= metric.length;
+    }
+    activeMetric ??= metrics.last;
+    final marker = activeMetric.getTangentForOffset(
+      markerDistance.clamp(0.0, activeMetric.length).toDouble(),
+    );
     if (marker != null) {
       canvas.drawCircle(marker.position, 5.5,
         _ink(color: const Color(0xFFFFD66B), width: 1, style: PaintingStyle.fill));
