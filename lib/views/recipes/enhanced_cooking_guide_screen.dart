@@ -65,8 +65,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       ? ''
       : _recipe.instructions[_step.clamp(0, _recipe.instructions.length - 1)];
 
-  CookingAction get _action => CookingActionDetector.detect(_instruction);
-
   void _goTo(int index) {
     if (_recipe.instructions.isEmpty) return;
     setState(() {
@@ -79,17 +77,18 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
 
   List<RecipeIngredient> get _mentionedIngredients {
     final instruction = _instruction.toLowerCase();
-    return _recipe.ingredients
-        .where((ingredient) {
-          final name = ingredient.name.trim().toLowerCase();
-          if (name.isEmpty) return false;
-          return instruction.contains(name) ||
-              name.split(' ').any(
-                (part) => part.length >= 4 && instruction.contains(part),
-              );
-        })
-        .take(5)
-        .toList();
+    final matches = _recipe.ingredients.where((ingredient) {
+      final name = ingredient.name.trim().toLowerCase();
+      if (name.isEmpty) return false;
+      // Match the full ingredient phrase first. Token-only matching caused
+      // unrelated ingredients to appear in a step (for example, "oil" matching
+      // inside another word), which made the illustration feel disconnected.
+      return RegExp(
+        r'(?<![a-z])' + RegExp.escape(name) + r'(?![a-z])',
+      ).hasMatch(instruction);
+    }).toList()
+      ..sort((a, b) => b.name.length.compareTo(a.name.length));
+    return matches.take(5).toList();
   }
 
   String _guidance(CookingAction action) => switch (action) {
