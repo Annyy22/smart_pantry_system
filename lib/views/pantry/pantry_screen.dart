@@ -43,11 +43,25 @@ class _PantryScreenState extends State<PantryScreen> {
   }
 
   Future<void> _setAutoTrackExpiry(bool enabled) async {
+    final previous = _autoTrackExpiry;
     setState(() => _autoTrackExpiry = enabled);
     final profileVm = context.read<ProfileViewModel>();
+    if (profileVm.profile == null) {
+      await profileVm.load(forceRefresh: true);
+    }
     final profile = profileVm.profile;
-    if (profile == null) return;
-    await profileVm.save(
+    if (profile == null) {
+      if (mounted) {
+        setState(() => _autoTrackExpiry = previous);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(profileVm.error ?? 'Could not load your expiry preference.'),
+          ),
+        );
+      }
+      return;
+    }
+    final saved = await profileVm.save(
       profile.copyWith(
         preferences: {
           ...profile.preferences,
@@ -55,6 +69,14 @@ class _PantryScreenState extends State<PantryScreen> {
         },
       ),
     );
+    if (!saved && mounted) {
+      setState(() => _autoTrackExpiry = previous);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(profileVm.error ?? 'Could not save your expiry preference.'),
+        ),
+      );
+    }
   }
 
   Future<void> _openForm(
