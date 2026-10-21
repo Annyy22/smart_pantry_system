@@ -55,7 +55,6 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
     }
 
     final instruction = instructions[_step];
-    final action = CookingActionDetector.detect(instruction);
 
     return Scaffold(
       backgroundColor: AppColors.cream,
@@ -105,7 +104,10 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                       child: CustomPaint(
                         painter: CookingActionPainter(
                           progress: _controller.value,
-                          action: action,
+                          action: CookingActionDetector.actionAtProgress(
+                            instruction,
+                            _controller.value,
+                          ),
                           instruction: instruction,
                         ),
                         child: const SizedBox.expand(),
@@ -123,11 +125,19 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Text(
-                    CookingActionDetector.label(action),
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontWeight: FontWeight.w600,
+                  AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, _) => Text(
+                      CookingActionDetector.label(
+                        CookingActionDetector.actionAtProgress(
+                          instruction,
+                          _controller.value,
+                        ),
+                      ),
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -231,6 +241,17 @@ class CookingActionDetector {
 
   static CookingAction detect(String instruction) =>
       detectAll(instruction).first;
+
+  /// Cycles through each recognised action in this instruction during the
+  /// animation loop, instead of showing only the first verb in a multi-action
+  /// recipe step (for example, add oil, stir-fry, then serve).
+  static CookingAction actionAtProgress(String instruction, double progress) {
+    final actions = detectAll(instruction);
+    if (actions.length <= 1) return actions.first;
+    final normalized = progress.clamp(0.0, 0.999999).toDouble();
+    final index = (normalized * actions.length).floor();
+    return actions[index.clamp(0, actions.length - 1).toInt()];
+  }
 
   static String label(CookingAction action) => switch (action) {
     CookingAction.crackEgg => 'Crack and add the egg',
