@@ -574,6 +574,17 @@ class _PantryScreenState extends State<PantryScreen> {
                     children: [
                       const Expanded(child: Text('Your Pantry', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
                       IconButton(
+                        tooltip: 'Refresh pantry',
+                        onPressed: vm.isLoading ? null : () => vm.load(forceRefresh: true),
+                        icon: vm.isLoading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.refresh),
+                      ),
+                      IconButton(
                         tooltip: 'Delete expired items',
                         onPressed: () => _deleteExpired(context),
                         icon: const Icon(Icons.delete_sweep_outlined),
