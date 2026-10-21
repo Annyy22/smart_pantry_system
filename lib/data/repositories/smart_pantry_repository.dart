@@ -345,7 +345,9 @@ class SmartPantryRepository {
     mutation['ingredient_id'] ??= await _tryResolveIngredientId(item.name);
     final created = await _insertPantryMutation(mutation);
     final newItem = PantryItem.fromJson(created);
-    await _localDb.upsertPantryItem(newItem);
+    // Supabase is authoritative. A local SQLite cache failure must not make a
+    // successfully created pantry item look like a failed save to the user.
+    unawaited(_localDb.upsertPantryItem(newItem).catchError((_) {}));
     if (_cachedPantryItems != null) {
       _cachedPantryItems = [..._cachedPantryItems!, newItem];
     } else {
@@ -359,7 +361,9 @@ class SmartPantryRepository {
     mutation['ingredient_id'] ??= await _tryResolveIngredientId(item.name);
     final updated = await _updatePantryMutation(item.id, mutation);
     final updatedItem = PantryItem.fromJson(updated);
-    await _localDb.upsertPantryItem(updatedItem);
+    // Do not report an update failure after the remote write has succeeded just
+    // because the optional local cache could not be updated.
+    unawaited(_localDb.upsertPantryItem(updatedItem).catchError((_) {}));
     if (_cachedPantryItems != null) {
       _cachedPantryItems = _cachedPantryItems!
           .map((i) => i.id == item.id ? updatedItem : i)
