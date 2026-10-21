@@ -399,6 +399,18 @@ class CookingActionPainter extends CustomPainter {
     final scale = math.min(size.width / 320, size.height / 300).clamp(.72, 1.2).toDouble();
     canvas.save();
     canvas.translate(c.dx, c.dy - size.height * .055);
+    // Give the ingredient its own motion instead of only moving the tracing dot.
+    final phase = progress * math.pi * 2;
+    if (action == CookingAction.chop) {
+      canvas.translate(0, math.sin(phase) * 3.5);
+    } else if (action == CookingAction.fry ||
+        action == CookingAction.boil ||
+        action == CookingAction.steam ||
+        action == CookingAction.mix) {
+      canvas.rotate(math.sin(phase) * .055);
+    } else if (action == CookingAction.pour) {
+      canvas.translate(math.sin(phase) * 2.5, math.cos(phase) * 1.5);
+    }
     canvas.scale(scale);
     if (name.contains('carrot')) {
       _paintCarrot(canvas);
@@ -690,10 +702,11 @@ class CookingActionPainter extends CustomPainter {
     final steam = _ink(color: const Color(0xFFB8A69A), width: 3);
     for (var i = 0; i < 3; i++) {
       final x = c.dx - size.width * .13 + i * size.width * .13;
+      final rise = (progress * 28 + i * 11) % 30;
       final path = Path()
-        ..moveTo(x, c.dy - size.height * .22)
-        ..cubicTo(x - 8, c.dy - size.height * .28, x + 8, c.dy - size.height * .32,
-          x, c.dy - size.height * .37);
+        ..moveTo(x, c.dy - size.height * .22 - rise)
+        ..cubicTo(x - 8, c.dy - size.height * .28 - rise, x + 8,
+            c.dy - size.height * .32 - rise, x, c.dy - size.height * .37 - rise);
       canvas.drawPath(path, steam);
     }
     canvas.drawArc(Rect.fromCenter(center: Offset(c.dx + size.width * .25, c.dy + size.height * .03),
@@ -860,8 +873,10 @@ class CookingActionPainter extends CustomPainter {
   void _paintChoppedPieces(Canvas canvas, Size size, Offset c) {
     final piecePaint = _ink(color: const Color(0xFFD94D3F), width: 1, style: PaintingStyle.fill);
     for (var i = 0; i < 4; i++) {
+      final separation = progress * size.width * .025;
       final rect = Rect.fromCenter(
-        center: Offset(c.dx - size.width * .22 + i * size.width * .045,
+        center: Offset(c.dx - size.width * .22 + i * size.width * .045 +
+            (i - 1.5) * separation,
           c.dy + size.height * (.09 + (i.isEven ? .015 : -.01))),
         width: size.width * .045,
         height: size.height * .04,
