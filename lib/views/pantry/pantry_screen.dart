@@ -706,7 +706,7 @@ class _PantryScreenState extends State<PantryScreen> {
                                             icon: Icons.kitchen_outlined,
                                             title: 'Your pantry is empty',
                                             message:
-                                                'Add a purchase manually or scan a photo to reduce typing.',
+                                                'Add a purchase manually or scan a photo. If you expected saved items, confirm you are signed in with the same account that added them, then refresh.',
                                             action: FilledButton.icon(
                                               onPressed: () =>
                                                   _chooseAddMethod(context),
