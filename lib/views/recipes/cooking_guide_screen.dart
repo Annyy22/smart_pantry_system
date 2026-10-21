@@ -1020,18 +1020,55 @@ class CookingActionPainter extends CustomPainter {
         path.moveTo(left, top);
         path.quadraticBezierTo(size.width * .42, size.height * .40, size.width * .52, bottom);
       case CookingAction.fry:
+        path.moveTo(left, size.height * .48);
+        path.cubicTo(size.width * .31, size.height * .28,
+          size.width * .42, size.height * .62, size.width * .51, size.height * .43);
+        path.cubicTo(size.width * .60, size.height * .27,
+          size.width * .69, size.height * .58, right, size.height * .43);
       case CookingAction.boil:
       case CookingAction.steam:
+        path.moveTo(size.width * .36, bottom);
+        path.cubicTo(size.width * .28, size.height * .53,
+          size.width * .44, size.height * .43, size.width * .36, top);
+        path.moveTo(size.width * .50, bottom);
+        path.cubicTo(size.width * .42, size.height * .53,
+          size.width * .58, size.height * .43, size.width * .50, top);
+        path.moveTo(size.width * .64, bottom);
+        path.cubicTo(size.width * .56, size.height * .53,
+          size.width * .72, size.height * .43, size.width * .64, top);
       case CookingAction.mix:
-        path.moveTo(left, size.height * .49);
-        path.cubicTo(size.width * .32, size.height * .25,
-          size.width * .68, size.height * .25, right, size.height * .49);
+        path.moveTo(size.width * .30, size.height * .48);
+        path.cubicTo(size.width * .28, size.height * .25,
+          size.width * .72, size.height * .25, size.width * .70, size.height * .48);
+        path.cubicTo(size.width * .68, size.height * .67,
+          size.width * .33, size.height * .67, size.width * .30, size.height * .48);
       case CookingAction.season:
-        path.moveTo(size.width * .5, top);
-        path.lineTo(size.width * .5, size.height * .47);
+        path.moveTo(size.width * .42, top);
+        path.lineTo(size.width * .42, size.height * .42);
+        path.moveTo(size.width * .58, top + size.height * .04);
+        path.lineTo(size.width * .58, size.height * .46);
       case CookingAction.bake:
+        path.moveTo(left, size.height * .38);
+        path.lineTo(right, size.height * .38);
+        path.lineTo(right, size.height * .58);
+        path.lineTo(left, size.height * .58);
+        path.close();
       case CookingAction.wash:
+        path.moveTo(size.width * .38, top);
+        path.cubicTo(size.width * .28, size.height * .34,
+          size.width * .47, size.height * .39, size.width * .38, size.height * .48);
+        path.moveTo(size.width * .50, top);
+        path.cubicTo(size.width * .40, size.height * .34,
+          size.width * .59, size.height * .39, size.width * .50, size.height * .48);
+        path.moveTo(size.width * .62, top);
+        path.cubicTo(size.width * .52, size.height * .34,
+          size.width * .71, size.height * .39, size.width * .62, size.height * .48);
       case CookingAction.serve:
+        path.moveTo(size.width * .32, size.height * .48);
+        path.cubicTo(size.width * .28, size.height * .30,
+          size.width * .45, size.height * .26, size.width * .50, size.height * .40);
+        path.cubicTo(size.width * .58, size.height * .57,
+          size.width * .72, size.height * .50, size.width * .68, size.height * .37);
       case CookingAction.prepare:
         path.moveTo(left, size.height * .48);
         path.quadraticBezierTo(size.width * .5, size.height * .34, right, size.height * .48);
