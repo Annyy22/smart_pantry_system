@@ -410,22 +410,132 @@ class CookingActionPainter extends CustomPainter {
       _paintEgg(canvas);
     } else if (name.contains('tofu')) {
       _paintTofu(canvas);
+    } else if (name.contains('rice')) {
+      _paintRiceBowl(canvas);
+    } else if (name.contains('noodle') || name.contains('pasta') || name.contains('spaghetti')) {
+      _paintNoodles(canvas);
+    } else if (name.contains('potato')) {
+      _paintPotato(canvas);
+    } else if (name.contains('mushroom')) {
+      _paintMushroom(canvas);
+    } else if (name.contains('garlic')) {
+      _paintGarlic(canvas);
+    } else if (name.contains('soy sauce') || name.contains('vinegar') ||
+        name.contains('oil') || name.contains('sauce')) {
+      _paintSauceBottle(canvas);
     } else if (name.contains('cabbage') || name.contains('spinach') ||
         name.contains('lettuce') || name.contains('bok choy') ||
-        name.contains('vegetable') || name.contains('green')) {
+        name.contains('broccoli') || name.contains('vegetable') ||
+        name.contains('green')) {
       _paintLeafyGreens(canvas);
     } else if (name.contains('chicken') || name.contains('beef') ||
-        name.contains('pork') || name.contains('fish') || name.contains('meat')) {
+        name.contains('pork') || name.contains('fish') ||
+        name.contains('salmon') || name.contains('prawn') ||
+        name.contains('shrimp') || name.contains('meat')) {
       _paintProtein(canvas);
     } else {
-      _paintTomato(canvas);
-      canvas.save();
-      canvas.translate(70, 34);
-      canvas.scale(.62);
-      _paintCarrot(canvas);
-      canvas.restore();
+      // Prefer a single readable ingredient over an unrelated tomato/carrot
+      // pair when this recipe uses a food not yet covered by a dedicated glyph.
+      _paintProtein(canvas);
     }
     canvas.restore();
+  }
+
+  void _paintRiceBowl(Canvas canvas) {
+    final bowl = Path()
+      ..moveTo(-48, -4)
+      ..quadraticBezierTo(0, 12, 48, -4)
+      ..lineTo(34, 31)
+      ..quadraticBezierTo(0, 48, -34, 31)
+      ..close();
+    canvas.drawPath(bowl, _ink(color: const Color(0xFFF3E7D4), style: PaintingStyle.fill));
+    canvas.drawPath(bowl, _ink(width: 4));
+    final rice = _ink(color: const Color(0xFFFFFCF0), width: 1, style: PaintingStyle.fill);
+    for (var i = 0; i < 13; i++) {
+      final x = -33.0 + (i % 7) * 10;
+      final y = -13.0 + (i ~/ 7) * 8 + (i.isEven ? -3 : 2);
+      canvas.drawOval(Rect.fromCenter(center: Offset(x, y), width: 9, height: 5), rice);
+      canvas.drawOval(Rect.fromCenter(center: Offset(x, y), width: 9, height: 5), _ink(color: const Color(0xFFB8A68D), width: 1));
+    }
+  }
+
+  void _paintNoodles(Canvas canvas) {
+    final noodle = _ink(color: const Color(0xFFE7B64E), width: 5);
+    for (var row = 0; row < 4; row++) {
+      final y = -22.0 + row * 13;
+      final path = Path()
+        ..moveTo(-39, y)
+        ..cubicTo(-24, y - 12, -13, y + 12, 1, y)
+        ..cubicTo(15, y - 12, 26, y + 12, 39, y);
+      canvas.drawPath(path, noodle);
+      canvas.drawPath(path, _ink(color: const Color(0xFF9D6C2F), width: 1.2));
+    }
+  }
+
+  void _paintPotato(Canvas canvas) {
+    final potato = Path()
+      ..moveTo(-39, -4)
+      ..cubicTo(-42, -29, -15, -43, 4, -32)
+      ..cubicTo(32, -40, 43, -15, 34, 9)
+      ..cubicTo(26, 34, -4, 40, -23, 27)
+      ..cubicTo(-41, 19, -46, 7, -39, -4)
+      ..close();
+    canvas.drawPath(potato, _ink(color: const Color(0xFFD8B47D), style: PaintingStyle.fill));
+    canvas.drawPath(potato, _ink(width: 5));
+    final eyes = _ink(color: const Color(0xFF9C744A), width: 3);
+    canvas.drawCircle(const Offset(-19, -8), 2.5, eyes);
+    canvas.drawCircle(const Offset(8, -19), 2, eyes);
+    canvas.drawCircle(const Offset(19, 10), 2.5, eyes);
+    canvas.drawLine(const Offset(-8, 13), const Offset(0, 10), eyes);
+  }
+
+  void _paintMushroom(Canvas canvas) {
+    final stem = RRect.fromRectAndRadius(const Rect.fromLTWH(-12, -2, 24, 39), const Radius.circular(8));
+    canvas.drawRRect(stem, _ink(color: const Color(0xFFFFEBCB), style: PaintingStyle.fill));
+    canvas.drawRRect(stem, _ink(width: 4));
+    final cap = Path()
+      ..moveTo(-42, -4)
+      ..cubicTo(-37, -39, 31, -43, 42, -4)
+      ..quadraticBezierTo(0, 7, -42, -4)
+      ..close();
+    canvas.drawPath(cap, _ink(color: const Color(0xFFB98559), style: PaintingStyle.fill));
+    canvas.drawPath(cap, _ink(width: 4));
+    canvas.drawArc(const Rect.fromLTWH(-25, -23, 50, 25), .15, 2.8, false, _ink(color: const Color(0xFFD9B28B), width: 3));
+  }
+
+  void _paintGarlic(Canvas canvas) {
+    final bulb = Path()
+      ..moveTo(0, -42)
+      ..cubicTo(-8, -28, -34, -22, -32, 5)
+      ..cubicTo(-30, 28, -12, 39, 0, 40)
+      ..cubicTo(17, 37, 34, 22, 31, 1)
+      ..cubicTo(28, -21, 8, -30, 0, -42)
+      ..close();
+    canvas.drawPath(bulb, _ink(color: const Color(0xFFFFF1D7), style: PaintingStyle.fill));
+    canvas.drawPath(bulb, _ink(width: 4));
+    canvas.drawLine(const Offset(0, -41), const Offset(0, -25), _ink(color: const Color(0xFF8C7655), width: 4));
+    canvas.drawArc(const Rect.fromLTWH(-24, -13, 22, 39), 4.2, 1.7, false, _ink(color: const Color(0xFFD5B99A), width: 2));
+    canvas.drawArc(const Rect.fromLTWH(1, -13, 22, 39), 4.2, 1.7, false, _ink(color: const Color(0xFFD5B99A), width: 2));
+  }
+
+  void _paintSauceBottle(Canvas canvas) {
+    final bottle = Path()
+      ..moveTo(-16, -37)
+      ..lineTo(-12, -22)
+      ..lineTo(-25, -8)
+      ..lineTo(-25, 34)
+      ..quadraticBezierTo(0, 43, 25, 34)
+      ..lineTo(25, -8)
+      ..lineTo(12, -22)
+      ..lineTo(16, -37)
+      ..close();
+    canvas.drawPath(bottle, _ink(color: const Color(0xFF9A552D), style: PaintingStyle.fill));
+    canvas.drawPath(bottle, _ink(width: 4));
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-14, -7, 28, 20), const Radius.circular(3)),
+      _ink(color: const Color(0xFFFFE7B5), style: PaintingStyle.fill));
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-14, -7, 28, 20), const Radius.circular(3)), _ink(width: 2));
+    canvas.drawRect(const Rect.fromLTWH(-10, -48, 20, 12), _ink(color: const Color(0xFF6B4533), style: PaintingStyle.fill));
+    canvas.drawRect(const Rect.fromLTWH(-10, -48, 20, 12), _ink(width: 3));
   }
 
   void _paintTomato(Canvas canvas) {
