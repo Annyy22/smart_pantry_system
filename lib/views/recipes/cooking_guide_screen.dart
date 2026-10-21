@@ -669,6 +669,9 @@ class CookingActionPainter extends CustomPainter {
   }
 
   void _paintKnifeAction(Canvas canvas, Size size, Offset c) {
+    // A short repeated downstroke makes the knife action readable as chopping.
+    canvas.save();
+    canvas.translate(0, math.sin(progress * math.pi * 2) * size.height * .035);
     final blade = Path()
       ..moveTo(c.dx + size.width * .10, c.dy - size.height * .28)
       ..lineTo(c.dx + size.width * .30, c.dy - size.height * .02)
@@ -686,15 +689,17 @@ class CookingActionPainter extends CustomPainter {
           Offset(c.dx - size.width * .16 + i * 8, c.dy + size.height * .055),
           _ink(color: const Color(0xFFC94735), width: 2.5));
     }
+    canvas.restore();
   }
 
   void _paintEggAction(Canvas canvas, Size size, Offset c) {
-    canvas.drawArc(Rect.fromCenter(center: Offset(c.dx - size.width * .20, c.dy - size.height * .13),
+    final bounce = math.sin(progress * math.pi * 2) * size.height * .012;
+    canvas.drawArc(Rect.fromCenter(center: Offset(c.dx - size.width * .20, c.dy - size.height * .13 + bounce),
       width: size.width * .22, height: size.height * .18), math.pi, math.pi, false,
       _ink(color: const Color(0xFF9D785D), width: 4));
-    canvas.drawCircle(Offset(c.dx - size.width * .20, c.dy - size.height * .08),
+    canvas.drawCircle(Offset(c.dx - size.width * .20, c.dy - size.height * .08 + bounce),
       4, _ink(color: const Color(0xFFE6A13A), style: PaintingStyle.fill));
-    canvas.drawCircle(Offset(c.dx + size.width * .20, c.dy - size.height * .16),
+    canvas.drawCircle(Offset(c.dx + size.width * .20, c.dy - size.height * .16 - bounce),
       3, _ink(color: const Color(0xFFE6A13A), style: PaintingStyle.fill));
   }
 
@@ -715,6 +720,11 @@ class CookingActionPainter extends CustomPainter {
   }
 
   void _paintStirAction(Canvas canvas, Size size, Offset c) {
+    // Rotate the spoon around the bowl centre to show a real stirring cycle.
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(math.sin(progress * math.pi * 2) * .22);
+    canvas.translate(-c.dx, -c.dy);
     final spoon = Path()
       ..moveTo(c.dx + size.width * .15, c.dy - size.height * .23)
       ..lineTo(c.dx + size.width * .02, c.dy + size.height * .02);
@@ -723,13 +733,15 @@ class CookingActionPainter extends CustomPainter {
     canvas.drawArc(Rect.fromCenter(center: Offset(c.dx, c.dy + size.height * .01),
       width: size.width * .27, height: size.height * .12), .15, 2.5, false,
       _ink(color: const Color(0xFFC94735), width: 3));
+    canvas.restore();
   }
 
   void _paintSeasonAction(Canvas canvas, Size size, Offset c) {
     final spice = _ink(color: const Color(0xFFB98A4D), width: 3, style: PaintingStyle.fill);
     for (var i = 0; i < 9; i++) {
       final x = c.dx + (i - 4) * 8.0;
-      final y = c.dy - size.height * .18 + (i % 3) * 6.0;
+      final fall = (progress * size.height * .18 + i * 7.0) % (size.height * .16);
+      final y = c.dy - size.height * .18 + (i % 3) * 6.0 + fall;
       canvas.drawCircle(Offset(x, y), i % 2 == 0 ? 2.2 : 1.4, spice);
     }
   }
@@ -864,8 +876,13 @@ class CookingActionPainter extends CustomPainter {
       ..quadraticBezierTo(c.dx - size.width * .06, c.dy + size.height * .02,
         c.dx + size.width * .01, c.dy + size.height * .11);
     canvas.drawPath(stream, _ink(color: const Color(0xFF78B9C7), width: 4));
+    final dropTravel = (progress * .15) % 1.0;
+    final drop = Offset(
+      c.dx - size.width * .12 + size.width * .13 * dropTravel,
+      c.dy - size.height * .07 + size.height * .18 * dropTravel,
+    );
     canvas.drawCircle(
-      Offset(c.dx + size.width * .01, c.dy + size.height * .11),
+      drop,
       4, _ink(color: const Color(0xFF78B9C7), style: PaintingStyle.fill),
     );
   }
