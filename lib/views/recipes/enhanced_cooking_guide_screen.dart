@@ -75,20 +75,64 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       ..repeat();
   }
 
+  String _normaliseIngredient(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+      .replaceAll(RegExp(r'\\s+'), ' ')
+      .trim();
+
+  bool _stepMentionsIngredient(String instruction, String rawName) {
+    final name = _normaliseIngredient(rawName);
+    if (name.isEmpty) return false;
+    final escaped = RegExp.escape(name).replaceAll(r'\\ ', r'\\s+');
+    // Match common singular/plural recipe wording (onion/onions, noodle/noodles)
+    // without matching a short ingredient name inside an unrelated word.
+    final pluralAware = escaped.endsWith('s')
+        ? escaped
+        : '$escaped' + r's?';
+    if (RegExp('\\\\b$pluralAware\\\\b').hasMatch(instruction)) {
+      return true;
+    }
+
+    const aliases = <String, List<String>>{
+      'scallion': ['spring onion', 'green onion'],
+      'spring onion': ['scallion', 'green onion'],
+      'green onion': ['scallion', 'spring onion'],
+      'cilantro': ['coriander'],
+      'coriander': ['cilantro'],
+      'capsicum': ['bell pepper'],
+      'bell pepper': ['capsicum'],
+      'aubergine': ['eggplant'],
+      'eggplant': ['aubergine'],
+      'prawn': ['shrimp'],
+      'shrimp': ['prawn'],
+      'courgette': ['zucchini'],
+      'zucchini': ['courgette'],
+    };
+    final candidates = aliases[name] ?? const <String>[];
+    return candidates.any((alias) {
+      final aliasPattern = RegExp.escape(alias).replaceAll(r'\\ ', r'\\s+');
+      return RegExp('\\\\b$aliasPattern' + r's?\\b').hasMatch(instruction);
+    });
+  }
+
   List<RecipeIngredient> get _mentionedIngredients {
-    final instruction = _instruction.toLowerCase();
+    final instruction = _normaliseIngredient(_instruction);
     final matches = _recipe.ingredients.where((ingredient) {
-      final name = ingredient.name.trim().toLowerCase();
-      if (name.isEmpty) return false;
-      // Match the full ingredient phrase first. Token-only matching caused
-      // unrelated ingredients to appear in a step (for example, "oil" matching
-      // inside another word), which made the illustration feel disconnected.
-      return RegExp(
-        r'(?<![a-z])' + RegExp.escape(name) + r'(?![a-z])',
-      ).hasMatch(instruction);
+      return _stepMentionsIngredient(instruction, ingredient.name);
     }).toList()
       ..sort((a, b) => b.name.length.compareTo(a.name.length));
-    return matches.take(5).toList();
+    if (matches.isNotEmpty) return matches.take(5).toList();
+
+    // If the instruction uses a cooking synonym rather than the ingredient's
+    // catalogue name, allow a strong token match, but never match tiny words.
+    final words = instruction.split(' ').where((word) => word.length >= 5).toSet();
+    final fallback = _recipe.ingredients.where((ingredient) {
+      final name = _normaliseIngredient(ingredient.name);
+      return name.split(' ').any((word) => word.length >= 5 && words.contains(word));
+    }).toList()
+      ..sort((a, b) => b.name.length.compareTo(a.name.length));
+    return fallback.take(3).toList();
   }
 
   String _guidance(CookingAction action) => switch (action) {
