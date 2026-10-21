@@ -72,6 +72,9 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     setState(() {
       _step = index.clamp(0, _recipe.instructions.length - 1).toInt();
     });
+    _traceController
+      ..reset()
+      ..repeat();
   }
 
   List<RecipeIngredient> get _mentionedIngredients {
@@ -301,7 +304,10 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                       child: CustomPaint(
                         painter: CookingActionPainter(
                           progress: _traceController.value,
-                          action: _action,
+                          action: CookingActionDetector.actionAtProgress(
+                            _instruction,
+                            _traceController.value,
+                          ),
                           instruction: _instruction,
                           ingredientName: mentioned.isEmpty ? null : mentioned.first.name,
                           ingredientQuantity: mentioned.isEmpty ? null : mentioned.first.quantity,
@@ -320,9 +326,20 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    _guidance(_action),
-                    style: const TextStyle(color: AppColors.muted, height: 1.45),
+                  AnimatedBuilder(
+                    animation: _traceController,
+                    builder: (context, _) => Text(
+                      _guidance(
+                        CookingActionDetector.actionAtProgress(
+                          _instruction,
+                          _traceController.value,
+                        ),
+                      ),
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        height: 1.45,
+                      ),
+                    ),
                   ),
                   if (mentioned.isNotEmpty) ...[
                     const SizedBox(height: 18),
