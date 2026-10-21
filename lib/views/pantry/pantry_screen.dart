@@ -589,10 +589,13 @@ class _PantryScreenState extends State<PantryScreen> {
                         onPressed: () => _deleteExpired(context),
                         icon: const Icon(Icons.delete_sweep_outlined),
                       ),
-                      FilledButton.icon(
-                        onPressed: () => _chooseAddMethod(context),
-                        icon: const Icon(Icons.add_shopping_cart_outlined),
-                        label: const Text('Add purchase'),
+                      SizedBox(
+                        width: 145,
+                        child: FilledButton.icon(
+                          onPressed: () => _chooseAddMethod(context),
+                          icon: const Icon(Icons.add_shopping_cart_outlined),
+                          label: const Text('Add purchase'),
+                        ),
                       ),
                     ],
                   ),
