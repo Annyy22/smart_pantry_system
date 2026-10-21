@@ -27,6 +27,9 @@ Widget _withRecipeProviders(BuildContext context, Widget child) {
       ChangeNotifierProvider.value(
         value: context.read<CookingHistoryViewModel>(),
       ),
+      ChangeNotifierProvider.value(
+        value: context.read<RecentRecipeHistoryViewModel>(),
+      ),
     ],
     child: child,
   );
