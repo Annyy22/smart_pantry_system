@@ -78,19 +78,19 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   String _normaliseIngredient(String value) => value
       .toLowerCase()
       .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
-      .replaceAll(RegExp(r'\\s+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
   bool _stepMentionsIngredient(String instruction, String rawName) {
     final name = _normaliseIngredient(rawName);
     if (name.isEmpty) return false;
-    final escaped = RegExp.escape(name).replaceAll(r'\\ ', r'\\s+');
+    final escaped = RegExp.escape(name).replaceAll(r'\ ', r'\s+');
     // Match common singular/plural recipe wording (onion/onions, noodle/noodles)
     // without matching a short ingredient name inside an unrelated word.
     final pluralAware = escaped.endsWith('s')
         ? escaped
         : '$escaped' + r's?';
-    if (RegExp('\\\\b$pluralAware\\\\b').hasMatch(instruction)) {
+    if (RegExp(r'\b' + pluralAware + r'\b').hasMatch(instruction)) {
       return true;
     }
 
@@ -112,7 +112,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     final candidates = aliases[name] ?? const <String>[];
     return candidates.any((alias) {
       final aliasPattern = RegExp.escape(alias).replaceAll(r'\\ ', r'\\s+');
-      return RegExp('\\\\b$aliasPattern' + r's?\\b').hasMatch(instruction);
+      return RegExp(r'\b' + aliasPattern + r's?\b').hasMatch(instruction);
     });
   }
 
