@@ -213,6 +213,7 @@ class SmartPantryRepository {
       }
 
       items = <PantryItem>[];
+      var parseErrors = 0;
       for (final row in data) {
         try {
           final values = Map<String, dynamic>.from(row as Map);
@@ -230,9 +231,19 @@ class SmartPantryRepository {
           }
           items.add(PantryItem.fromJson(values));
         } catch (e, st) {
+          parseErrors++;
           debugPrint('PantryItem row parse error: $e\n$st');
           continue;
         }
+      }
+      // Do not silently present a false "empty pantry" when Supabase returned
+      // rows but every row failed model conversion. The view model will surface
+      // this message in the Pantry error state, with a retry action.
+      if (data.isNotEmpty && items.isEmpty && parseErrors > 0) {
+        throw const FormatException(
+          'Pantry records were returned, but none could be displayed. '
+          'Refresh the Pantry and check the database column format.',
+        );
       }
 
       items.sort((a, b) {
