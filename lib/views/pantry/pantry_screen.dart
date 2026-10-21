@@ -26,7 +26,7 @@ class _PantryScreenState extends State<PantryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final pantry = context.read<PantryViewModel>();
-      pantry.load(forceRefresh: pantry.items.isEmpty);
+      pantry.load(forceRefresh: true);
       final profile = context.read<ProfileViewModel>();
       if (profile.profile == null && !profile.isLoading) profile.load();
     });
@@ -563,9 +563,8 @@ class _PantryScreenState extends State<PantryScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<PantryViewModel>();
-    return Stack(
-      children: [
-        Column(
+    return SizedBox.expand(
+      child: Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
@@ -756,8 +755,6 @@ class _PantryScreenState extends State<PantryScreen> {
             ),
           ],
         ),
-      
-      ],
     );
   }
 }
