@@ -181,6 +181,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
 
 enum CookingAction {
   crackEgg,
+  pound,
   season,
   fry,
   chop,
@@ -197,6 +198,7 @@ enum CookingAction {
 class CookingActionDetector {
   static final _patterns = <CookingAction, String>{
     CookingAction.crackEgg: r'crack|break the egg|打入|磕.*蛋|打鸡蛋',
+    CookingAction.pound: r'pound|crush.*(mortar|paste)|mortar|pestle|to a rough paste|捣碎|舂碎|捣成泥',
     CookingAction.wash: r'wash|rinse|洗净|清洗|冲洗|淘洗',
     CookingAction.chop: r'chop|slice|dice|cut|mince|peel|切|剁|去皮|削皮|拍碎',
     CookingAction.mix:
@@ -257,6 +259,7 @@ class CookingActionDetector {
 
   static String label(CookingAction action) => switch (action) {
     CookingAction.crackEgg => 'Crack and add the egg',
+    CookingAction.pound => 'Pound garlic and chillies into a rough paste',
     CookingAction.season => 'Add seasoning',
     CookingAction.fry => 'Cook and change colour',
     CookingAction.chop => 'Chop the ingredient',
@@ -307,6 +310,9 @@ class CookingActionPainter extends CustomPainter {
         _paintChoppedPieces(canvas, size, center);
         _paintKnifeAction(canvas, size, center);
         _paintTrace(canvas, size, action);
+      case CookingAction.pound:
+        _paintMortarPounding(canvas, size, center);
+        _paintTrace(canvas, size, action);
       case CookingAction.crackEgg:
         _paintBowl(canvas, size, center);
         _paintEggAction(canvas, size, center);
@@ -352,6 +358,59 @@ class CookingActionPainter extends CustomPainter {
         _paintGentleActionAccent(canvas, size, center);
         _paintTrace(canvas, size, action);
     }
+  }
+
+  void _paintMortarPounding(Canvas canvas, Size size, Offset center) {
+    final sx = size.width / 360;
+    final sy = size.height / 320;
+    Offset p(double x, double y) => Offset(x * sx, y * sy);
+    final board = Path()
+      ..moveTo(size.width * .08, size.height * .68)
+      ..lineTo(size.width * .52, size.height * .55)
+      ..lineTo(size.width * .93, size.height * .72)
+      ..lineTo(size.width * .48, size.height * .86)
+      ..close();
+    canvas.drawPath(board.shift(const Offset(2, 4)), _ink(color: const Color(0xFFE6D8C7), width: 1, style: PaintingStyle.fill));
+    canvas.drawPath(board, _ink(color: const Color(0xFFD8B88C), width: 1, style: PaintingStyle.fill));
+    canvas.drawPath(board, _ink(width: 3.5));
+    final bowl = Path()
+      ..moveTo(size.width * .37, size.height * .43)
+      ..quadraticBezierTo(size.width * .39, size.height * .66, size.width * .47, size.height * .68)
+      ..quadraticBezierTo(size.width * .56, size.height * .69, size.width * .59, size.height * .43)
+      ..close();
+    canvas.drawPath(bowl, _ink(color: const Color(0xFFE9DCC4), width: 2, style: PaintingStyle.fill));
+    canvas.drawOval(Rect.fromCenter(center: p(173, 137), width: 84 * sx, height: 23 * sy), _ink(color: const Color(0xFFF9F0DE), width: 3, style: PaintingStyle.fill));
+    canvas.drawOval(Rect.fromCenter(center: p(173, 140), width: 64 * sx, height: 12 * sy), _ink(color: const Color(0xFFC9B18E), width: 1.5, style: PaintingStyle.fill));
+    canvas.save();
+    canvas.translate(size.width * .47, size.height * .45);
+    canvas.rotate(-.25);
+    canvas.drawOval(Rect.fromCenter(center: p(-13, 0), width: 21 * sx, height: 13 * sy), _ink(color: const Color(0xFFFFF4D9), width: 1.8, style: PaintingStyle.fill));
+    canvas.drawOval(Rect.fromCenter(center: p(7, 2), width: 18 * sx, height: 12 * sy), _ink(color: const Color(0xFFFFF4D9), width: 1.8, style: PaintingStyle.fill));
+    canvas.restore();
+    final chilliPath = Path()
+      ..moveTo(size.width * .43, size.height * .44)
+      ..quadraticBezierTo(size.width * .47, size.height * .38, size.width * .51, size.height * .45);
+    canvas.drawPath(chilliPath, _ink(color: const Color(0xFFD94A36), width: 7));
+    canvas.drawLine(p(157, 141), p(150, 135), _ink(color: const Color(0xFF66894D), width: 3));
+    final chilli2 = Path()
+      ..moveTo(size.width * .48, size.height * .46)
+      ..quadraticBezierTo(size.width * .53, size.height * .40, size.width * .56, size.height * .45);
+    canvas.drawPath(chilli2, _ink(color: const Color(0xFFCB3D30), width: 6));
+    final down = math.sin(progress * math.pi * 2);
+    final pestleStart = p(205 + down * 7, 72 + down * 5);
+    final pestleEnd = p(179, 143 + down * 3);
+    canvas.drawLine(pestleStart, pestleEnd, _ink(color: const Color(0xFFB9B1A5), width: 20));
+    canvas.drawLine(pestleStart, pestleEnd, _ink(color: const Color(0xFF51483F), width: 3));
+    canvas.drawCircle(pestleEnd, 8 * sx, _ink(color: const Color(0xFFB9B1A5), width: 2, style: PaintingStyle.fill));
+    final pastePaint = _ink(color: const Color(0xFF9E6D3E), width: 1, style: PaintingStyle.fill);
+    for (var i = 0; i < 8; i++) {
+      final angle = i * math.pi / 4;
+      final radius = (5 + progress * 5) * sx;
+      canvas.drawOval(Rect.fromCenter(center: p(173 + math.cos(angle) * radius, 142 + math.sin(angle) * radius * .45), width: (5 + i % 3) * sx, height: (3 + i % 2) * sy), pastePaint);
+    }
+    final motion = _ink(color: const Color(0xFF6D8F4C), width: 2.4);
+    canvas.drawLine(p(222, 87), p(232, 82), motion);
+    canvas.drawLine(p(225, 96), p(238, 96), motion);
   }
 
   Paint _ink({Color color = const Color(0xFF28231F), double width = 4,
@@ -1012,6 +1071,10 @@ class CookingActionPainter extends CustomPainter {
     final top = size.height * .22;
     final bottom = size.height * .66;
     switch (traceAction) {
+      case CookingAction.pound:
+        path.moveTo(size.width * .61, size.height * .20);
+        path.lineTo(size.width * .51, size.height * .46);
+        path.lineTo(size.width * .48, size.height * .39);
       case CookingAction.chop:
         path.moveTo(left, bottom);
         path.lineTo(right, top);

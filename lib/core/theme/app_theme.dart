@@ -34,6 +34,11 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.cream,
+      textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: AppColors.green,
+        selectionColor: AppColors.mint,
+        selectionHandleColor: AppColors.green,
+      ),
       canvasColor: AppColors.cream,
       dividerColor: AppColors.ink.withValues(alpha: .16),
       iconTheme: const IconThemeData(color: AppColors.ink),
@@ -90,8 +95,9 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+          borderSide: const BorderSide(color: AppColors.green, width: 2),
         ),
+        floatingLabelStyle: const TextStyle(color: AppColors.green),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: AppColors.red, width: 1.5),
