@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
@@ -226,8 +227,9 @@ class CookingActionDetector {
         if (RegExp(
           r'不要|无需|勿|do not|don.t',
           caseSensitive: false,
-        ).hasMatch(prefix))
+        ).hasMatch(prefix)) {
           continue;
+        }
         matches.add((match.start, entry.key));
       }
     }
