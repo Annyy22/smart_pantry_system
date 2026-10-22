@@ -870,7 +870,7 @@ class _PantryTile extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${quantityLabel(item.quantity)} ${item.unit} • ${item.category}',
+                        item.category,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: AppColors.muted, fontSize: 12),
@@ -903,37 +903,54 @@ class _PantryTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: 'Decrease quantity',
-                          visualDensity: VisualDensity.compact,
-                          constraints: const BoxConstraints.tightFor(width: 32, height: 34),
-                          onPressed: item.quantity <= 1
-                              ? null
-                              : () => onQuantityChange((item.quantity - 1).clamp(0, double.infinity).toDouble()),
-                          icon: const Icon(Icons.remove_circle_outline, size: 20),
-                        ),
-                        IconButton(
-                          tooltip: 'Increase quantity',
-                          visualDensity: VisualDensity.compact,
-                          constraints: const BoxConstraints.tightFor(width: 32, height: 34),
-                          onPressed: () => onQuantityChange(item.quantity + 1),
-                          icon: const Icon(Icons.add_circle_outline, size: 20),
-                        ),
-                      ],
-                    ),
-                    IconButton(
-                      tooltip: 'Remove',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: onDelete,
-                      icon: const Icon(Icons.delete_outline),
-                    ),
-                  ],
+                SizedBox(
+                  width: 126,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Decrease quantity',
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints.tightFor(width: 30, height: 34),
+                            onPressed: item.quantity <= 1
+                                ? null
+                                : () => onQuantityChange((item.quantity - 1).toDouble()),
+                            icon: const Icon(Icons.remove_circle_outline, size: 19),
+                          ),
+                          Expanded(
+                            child: Text(
+                              '${quantityLabel(item.quantity)} ${item.unit}',
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Increase quantity',
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints.tightFor(width: 30, height: 34),
+                            onPressed: () => onQuantityChange(item.quantity + 1),
+                            icon: const Icon(Icons.add_circle_outline, size: 19),
+                          ),
+                        ],
+                      ),
+                      IconButton(
+                        tooltip: 'Remove',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: onDelete,
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
