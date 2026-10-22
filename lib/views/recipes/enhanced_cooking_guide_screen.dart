@@ -138,6 +138,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   String _guidance(CookingAction action) => switch (action) {
     CookingAction.crackEgg =>
       'Crack on a flat surface, open over the bowl and check for shell pieces.',
+    CookingAction.pound =>
+      'Use a pestle to press and pound the garlic and chillies against the mortar. Rotate between strokes until the pieces form a coarse, juicy paste.',
     CookingAction.season =>
       'Add seasoning gradually, distribute it evenly, then taste before adding more.',
     CookingAction.fry =>
