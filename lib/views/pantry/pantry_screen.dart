@@ -19,6 +19,7 @@ class PantryScreen extends StatefulWidget {
 class _PantryScreenState extends State<PantryScreen> {
   bool _autoTrackExpiry = true;
   bool _expiryPreferenceLoaded = false;
+  bool _showAutoDetectHelp = false;
 
   @override
   void initState() {
@@ -430,8 +431,13 @@ class _PantryScreenState extends State<PantryScreen> {
 
     final estimates = <PantryItem>[];
     final unable = <String>[];
+    var usedTodayAsPurchaseDate = 0;
     for (final item in missing) {
-      final estimate = _pantryEstimatedExpiry(item.name, item.purchaseDate);
+      // When the purchase date is unknown, use today only as a rough starting
+      // point and clearly label the result as an estimate in the saved note.
+      final purchaseDate = item.purchaseDate ?? DateTime.now();
+      if (item.purchaseDate == null) usedTodayAsPurchaseDate++;
+      final estimate = _pantryEstimatedExpiry(item.name, purchaseDate);
       if (estimate == null) {
         unable.add(item.name);
       } else {
@@ -449,7 +455,9 @@ class _PantryScreenState extends State<PantryScreen> {
           brand: item.brand,
           remark: [
             if (item.remark?.trim().isNotEmpty == true) item.remark!.trim(),
-            'Estimated from a general storage-life rule; not a package or manufacturer date. Verify label and storage conditions.',
+            'Estimated expiry only; verify the package label and storage conditions.',
+            if (item.purchaseDate == null)
+              'Purchase date was unknown; estimate uses today as the starting date.',
           ].join(' '),
           lowStockThreshold: item.lowStockThreshold,
           source: 'manual',
@@ -458,57 +466,21 @@ class _PantryScreenState extends State<PantryScreen> {
     }
 
     if (!context.mounted) return;
-    final approved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Review expiry estimates'),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('${estimates.length} estimate(s) can be suggested. Nothing is saved until you confirm.'),
-                const SizedBox(height: 10),
-                ...estimates.map((item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.event_note_outlined, size: 18),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text('${item.name} — ${DateFormat('d MMM yyyy').format(item.expiryDate!.toLocal())}\nEstimated only; verify the package label.')),
-                    ],
-                  ),
-                )),
-                if (unable.isNotEmpty) ...[
-                  const Divider(),
-                  const Text('Could not estimate these items safely:', style: TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
-                  Text('${unable.join(', ')}. Add a purchase date or enter the package date manually.'),
-                ],
-                const SizedBox(height: 8),
-                const Text('Estimates are not a food-safety guarantee.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: estimates.isEmpty ? null : () => Navigator.pop(dialogContext, true), child: const Text('Apply estimates')),
-        ],
-      ),
-    );
-
-    if (approved != true || !context.mounted) return;
     var saved = 0;
     for (final item in estimates) {
       if (await vm.save(item, isNew: false)) saved++;
     }
     if (!context.mounted) return;
+    final details = <String>[
+      '$saved expiry date(s) estimated and saved.',
+      if (usedTodayAsPurchaseDate > 0)
+        '$usedTodayAsPurchaseDate estimate(s) use today because the purchase date is unknown.',
+      if (unable.isNotEmpty)
+        'Could not estimate: ${unable.join(', ')}. Add a purchase date or package date manually.',
+      'Estimates are not a food-safety guarantee; check the label.',
+    ].join(' ');
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$saved expiry estimate(s) saved. ${unable.length} item(s) still need a date or more information.')),
+      SnackBar(content: Text(details), duration: const Duration(seconds: 7)),
     );
     context.read<RecipeViewModel>().refreshRecommendations();
   }
@@ -578,25 +550,85 @@ class _PantryScreenState extends State<PantryScreen> {
                         onPressed: () => _deleteExpired(context),
                         icon: const Icon(Icons.delete_sweep_outlined),
                       ),
-                      SizedBox(
-                        width: 145,
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
                         child: FilledButton.icon(
-                          onPressed: () => _chooseAddMethod(context),
-                          icon: const Icon(Icons.add_shopping_cart_outlined),
-                          label: const Text('Add purchase'),
+                          onPressed: () => _openForm(context),
+                          icon: const Icon(Icons.edit_outlined),
+                          label: const Text('Add manually'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _scan(context),
+                          icon: const Icon(Icons.document_scanner_outlined),
+                          label: const Text('Scan item'),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      onPressed: () => _autoDetectMissingExpiry(context),
-                      icon: const Icon(Icons.fact_check_outlined),
-                      label: const Text('Auto-detect missing dates'),
-                    ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _autoDetectMissingExpiry(context),
+                          icon: const Icon(Icons.event_available_outlined),
+                          label: const Text('Auto-detect missing dates'),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Show or hide expiry detection information',
+                        onPressed: () => setState(
+                          () => _showAutoDetectHelp = !_showAutoDetectHelp,
+                        ),
+                        icon: Icon(
+                          _showAutoDetectHelp
+                              ? Icons.keyboard_arrow_up
+                              : Icons.keyboard_arrow_down,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'About expiry estimates',
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: const Text('About auto-detected dates'),
+                            content: const Text(
+                              'Expiry dates are rough storage-life estimates, not manufacturer dates or a food-safety guarantee. If a purchase date is missing, today is used as the estimate starting point. Always check the package label and storage conditions; edit the date manually whenever you know the correct date.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(dialogContext),
+                                child: const Text('Got it'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        icon: const Icon(Icons.help_outline, size: 20),
+                      ),
+                    ],
                   ),
+                  if (_showAutoDetectHelp)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(top: 2, bottom: 8),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.paper,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.ink.withValues(alpha: .16)),
+                      ),
+                      child: const Text(
+                        'Tap Auto-detect to fill missing dates automatically. Check package labels and edit any estimate that is not correct.',
+                        style: TextStyle(color: AppColors.muted, fontSize: 12),
+                      ),
+                    ),
                   const SizedBox(height: 10),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -927,7 +959,10 @@ DateTime? _pantryEstimatedExpiry(String name, DateTime? purchaseDate) {
               lower.contains('shrimp') ||
               lower.contains('meat'))
           ? 2
-          : (lower.contains('berry') ||
+           : (lower.contains('tomato') ||
+                  lower.contains('cucumber') ||
+                  lower.contains('pepper') ||
+                  lower.contains('berry') ||
                   lower.contains('strawberry') ||
                   lower.contains('spinach') ||
                   lower.contains('lettuce') ||
