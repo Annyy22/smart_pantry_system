@@ -35,6 +35,33 @@ Widget _withRecipeProviders(BuildContext context, Widget child) {
   );
 }
 
+Future<void> openSurpriseRecipe(BuildContext context) async {
+  final recipeVm = context.read<RecipeViewModel>();
+  var available = recipeVm.visibleRecipes;
+  if (available.isEmpty) {
+    await recipeVm.refreshRecommendations(
+      refreshCatalogue: true,
+      varySuggestions: true,
+    );
+    available = recipeVm.visibleRecipes;
+  }
+  if (!context.mounted) return;
+  if (available.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('No recipes are available to surprise you yet.')),
+    );
+    return;
+  }
+  final page = _withRecipeProviders(
+    context,
+    _SurpriseRecipeScreen(recipes: available),
+  );
+  await Navigator.push<void>(
+    context,
+    MaterialPageRoute<void>(builder: (_) => page),
+  );
+}
+
 Future<void> _openRecipeDetails(BuildContext context, Recipe recipe) {
   unawaited(
     context.read<RecentRecipeHistoryViewModel>().record(recipe.id),
