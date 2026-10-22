@@ -537,7 +537,7 @@ class _PantryScreenState extends State<PantryScreen> {
           FilledButton.icon(
             onPressed: () => Navigator.pop(dialogContext, true),
             icon: const Icon(Icons.delete_outline),
-            label: const Text('Delete'),
+            label: const Text('Confirm delete'),
           ),
         ],
       ),
@@ -697,6 +697,27 @@ class _PantryScreenState extends State<PantryScreen> {
                           return _PantryTile(
                             item: item,
                             onTap: () => _openForm(context, item),
+                            onQuantityChange: (quantity) async {
+                              await vm.save(
+                                PantryItem(
+                                  id: item.id,
+                                  userId: item.userId,
+                                  pantryId: item.pantryId,
+                                  ingredientId: item.ingredientId,
+                                  name: item.name,
+                                  quantity: quantity,
+                                  unit: item.unit,
+                                  purchaseDate: item.purchaseDate,
+                                  expiryDate: item.expiryDate,
+                                  category: item.category,
+                                  brand: item.brand,
+                                  remark: item.remark,
+                                  lowStockThreshold: item.lowStockThreshold,
+                                  source: item.source == 'auto_expiry' ? 'manual' : item.source,
+                                ),
+                                isNew: false,
+                              );
+                            },
                             onDelete: () async {
                               final confirmed = await showDialog<bool>(
                                 context: context,
@@ -743,11 +764,13 @@ class _PantryTile extends StatelessWidget {
   const _PantryTile({
     required this.item,
     required this.onTap,
+    required this.onQuantityChange,
     required this.onDelete,
   });
 
   final PantryItem item;
   final VoidCallback onTap;
+  final Future<void> Function(double quantity) onQuantityChange;
   final VoidCallback onDelete;
 
   @override
@@ -850,11 +873,37 @@ class _PantryTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Remove',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Decrease quantity',
+                          visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints.tightFor(width: 32, height: 34),
+                          onPressed: item.quantity <= 0
+                              ? null
+                              : () => onQuantityChange((item.quantity - 1).clamp(0, double.infinity).toDouble()),
+                          icon: const Icon(Icons.remove_circle_outline, size: 20),
+                        ),
+                        IconButton(
+                          tooltip: 'Increase quantity',
+                          visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints.tightFor(width: 32, height: 34),
+                          onPressed: () => onQuantityChange(item.quantity + 1),
+                          icon: const Icon(Icons.add_circle_outline, size: 20),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      tooltip: 'Remove',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: onDelete,
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -1209,11 +1258,18 @@ class _PantryItemFormState extends State<PantryItemForm> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: TextFormField(
-                      controller: _unit,
+                    child: DropdownButtonFormField<String>(
+                      value: const ['piece', 'g', 'kg', 'ml', 'L', 'pack', 'bottle', 'cup', 'tbsp', 'tsp']
+                              .contains(_unit.text)
+                          ? _unit.text
+                          : 'piece',
                       decoration: const InputDecoration(labelText: 'Unit *'),
-                      validator: (v) =>
-                          v?.trim().isEmpty == true ? 'Required' : null,
+                      items: const ['piece', 'g', 'kg', 'ml', 'L', 'pack', 'bottle', 'cup', 'tbsp', 'tsp']
+                          .map((unit) => DropdownMenuItem(value: unit, child: Text(unit)))
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) _unit.text = value;
+                      },
                     ),
                   ),
                 ],
