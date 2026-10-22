@@ -881,7 +881,7 @@ class _PantryTile extends StatelessWidget {
                           tooltip: 'Decrease quantity',
                           visualDensity: VisualDensity.compact,
                           constraints: const BoxConstraints.tightFor(width: 32, height: 34),
-                          onPressed: item.quantity <= 0
+                          onPressed: item.quantity <= 1
                               ? null
                               : () => onQuantityChange((item.quantity - 1).clamp(0, double.infinity).toDouble()),
                           icon: const Icon(Icons.remove_circle_outline, size: 20),
