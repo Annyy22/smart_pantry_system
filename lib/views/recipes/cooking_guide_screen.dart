@@ -1069,6 +1069,10 @@ class CookingActionPainter extends CustomPainter {
     final top = size.height * .22;
     final bottom = size.height * .66;
     switch (traceAction) {
+      case CookingAction.pound:
+        path.moveTo(size.width * .61, size.height * .20);
+        path.lineTo(size.width * .51, size.height * .46);
+        path.lineTo(size.width * .48, size.height * .39);
       case CookingAction.chop:
         path.moveTo(left, bottom);
         path.lineTo(right, top);
