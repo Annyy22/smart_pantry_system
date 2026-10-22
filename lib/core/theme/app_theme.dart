@@ -95,9 +95,9 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.green, width: 2),
+          borderSide: const BorderSide(color: Color(0xFF9A928D), width: 1.8),
         ),
-        floatingLabelStyle: const TextStyle(color: AppColors.green),
+        floatingLabelStyle: const TextStyle(color: AppColors.muted),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: AppColors.red, width: 1.5),
