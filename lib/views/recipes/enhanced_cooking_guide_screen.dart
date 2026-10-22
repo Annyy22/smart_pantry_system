@@ -362,6 +362,16 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     ),
                   ),
                   const SizedBox(height: 20),
+                  const Text(
+                    'DO THIS STEP',
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
                   Text(
                     _instruction,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -371,6 +381,17 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     ),
                   ),
                   const SizedBox(height: 8),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'HOW TO DO IT',
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
                   AnimatedBuilder(
                     animation: _traceController,
                     builder: (context, _) => Text(
