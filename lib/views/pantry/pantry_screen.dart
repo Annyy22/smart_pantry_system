@@ -659,16 +659,14 @@ class _PantryScreenState extends State<PantryScreen> {
                                             icon: Icons.search_off_outlined,
                                             title: 'No matching items',
                                             message:
-                                                'No items match your search or filter.',
+                                                'No items match this filter.',
                                             action: FilledButton.icon(
                                               onPressed: () {
-                                                vm.search('');
                                                 vm.filter('all');
                                               },
                                               icon:
                                                   const Icon(Icons.clear_all),
-                                              label: const Text(
-                                                  'Clear search & filter'),
+                                              label: const Text('Show all items'),
                                             ),
                                           )
                                         : EmptyState(
@@ -735,7 +733,7 @@ class _PantryScreenState extends State<PantryScreen> {
                                     FilledButton(
                                       onPressed: () =>
                                           Navigator.pop(context, true),
-                                      child: const Text('Remove'),
+                                      child: const Text('Confirm delete'),
                                     ),
                                   ],
                                 ),
