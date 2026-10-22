@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../recipes/recipe_detail_screen.dart';
+import '../recipes/recipes_screen.dart';
 import '../shopping/shopping_screen.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
@@ -101,7 +102,7 @@ class HomeScreen extends StatelessWidget {
                   icon: Icons.auto_fix_high,
                   label: 'Spin Meal',
                   color: AppColors.cream,
-                  onTap: () => onNavigate(2),
+                  onTap: () => openSurpriseRecipe(context),
                 ),
               ),
             ],
@@ -135,14 +136,30 @@ class HomeScreen extends StatelessWidget {
                   value: shopping.remaining,
                   icon: Icons.shopping_basket_outlined,
                   color: AppColors.primary,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => Scaffold(
-                        appBar: AppBar(title: const Text('Shopping List')),
-                        body: const ShoppingScreen(),
+                  onTap: () {
+                    final shoppingVm = context.read<ShoppingViewModel>();
+                    final pantryVm = context.read<PantryViewModel>();
+                    final recipeVm = context.read<RecipeViewModel>();
+                    final libraryVm = context.read<RecipeLibraryViewModel>();
+                    final historyVm = context.read<CookingHistoryViewModel>();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => MultiProvider(
+                          providers: [
+                            ChangeNotifierProvider.value(value: shoppingVm),
+                            ChangeNotifierProvider.value(value: pantryVm),
+                            ChangeNotifierProvider.value(value: recipeVm),
+                            ChangeNotifierProvider.value(value: libraryVm),
+                            ChangeNotifierProvider.value(value: historyVm),
+                          ],
+                          child: Scaffold(
+                            appBar: AppBar(title: const Text('Shopping List')),
+                            body: const ShoppingScreen(),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
             ],
