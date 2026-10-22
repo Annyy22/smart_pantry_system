@@ -452,7 +452,7 @@ class _PantryScreenState extends State<PantryScreen> {
             'Estimated from a general storage-life rule; not a package or manufacturer date. Verify label and storage conditions.',
           ].join(' '),
           lowStockThreshold: item.lowStockThreshold,
-          source: 'auto_expiry',
+          source: 'manual',
         ));
       }
     }
@@ -574,17 +574,6 @@ class _PantryScreenState extends State<PantryScreen> {
                     children: [
                       const Expanded(child: Text('Your Pantry', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
                       IconButton(
-                        tooltip: 'Refresh pantry',
-                        onPressed: vm.isLoading ? null : () => vm.load(forceRefresh: true),
-                        icon: vm.isLoading
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.refresh),
-                      ),
-                      IconButton(
                         tooltip: 'Delete expired items',
                         onPressed: () => _deleteExpired(context),
                         icon: const Icon(Icons.delete_sweep_outlined),
@@ -600,35 +589,12 @@ class _PantryScreenState extends State<PantryScreen> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    value: _autoTrackExpiry,
-                    title: const Text(
-                      'Auto-track expiry',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    subtitle: const Text(
-                      'Estimate expiry for new items without a date. You can override any item.',
-                      style: TextStyle(fontSize: 11, color: AppColors.muted),
-                    ),
-                    onChanged: _setAutoTrackExpiry,
-                  ),
-                  const SizedBox(height: 2),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: OutlinedButton.icon(
-                      onPressed: _autoTrackExpiry ? () => _autoDetectMissingExpiry(context) : null,
+                      onPressed: () => _autoDetectMissingExpiry(context),
                       icon: const Icon(Icons.fact_check_outlined),
                       label: const Text('Auto-detect missing dates'),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  TextField(
-                    onChanged: vm.search,
-                    decoration: const InputDecoration(
-                      hintText: 'Search pantry items',
-                      prefixIcon: Icon(Icons.search),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -1081,11 +1047,9 @@ class _PantryItemFormState extends State<PantryItemForm> {
       lowStockThreshold: double.parse(
         _threshold.text.isEmpty ? '0' : _threshold.text,
       ),
-      source: _autoTrackExpiry
-          ? 'auto_expiry'
-          : existing?.source == 'auto_expiry'
-              ? 'manual'
-              : existing?.source ?? 'manual',
+      // Expiry tracking is a preference, not a source. The database accepts
+      // manual, ai_scan, shopping_list, and cooking_adjustment only.
+      source: existing?.source == 'ai_scan' ? 'ai_scan' : 'manual',
     );
   }
 
@@ -1292,19 +1256,25 @@ class _PantryItemFormState extends State<PantryItemForm> {
                   if (enabled) _expiryDate = null;
                 }),
               ),
-              _DateTimeField(
-                label: _autoTrackExpiry
-                    ? 'Estimated expiry date'
-                    : 'Expiry date',
-                value: _autoTrackExpiry ? _estimatedExpiryDate : _expiryDate,
-                icon: _autoTrackExpiry ? Icons.auto_awesome_outlined : Icons.event_outlined,
-                onTap: () => _chooseDateTime(true),
-                allowClear: true,
-                onClear: () => setState(() {
-                  _expiryDate = null;
-                  _autoTrackExpiry = true;
-                }),
-              ),
+              if (!_autoTrackExpiry)
+                _DateTimeField(
+                  label: 'Expiry date',
+                  value: _expiryDate,
+                  icon: Icons.event_outlined,
+                  onTap: () => _chooseDateTime(true),
+                  allowClear: true,
+                  onClear: () => setState(() => _expiryDate = null),
+                ),
+              if (_autoTrackExpiry)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    _estimatedExpiryDate == null
+                        ? 'Expiry will be estimated when a supported ingredient and purchase date are available.'
+                        : 'An expiry estimate is available. Verify it against the package label.',
+                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                  ),
+                ),
               if (_autoTrackExpiry && _estimatedExpiryDate != null)
                 const Padding(
                   padding: EdgeInsets.only(top: 4),
