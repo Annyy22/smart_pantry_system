@@ -116,6 +116,16 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                     ),
                   ),
                   const SizedBox(height: 22),
+                  const Text(
+                    'DO THIS STEP',
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 300),
                     child: Text(
@@ -125,7 +135,17 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                           ?.copyWith(fontWeight: FontWeight.w800, height: 1.35),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'ACTION SHOWN',
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
                   AnimatedBuilder(
                     animation: _controller,
                     builder: (context, _) => Text(
@@ -309,54 +329,43 @@ class CookingActionPainter extends CustomPainter {
         _paintRecognisableIngredient(canvas, size, surfaceCenter);
         _paintChoppedPieces(canvas, size, center);
         _paintKnifeAction(canvas, size, center);
-        _paintTrace(canvas, size, action);
       case CookingAction.pound:
         _paintMortarPounding(canvas, size, center);
-        _paintTrace(canvas, size, action);
       case CookingAction.crackEgg:
         _paintBowl(canvas, size, center);
         _paintEggAction(canvas, size, center);
-        _paintTrace(canvas, size, action);
       case CookingAction.pour:
         _paintPouringScene(canvas, size, center);
-        _paintTrace(canvas, size, action);
       case CookingAction.fry:
       case CookingAction.boil:
       case CookingAction.steam:
         _paintPan(canvas, size, center, action);
         _paintRecognisableIngredient(canvas, size, surfaceCenter);
         _paintHeatAction(canvas, size, center);
-        _paintTrace(canvas, size, action);
       case CookingAction.mix:
         _paintBowl(canvas, size, center);
         _paintRecognisableIngredient(canvas, size, surfaceCenter);
         _paintStirAction(canvas, size, center);
-        _paintTrace(canvas, size, action);
       case CookingAction.season:
         _paintPan(canvas, size, center, action);
         _paintRecognisableIngredient(canvas, size, surfaceCenter);
         _paintSeasonAction(canvas, size, center);
-        _paintTrace(canvas, size, action);
       case CookingAction.bake:
         _paintOvenTray(canvas, size, center);
         _paintRecognisableIngredient(canvas, size, surfaceCenter);
         _paintGentleActionAccent(canvas, size, center);
-        _paintTrace(canvas, size, action);
       case CookingAction.wash:
         _paintSink(canvas, size, center);
         _paintRecognisableIngredient(canvas, size, center);
         _paintGentleActionAccent(canvas, size, center);
-        _paintTrace(canvas, size, action);
       case CookingAction.serve:
         _paintPlate(canvas, size, center);
         _paintRecognisableIngredient(canvas, size, center);
         _paintGentleActionAccent(canvas, size, center);
-        _paintTrace(canvas, size, action);
       case CookingAction.prepare:
         _paintIsometricBoard(canvas, size);
         _paintRecognisableIngredient(canvas, size, center);
         _paintGentleActionAccent(canvas, size, center);
-        _paintTrace(canvas, size, action);
     }
   }
 
