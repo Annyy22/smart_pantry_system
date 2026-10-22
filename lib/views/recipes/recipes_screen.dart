@@ -38,12 +38,14 @@ Widget _withRecipeProviders(BuildContext context, Widget child) {
 Future<void> openSurpriseRecipe(BuildContext context) async {
   final recipeVm = context.read<RecipeViewModel>();
   var available = recipeVm.visibleRecipes;
+  if (available.isEmpty) available = recipeVm.homeRecommendations;
   if (available.isEmpty) {
     await recipeVm.refreshRecommendations(
       refreshCatalogue: true,
       varySuggestions: true,
     );
     available = recipeVm.visibleRecipes;
+    if (available.isEmpty) available = recipeVm.homeRecommendations;
   }
   if (!context.mounted) return;
   if (available.isEmpty) {
