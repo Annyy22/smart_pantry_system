@@ -1,5 +1,5 @@
 import '../../data/models/models.dart';
-import '../../views/recipes/cooking_guide_screen.dart';
+import 'cooking_action.dart';
 
 /// Produces a deterministic, recipe-aware direction for one instruction.
 /// This is a local rules engine: it does not claim that an illustration has
