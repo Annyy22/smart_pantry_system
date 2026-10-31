@@ -1,6 +1,15 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 
-const headers = { 'Content-Type': 'application/json' };
+const headers = {
+  'Content-Type': 'application/json',
+  // Flutter Web sends a browser preflight before the authenticated POST.
+  // The previous function returned 405 for OPTIONS, so the POST never ran.
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Max-Age': '86400',
+  'Vary': 'Origin',
+};
 const MAX_PROMPT_LENGTH = 7000;
 const MAX_STEP_LENGTH = 900;
 const MAX_INGREDIENTS = 40;
@@ -217,6 +226,11 @@ async function planScene(apiKey: string, input: {
 }
 
 Deno.serve(async (request) => {
+  // CORS preflight must be answered before method validation.
+  if (request.method === 'OPTIONS') {
+    return new Response('ok', { status: 200, headers });
+  }
+
   if (request.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers });
   }
