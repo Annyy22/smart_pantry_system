@@ -38,23 +38,38 @@ class SmartPantryRepository {
     _cachedWeather = null;
   }
 
+  /// Runs an authenticated Pantry mutation with one safe token refresh.
+  /// The operation is retried only when the server explicitly rejects an
+  /// expired JWT; refresh failures are surfaced instead of being swallowed.
   Future<T> _executeWithAuthRetry<T>(Future<T> Function() action) async {
-    try {
-      if (_client.auth.currentSession?.isExpired == true) {
-        try {
-          await _client.auth.refreshSession();
-        } catch (_) {}
+    Future<void> refreshIfNeeded() async {
+      final session = _client.auth.currentSession;
+      if (session == null) {
+        throw const AuthException('Your session has expired. Please sign in again.');
       }
+      if (session.isExpired) {
+        final refreshed = await _client.auth.refreshSession();
+        if (refreshed.session == null) {
+          throw const AuthException('Your session could not be refreshed. Please sign in again.');
+        }
+      }
+    }
+
+    await refreshIfNeeded();
+    try {
       return await action();
     } catch (error) {
-      final msg = error.toString().toLowerCase();
-      if (msg.contains('jwt expired') || msg.contains('token expired')) {
-        try {
-          await _client.auth.refreshSession();
-          return await action();
-        } catch (_) {}
+      final message = error.toString().toLowerCase();
+      final isExpiredToken = message.contains('jwt expired') ||
+          message.contains('token expired') ||
+          message.contains('pgrst301');
+      if (!isExpiredToken) rethrow;
+
+      final refreshed = await _client.auth.refreshSession();
+      if (refreshed.session == null) {
+        throw const AuthException('Your session has expired. Please sign in again.');
       }
-      rethrow;
+      return await action();
     }
   }
 
@@ -371,35 +386,39 @@ class SmartPantryRepository {
   }
 
   Future<void> addPantryItem(PantryItem item) async {
-    final pantryId = await ensureDefaultPantry();
-    final mutation = item.toMutation(_userId, pantryId)..remove('updated_at');
-    mutation['ingredient_id'] ??= await _tryResolveIngredientId(item.name);
-    final created = await _insertPantryMutation(mutation);
-    final newItem = PantryItem.fromJson(created);
-    // Supabase is authoritative. A local SQLite cache failure must not make a
-    // successfully created pantry item look like a failed save to the user.
-    unawaited(_localDb.upsertPantryItem(newItem).catchError((_) {}));
-    if (_cachedPantryItems != null) {
-      _cachedPantryItems = [..._cachedPantryItems!, newItem];
-    } else {
-      _cachedPantryItems = [newItem];
-    }
+    await _executeWithAuthRetry(() async {
+      final pantryId = await ensureDefaultPantry();
+      final mutation = item.toMutation(_userId, pantryId)..remove('updated_at');
+      mutation['ingredient_id'] ??= await _tryResolveIngredientId(item.name);
+      final created = await _insertPantryMutation(mutation);
+      final newItem = PantryItem.fromJson(created);
+      // Supabase is authoritative. A local SQLite cache failure must not make
+      // a successfully created Pantry item look like a failed save.
+      unawaited(_localDb.upsertPantryItem(newItem).catchError((_) {}));
+      if (_cachedPantryItems != null) {
+        _cachedPantryItems = [..._cachedPantryItems!, newItem];
+      } else {
+        _cachedPantryItems = [newItem];
+      }
+    });
   }
 
   Future<void> updatePantryItem(PantryItem item) async {
-    final pantryId = item.pantryId ?? await ensureDefaultPantry();
-    final mutation = item.toMutation(_userId, pantryId);
-    mutation['ingredient_id'] ??= await _tryResolveIngredientId(item.name);
-    final updated = await _updatePantryMutation(item.id, mutation);
-    final updatedItem = PantryItem.fromJson(updated);
-    // Do not report an update failure after the remote write has succeeded just
-    // because the optional local cache could not be updated.
-    unawaited(_localDb.upsertPantryItem(updatedItem).catchError((_) {}));
-    if (_cachedPantryItems != null) {
-      _cachedPantryItems = _cachedPantryItems!
-          .map((i) => i.id == item.id ? updatedItem : i)
-          .toList();
-    }
+    await _executeWithAuthRetry(() async {
+      final pantryId = item.pantryId ?? await ensureDefaultPantry();
+      final mutation = item.toMutation(_userId, pantryId);
+      mutation['ingredient_id'] ??= await _tryResolveIngredientId(item.name);
+      final updated = await _updatePantryMutation(item.id, mutation);
+      final updatedItem = PantryItem.fromJson(updated);
+      // A local cache failure must not turn a successful remote update into
+      // an apparent Pantry save failure.
+      unawaited(_localDb.upsertPantryItem(updatedItem).catchError((_) {}));
+      if (_cachedPantryItems != null) {
+        _cachedPantryItems = _cachedPantryItems!
+            .map((i) => i.id == item.id ? updatedItem : i)
+            .toList();
+      }
+    });
   }
 
   Future<int> deleteExpiredPantryItems() async {
@@ -414,16 +433,18 @@ class SmartPantryRepository {
   }
 
   Future<void> deletePantryItem(String id) async {
-    if (_cachedPantryItems != null) {
-      _cachedPantryItems =
-          _cachedPantryItems!.where((i) => i.id != id).toList();
-    }
-    await _client
-        .from('pantry_items')
-        .delete()
-        .eq('id', id)
-        .eq('user_id', _userId);
-    await _localDb.deletePantryItem(id);
+    await _executeWithAuthRetry(() async {
+      await _client
+          .from('pantry_items')
+          .delete()
+          .eq('id', id)
+          .eq('user_id', _userId);
+      if (_cachedPantryItems != null) {
+        _cachedPantryItems =
+            _cachedPantryItems!.where((item) => item.id != id).toList();
+      }
+      await _localDb.deletePantryItem(id);
+    });
   }
 
   Future<String?> _tryResolveIngredientId(String name) async {
