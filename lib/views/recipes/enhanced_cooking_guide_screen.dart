@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/services/culinary_tutorial_director.dart';
 import '../../core/utils/unit_converter.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/smart_pantry_repository.dart';
@@ -124,15 +125,9 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       ..sort((a, b) => b.name.length.compareTo(a.name.length));
     if (matches.isNotEmpty) return matches.take(5).toList();
 
-    // If the instruction uses a cooking synonym rather than the ingredient's
-    // catalogue name, allow a strong token match, but never match tiny words.
-    final words = instruction.split(' ').where((word) => word.length >= 5).toSet();
-    final fallback = _recipe.ingredients.where((ingredient) {
-      final name = _normaliseIngredient(ingredient.name);
-      return name.split(' ').any((word) => word.length >= 5 && words.contains(word));
-    }).toList()
-      ..sort((a, b) => b.name.length.compareTo(a.name.length));
-    return fallback.take(3).toList();
+    // Never attach an unrelated ingredient just to fill the illustration.
+    // If a step uses a pronoun or ambiguous wording, omit ingredient chips.
+    return const <RecipeIngredient>[];
   }
 
   String _guidance(CookingAction action) => switch (action) {
@@ -248,6 +243,12 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     }
 
     final mentioned = _mentionedIngredients;
+    final plan = CulinaryTutorialDirector.plan(
+      recipe: _recipe,
+      stepIndex: _step,
+      instruction: _instruction,
+      ingredients: mentioned,
+    );
     final progress = (_step + 1) / instructions.length;
 
     return Scaffold(
@@ -349,10 +350,10 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                       child: CustomPaint(
                         painter: CookingActionPainter(
                           progress: _traceController.value,
-                          action: CookingActionDetector.actionAtProgress(
-                            _instruction,
-                            _traceController.value,
-                          ),
+                          // Keep one coherent scene for this step. The trace
+                          // animates the action; it must not cycle through
+                          // unrelated scenes from multiple verbs in one sentence.
+                          action: plan.action,
                           instruction: _instruction,
                           ingredientName: mentioned.isEmpty ? null : mentioned.first.name,
                           ingredientQuantity: mentioned.isEmpty ? null : mentioned.first.quantity,
@@ -362,8 +363,22 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     ),
                   ),
                   const SizedBox(height: 20),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: AppColors.paper,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.ink.withValues(alpha: .18)),
+                    ),
+                    child: Row(children: [
+                      const Icon(Icons.visibility_outlined, size: 18, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text('ILLUSTRATION FOCUS · ${plan.technique}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .7))),
+                    ]),
+                  ),
+                  const SizedBox(height: 14),
                   const Text(
-                    'DO THIS STEP',
+                    'WHAT YOU ARE DOING',
                     style: TextStyle(
                       color: AppColors.muted,
                       fontSize: 11,
@@ -373,7 +388,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    _instruction,
+                    plan.whatYouAreDoing,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontSize: 20,
                       fontWeight: FontWeight.w900,
@@ -395,21 +410,44 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                   AnimatedBuilder(
                     animation: _traceController,
                     builder: (context, _) => Text(
-                      _guidance(
-                        CookingActionDetector.actionAtProgress(
-                          _instruction,
-                          _traceController.value,
-                        ),
-                      ),
+                      plan.howTo,
                       style: const TextStyle(
                         color: AppColors.muted,
                         height: 1.45,
                       ),
                     ),
                   ),
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.all(13),
+                    decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.ink.withValues(alpha: .16))),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('WHAT TO LOOK FOR', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8, color: AppColors.muted)),
+                      const SizedBox(height: 6),
+                      Text(plan.completionCue, style: const TextStyle(height: 1.4, fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                  if (plan.safetyNote != null) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: AppColors.peach.withValues(alpha: .35), borderRadius: BorderRadius.circular(14)),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Icon(Icons.health_and_safety_outlined, size: 18, color: AppColors.primary),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(plan.safetyNote!, style: const TextStyle(fontSize: 12, height: 1.35))),
+                      ]),
+                    ),
+                  ],
+                  if (plan.tools.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    const Text('TOOLS FOR THIS STEP', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: .5)),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 7, runSpacing: 7, children: plan.tools.map((tool) => Chip(visualDensity: VisualDensity.compact, avatar: const Icon(Icons.kitchen_outlined, size: 15), label: Text(tool), backgroundColor: AppColors.paper, side: BorderSide(color: AppColors.ink.withValues(alpha: .14)))).toList()),
+                  ],
                   if (mentioned.isNotEmpty) ...[
                     const SizedBox(height: 18),
-                    const Text('Ingredients used in this step', style: TextStyle(fontWeight: FontWeight.w900)),
+                    const Text('INGREDIENTS USED IN THIS STEP', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: .5)),
                     const SizedBox(height: 8),
                     for (final ingredient in mentioned)
                       Container(
