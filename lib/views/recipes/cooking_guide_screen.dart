@@ -154,14 +154,37 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                       builder: (context, snapshot) {
                         final aiImage = snapshot.data;
                         if (aiImage != null) {
-                          return Image.memory(
-                            aiImage,
-                            fit: BoxFit.contain,
-                            gaplessPlayback: true,
-                            errorBuilder: (_, __, ___) => _fallbackIllustration(
-                              instruction,
-                              plan,
-                            ),
+                          return Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Image.memory(
+                                aiImage,
+                                fit: BoxFit.contain,
+                                gaplessPlayback: true,
+                                errorBuilder: (_, __, ___) => _fallbackIllustration(
+                                  instruction,
+                                  plan,
+                                ),
+                              ),
+                              IgnorePointer(
+                                child: AnimatedBuilder(
+                                  animation: _controller,
+                                  builder: (context, _) => CustomPaint(
+                                    painter: CookingActionPainter(
+                                      progress: _controller.value,
+                                      action: plan.action,
+                                      instruction: instruction,
+                                      ingredientName: plan.ingredients.isEmpty
+                                          ? null
+                                          : plan.ingredients.first.name,
+                                      foodState: plan.foodState,
+                                      overlayOnly: true,
+                                    ),
+                                    child: const SizedBox.expand(),
+                                  ),
+                                ),
+                              ),
+                            ],
                           );
                         }
                         return _fallbackIllustration(instruction, plan);
@@ -325,6 +348,7 @@ class CookingActionPainter extends CustomPainter {
     this.ingredientUnit,
     this.timerSeconds,
     this.foodState = 'prepared',
+    this.overlayOnly = false,
   });
 
   final double progress;
@@ -335,9 +359,14 @@ class CookingActionPainter extends CustomPainter {
   final String? ingredientUnit;
   final int? timerSeconds;
   final String foodState;
+  final bool overlayOnly;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (overlayOnly) {
+      _paintMotionOverlay(canvas, size);
+      return;
+    }
     // Every action gets its own scene layout. The visual language stays
     // consistent, but the surface, ingredient placement and tracing path change
     // with the current instruction.
@@ -391,6 +420,128 @@ class CookingActionPainter extends CustomPainter {
         _paintGentleActionAccent(canvas, size, center);
     }
     _paintFoodStateCue(canvas, size, center);
+  }
+
+  /// Draws only moving action cues over the AI-generated scene.
+  /// The AI image supplies the real utensils and ingredients; this painter
+  /// supplies the physical motion so AI success never disables animation.
+  void _paintMotionOverlay(Canvas canvas, Size size) {
+    final c = Offset(size.width * .5, size.height * .51);
+    final t = progress.clamp(0.0, 1.0);
+    final ink = _ink(color: const Color(0xFF4A3328), width: 3);
+    final accent = _ink(color: const Color(0xFFC8793D), width: 3);
+    switch (action) {
+      case CookingAction.chop:
+        final shift = math.sin(t * math.pi * 2) * size.height * .025;
+        final slash = Path()
+          ..moveTo(c.dx - size.width * .10, c.dy - size.height * .12 + shift)
+          ..lineTo(c.dx + size.width * .10, c.dy + size.height * .04 + shift);
+        canvas.drawPath(slash, _ink(color: const Color(0xFF4A3328), width: 4));
+        canvas.drawLine(
+          Offset(c.dx - size.width * .13, c.dy - size.height * .16 + shift),
+          Offset(c.dx - size.width * .17, c.dy - size.height * .20 + shift),
+          accent,
+        );
+        break;
+      case CookingAction.pound:
+        final bounce = math.sin(t * math.pi * 2).abs() * size.height * .045;
+        canvas.drawLine(
+          Offset(c.dx + size.width * .09, c.dy - size.height * .23 - bounce),
+          Offset(c.dx - size.width * .02, c.dy + size.height * .04),
+          _ink(color: const Color(0xFF8B5E42), width: 6),
+        );
+        canvas.drawArc(
+          Rect.fromCenter(center: c.translate(0, size.height * .03),
+            width: size.width * .24, height: size.height * .12),
+          math.pi, math.pi, false, accent,
+        );
+        break;
+      case CookingAction.crackEgg:
+        final fall = (t * size.height * .13) % (size.height * .13);
+        for (var i = 0; i < 3; i++) {
+          canvas.drawCircle(
+            Offset(c.dx + (i - 1) * size.width * .035, c.dy - size.height * .08 + fall + i * 3),
+            3.2 - i * .4,
+            _ink(color: const Color(0xFFE7A83E), style: PaintingStyle.fill),
+          );
+        }
+        break;
+      case CookingAction.pour:
+        final wave = math.sin(t * math.pi * 2) * 5;
+        final stream = Path()
+          ..moveTo(c.dx + size.width * .12, c.dy - size.height * .25)
+          ..quadraticBezierTo(c.dx + size.width * .08 + wave, c.dy - size.height * .08,
+              c.dx + size.width * .02, c.dy + size.height * .04);
+        canvas.drawPath(stream, _ink(color: const Color(0xFF78A9B8), width: 5));
+        break;
+      case CookingAction.fry:
+        canvas.drawArc(
+          Rect.fromCenter(center: c.translate(0, size.height * .06),
+            width: size.width * .42, height: size.height * .18),
+          math.pi + .15 + t * .5, 1.2, false, accent,
+        );
+        final dx = math.sin(t * math.pi * 2) * size.width * .035;
+        canvas.drawLine(
+          Offset(c.dx + size.width * .20 + dx, c.dy - size.height * .10),
+          Offset(c.dx + size.width * .25 + dx, c.dy - size.height * .16),
+          ink,
+        );
+        break;
+      case CookingAction.mix:
+        canvas.drawArc(
+          Rect.fromCenter(center: c.translate(0, size.height * .05),
+            width: size.width * .35, height: size.height * .16),
+          t * math.pi * 2, math.pi * 1.35, false, accent,
+        );
+        break;
+      case CookingAction.boil:
+      case CookingAction.steam:
+        _paintHeatAction(canvas, size, c);
+        break;
+      case CookingAction.season:
+        _paintSeasonAction(canvas, size, c);
+        break;
+      case CookingAction.bake:
+        for (var i = 0; i < 3; i++) {
+          final x = c.dx - size.width * .10 + i * size.width * .10;
+          final rise = (t * 22 + i * 9) % 24;
+          final path = Path()
+            ..moveTo(x, c.dy - size.height * .08 - rise)
+            ..cubicTo(x - 5, c.dy - size.height * .13 - rise,
+                x + 5, c.dy - size.height * .17 - rise,
+                x, c.dy - size.height * .21 - rise);
+          canvas.drawPath(path, _ink(color: const Color(0xFFD7A05A), width: 2.5));
+        }
+        break;
+      case CookingAction.wash:
+        for (var i = 0; i < 5; i++) {
+          final y = c.dy - size.height * .10 + ((t * 30 + i * 11) % 32);
+          canvas.drawCircle(
+            Offset(c.dx + (i - 2) * size.width * .045, y),
+            2.5,
+            _ink(color: const Color(0xFF79B5C7), style: PaintingStyle.fill),
+          );
+        }
+        break;
+      case CookingAction.serve:
+        final slide = math.sin(t * math.pi * 2) * size.width * .018;
+        canvas.drawLine(
+          Offset(c.dx - size.width * .20 + slide, c.dy + size.height * .14),
+          Offset(c.dx - size.width * .27 + slide, c.dy + size.height * .14),
+          accent,
+        );
+        canvas.drawLine(
+          Offset(c.dx + size.width * .20 - slide, c.dy + size.height * .14),
+          Offset(c.dx + size.width * .27 - slide, c.dy + size.height * .14),
+          accent,
+        );
+        break;
+      case CookingAction.prepare:
+        final pulse = 2 + (math.sin(t * math.pi * 2) + 1) * 2;
+        canvas.drawCircle(c.translate(size.width * .22, -size.height * .16),
+            pulse, _ink(color: const Color(0xFF7B9565), width: 2));
+        break;
+    }
   }
 
   void _paintFoodStateCue(Canvas canvas, Size size, Offset center) {
@@ -1136,6 +1287,7 @@ class CookingActionPainter extends CustomPainter {
       oldDelegate.ingredientQuantity != ingredientQuantity ||
       oldDelegate.ingredientUnit != ingredientUnit ||
       oldDelegate.timerSeconds != timerSeconds ||
-      oldDelegate.foodState != foodState;
+      oldDelegate.foodState != foodState ||
+      oldDelegate.overlayOnly != overlayOnly;
 }
 
