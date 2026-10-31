@@ -130,13 +130,17 @@ class CulinaryTutorialDirector {
   static String _normalize(String value) => value
       .toLowerCase()
       .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
-      .replaceAll(RegExp(r'\\s+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
   static bool _containsWord(String text, String word) {
     final variants = <String>{word};
     if (word.endsWith('ies') && word.length > 4) {
       variants.add('${word.substring(0, word.length - 3)}y');
+    } else if (word.endsWith('y') && word.length > 3) {
+      variants.add('${word.substring(0, word.length - 1)}ies');
+    } else if (word.endsWith('i') && word.length > 3) {
+      variants.add('${word.substring(0, word.length - 1)}ies');
     } else if (word.endsWith('es') && word.length > 4) {
       variants.add(word.substring(0, word.length - 2));
     } else if (word.endsWith('s') && word.length > 3) {
