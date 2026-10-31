@@ -125,6 +125,8 @@ function buildImagePrompt(input: {
   stepCount: number;
   scene: SceneSpecification;
   visualDirection: string;
+  stage: string;
+  foodState: string;
 }): string {
   const scene = input.scene;
   const ingredientText = scene.ingredients.length
@@ -137,6 +139,8 @@ function buildImagePrompt(input: {
     `Recipe: ${input.recipeTitle}.`,
     `Step: ${input.stepIndex + 1} of ${input.stepCount}.`,
     `Whole-recipe cooking method: ${input.method || 'follow the exact step'}.`,
+    `Recipe stage: ${input.stage || 'not specified'}.`,
+    `Expected food state: ${input.foodState || 'only what the instruction states'}.`,
     `Exact instruction: ${input.instruction}`,
     `Main physical action: ${scene.action}`,
     `Specific utensils: ${scene.utensils.join(', ') || 'only the utensil required by the exact action'}`,
@@ -167,6 +171,8 @@ async function planScene(apiKey: string, input: {
   nextStep: string;
   visualDirection: string;
   tools: string[];
+  stage: string;
+  foodState: string;
 }): Promise<SceneSpecification> {
   const systemPrompt = [
     'You are a precise culinary process analyst and visual cooking director.',
@@ -176,6 +182,7 @@ async function planScene(apiKey: string, input: {
     'Use specific vessel names. Do not say generic container when the action requires a saucepan, deep soup pot, wok, frying pan, steamer, mixing bowl, mortar, chopping board, colander or baking tray.',
     'Only include ingredients present in the recipe ingredient list or explicitly named in the current instruction. Never invent garnish or extra ingredients.',
     'Use previous and next steps only to maintain continuity; never import a later action into the current scene.',
+    'Use the supplied recipe stage and expected food state as context, but the exact current instruction remains authoritative.',
     'If a detail is not stated, choose the safest ordinary visual assumption and do not invent quantities, times or temperatures.',
     'Make the visual understandable to a beginner without reading the instruction.',
     'Return JSON only with keys: action, utensils (string array), ingredients (array of {name,state,quantity}), cooking_method, heat_level, environment (string array), camera_angle, starting_state, motion (string array), ending_state, completion_cue, visual_prompt.',
@@ -192,6 +199,8 @@ async function planScene(apiKey: string, input: {
     exact_current_instruction: input.instruction,
     next_step_for_continuity_only: input.nextStep || null,
     existing_local_visual_direction: input.visualDirection,
+    recipe_stage: input.stage,
+    expected_food_state: input.foodState,
     locally_detected_tools: input.tools,
   };
 
@@ -246,6 +255,8 @@ Deno.serve(async (request) => {
     const instruction = text(body.instruction, MAX_STEP_LENGTH);
     const method = text(body.method, 100);
     const visualDirection = text(body.visualDirection, MAX_PROMPT_LENGTH);
+    const stage = text(body.stage, 100);
+    const foodState = text(body.foodState, 160);
     const stepIndex = Number.isInteger(body.stepIndex) ? Math.max(0, body.stepIndex) : 0;
     const stepCount = Number.isInteger(body.stepCount) ? Math.max(1, body.stepCount) : 1;
     const allInstructions = stringList(body.allInstructions, 100).map((step) => step.slice(0, MAX_STEP_LENGTH));
@@ -283,6 +294,8 @@ Deno.serve(async (request) => {
       nextStep,
       visualDirection,
       tools,
+      stage,
+      foodState,
     });
 
     const prompt = buildImagePrompt({
@@ -293,6 +306,8 @@ Deno.serve(async (request) => {
       stepCount,
       scene: sceneSpecification,
       visualDirection,
+      stage,
+      foodState,
     });
 
     const response = await fetch(
