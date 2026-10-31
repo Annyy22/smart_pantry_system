@@ -76,7 +76,7 @@ void main() {
         executor.run<void>(
           ensureFreshSession: () async => false,
           refreshAfterJwtRejection: () async => true,
-          action: () async => calls++,
+          action: () async { calls++; },
         ),
         throwsA(isA<AuthException>()),
       );
