@@ -1,0 +1,31 @@
+name: Flutter tests
+
+on:
+  push:
+    branches:
+      - feature/supervisor-feedback-refresh
+  pull_request:
+    branches:
+      - master
+
+jobs:
+  flutter-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze Flutter project
+        run: flutter analyze
+
+      - name: Run unit and widget tests
+        run: flutter test
