@@ -4,6 +4,56 @@ import '../../views/recipes/cooking_guide_screen.dart';
 /// Produces a deterministic, recipe-aware direction for one instruction.
 /// This is a local rules engine: it does not claim that an illustration has
 /// been generated or visually verified by a multimodal model.
+enum RecipeCookingMethod {
+  stirFry, panFry, braise, steam, boil, bake, deepFry, coldPrepare, mixed,
+}
+
+class CulinaryRecipeProfile {
+  const CulinaryRecipeProfile({
+    required this.method,
+    required this.methodLabel,
+    required this.stepCount,
+    required this.workflow,
+  });
+
+  final RecipeCookingMethod method;
+  final String methodLabel;
+  final int stepCount;
+  final List<CookingAction> workflow;
+
+  static CulinaryRecipeProfile analyse(Recipe recipe) {
+    final corpus = '\${recipe.title} \${recipe.instructions.join(' ')}'.toLowerCase();
+    final actions = recipe.instructions.map(CookingActionDetector.detect).toList(growable: false);
+    final RecipeCookingMethod method;
+    final String label;
+    if (RegExp(r'brais|red[- ]?cook|焖|红烧').hasMatch(corpus)) {
+      method = RecipeCookingMethod.braise; label = 'BRAISING';
+    } else if (RegExp(r'steam|steamed|蒸蛋|蒸').hasMatch(corpus)) {
+      method = RecipeCookingMethod.steam; label = 'STEAMING';
+    } else if (RegExp(r'stir[- ]?fry|fried rice|炒饭|翻炒').hasMatch(corpus)) {
+      method = RecipeCookingMethod.stirFry; label = 'STIR-FRYING';
+    } else if (RegExp(r'deep[- ]?fry|deep fry|炸').hasMatch(corpus)) {
+      method = RecipeCookingMethod.deepFry; label = 'DEEP-FRYING';
+    } else if (RegExp(r'pan[- ]?fry|sear|煎').hasMatch(corpus)) {
+      method = RecipeCookingMethod.panFry; label = 'PAN-FRYING';
+    } else if (RegExp(r'noodle|pasta|soup|boil|simmer|煮面|汤').hasMatch(corpus)) {
+      method = RecipeCookingMethod.boil; label = 'BOILING / SIMMERING';
+    } else if (RegExp(r'bake|roast|oven|烤').hasMatch(corpus)) {
+      method = RecipeCookingMethod.bake; label = 'BAKING / ROASTING';
+    } else if (RegExp(r'salad|cold|凉拌').hasMatch(corpus)) {
+      method = RecipeCookingMethod.coldPrepare; label = 'COLD PREPARATION';
+    } else {
+      method = RecipeCookingMethod.mixed; label = 'MULTI-TECHNIQUE PREPARATION';
+    }
+    return CulinaryRecipeProfile(
+      method: method,
+      methodLabel: label,
+      stepCount: recipe.instructions.length,
+      workflow: List.unmodifiable(actions),
+    );
+  }
+}
+
 class CulinaryStepPlan {
   const CulinaryStepPlan({
     required this.title,
@@ -16,6 +66,9 @@ class CulinaryStepPlan {
     required this.ingredients,
     required this.tools,
     this.safetyNote,
+    required this.recipeProfile,
+    required this.stageLabel,
+    required this.foodState,
   });
 
   final String title;
@@ -28,6 +81,9 @@ class CulinaryStepPlan {
   final List<RecipeIngredient> ingredients;
   final List<String> tools;
   final String? safetyNote;
+  final CulinaryRecipeProfile recipeProfile;
+  final String stageLabel;
+  final String foodState;
 }
 
 class CulinaryTutorialDirector {
@@ -40,6 +96,7 @@ class CulinaryTutorialDirector {
     required List<RecipeIngredient> ingredients,
   }) {
     final text = instruction.toLowerCase();
+    final recipeProfile = CulinaryRecipeProfile.analyse(recipe);
     final actions = CookingActionDetector.detectAll(instruction);
     final action = _primaryAction(actions);
     final technique = _techniqueLabel(action);
@@ -65,6 +122,9 @@ class CulinaryTutorialDirector {
       ingredients: List.unmodifiable(stepIngredients),
       tools: tools,
       safetyNote: safety,
+      recipeProfile: recipeProfile,
+      stageLabel: _stageLabel(action, stepIndex, recipe.instructions.length),
+      foodState: _foodState(action, text),
     );
   }
 
@@ -151,6 +211,40 @@ class CulinaryTutorialDirector {
     return variants.any(
       (variant) => RegExp(r'(^| )' + RegExp.escape(variant) + r'( |$)').hasMatch(text),
     );
+  }
+
+  static String _stageLabel(CookingAction action, int stepIndex, int totalSteps) {
+    if (action == CookingAction.serve) return 'FINISHING';
+    if (stepIndex == 0) return 'PREPARATION';
+    if (stepIndex >= totalSteps - 1) return 'FINAL COOKING';
+    return switch (action) {
+      CookingAction.chop || CookingAction.wash || CookingAction.prepare => 'INGREDIENT PREPARATION',
+      CookingAction.crackEgg || CookingAction.mix || CookingAction.pound => 'MIXING / TEXTURE',
+      CookingAction.fry || CookingAction.boil || CookingAction.bake || CookingAction.steam => 'MAIN COOKING',
+      CookingAction.pour || CookingAction.season => 'FLAVOUR BUILDING',
+      CookingAction.serve => 'FINISHING',
+    };
+  }
+
+  static String _foodState(CookingAction action, String text) {
+    if (RegExp(r'golden|brown|crispy|crisp').hasMatch(text)) return 'golden-brown';
+    if (RegExp(r'paste|pound|crush').hasMatch(text)) return 'crushed paste';
+    if (RegExp(r'thicken|reduce|glaze').hasMatch(text)) return 'thickened sauce';
+    if (RegExp(r'tender|soft|cook through').hasMatch(text)) return 'tender and cooked';
+    return switch (action) {
+      CookingAction.chop => 'cut into prepared pieces',
+      CookingAction.wash => 'clean and drained',
+      CookingAction.crackEgg || CookingAction.mix => 'mixed together',
+      CookingAction.fry => 'cooking in the pan',
+      CookingAction.boil => 'boiling or simmering',
+      CookingAction.steam => 'steaming',
+      CookingAction.bake => 'baking',
+      CookingAction.pour => 'being added to the vessel',
+      CookingAction.season => 'seasoned evenly',
+      CookingAction.pound => 'being crushed',
+      CookingAction.serve => 'ready to serve',
+      CookingAction.prepare => 'prepared for the next step',
+    };
   }
 
   static String _stepTitle(
@@ -351,7 +445,9 @@ class CulinaryTutorialDirector {
       CookingAction.serve => 'the finished dish being transferred onto a serving plate',
       CookingAction.prepare => 'the named ingredients being prepared on a clean work surface',
     };
-    return 'RECIPE: ${recipe.title}. EXACT STEP: "$instruction". '
+    return 'RECIPE: ${recipe.title}. WHOLE-RECIPE METHOD: ${CulinaryRecipeProfile.analyse(recipe).methodLabel}. ' +
+        'STEP STAGE: ${_stageLabel(action, recipe.instructions.indexOf(instruction), recipe.instructions.length)}. ' +
+        'EXPECTED FOOD STATE: ${_foodState(action, instruction.toLowerCase())}. EXACT STEP: "$instruction". '
         'ONE SCENE ONLY. PRIMARY ACTION: $actionText. '
         'STEP INGREDIENTS: $subjects. INGREDIENT AMOUNTS: $quantities. '
         'REQUIRED TOOLS: $toolText. '
