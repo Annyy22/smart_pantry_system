@@ -23,7 +23,11 @@ class CulinaryRecipeProfile {
 
   static CulinaryRecipeProfile analyse(Recipe recipe) {
     final corpus = '${recipe.title} ${recipe.instructions.join(' ')}'.toLowerCase();
-    final actions = recipe.instructions.map(CookingActionDetector.detect).toList(growable: false);
+    final actions = recipe.instructions
+        .map((step) => CulinaryTutorialDirector._primaryAction(
+              CookingActionDetector.detectAll(step),
+            ))
+        .toList(growable: false);
     final RecipeCookingMethod method;
     final String label;
     if (RegExp(r'brais|red[- ]?cook|焖|红烧').hasMatch(corpus)) {
