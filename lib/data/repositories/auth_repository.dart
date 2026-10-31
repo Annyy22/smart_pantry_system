@@ -10,6 +10,18 @@ class AuthRepository {
 
   String? get currentEmail => _client.auth.currentUser?.email;
 
+  /// Optional production callback for Flutter Web builds.
+  ///
+  /// Example:
+  /// --dart-define=SMART_PANTRY_WEB_AUTH_REDIRECT=https://your-domain.example/
+  static const String _webAuthRedirect = String.fromEnvironment(
+    'SMART_PANTRY_WEB_AUTH_REDIRECT',
+  );
+
+  /// This URI must match the Android intent-filter in AndroidManifest.xml.
+  static const String _mobileAuthRedirect =
+      'com.anny.smartpantry://login-callback/';
+
   /// Canonicalize email aliases before sending them to Supabase Auth.
   ///
   /// Smart Pantry treats "user+tag@example.com" as the same account as
@@ -28,8 +40,31 @@ class AuthRepository {
     return normalized;
   }
 
-  String get _emailRedirectTo =>
-      kIsWeb ? Uri.base.origin + '/' : 'com.anny.smartpantry://login-callback/';
+  String get _emailRedirectTo {
+    // Native Android builds must return to the installed Smart Pantry app.
+    if (!kIsWeb) return _mobileAuthRedirect;
+
+    // Production web builds should supply their stable public URL at build
+    // time. Never silently generate a localhost confirmation link in release.
+    final configuredRedirect = _webAuthRedirect.trim();
+    if (configuredRedirect.isNotEmpty) return configuredRedirect;
+
+    final currentUri = Uri.base;
+    final isLocalhost =
+        currentUri.host == 'localhost' || currentUri.host == '127.0.0.1';
+
+    if (kReleaseMode && isLocalhost) {
+      throw StateError(
+        'A production web authentication redirect is required. '
+        'Build with --dart-define=SMART_PANTRY_WEB_AUTH_REDIRECT='
+        'https://your-deployed-domain.example/',
+      );
+    }
+
+    // Keep the current origin for local Flutter Web development. The browser
+    // that started PKCE signup must also complete the callback.
+    return currentUri.origin + '/';
+  }
 
   Future<void> signIn(String email, String password) async {
     await _client.auth.signInWithPassword(
