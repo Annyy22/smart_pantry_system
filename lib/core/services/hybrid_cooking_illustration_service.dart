@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/models/models.dart';
@@ -98,8 +99,11 @@ class HybridCookingIllustrationService {
       );
       _memoryCache[cacheKey] = result;
       return result;
-    } catch (_) {
-      // The local painter is the intentional offline/provider fallback.
+    } catch (error, stackTrace) {
+      // Keep the offline painter fallback, but never hide why AI generation
+      // failed. This is especially important for CORS, JWT and provider errors.
+      debugPrint('Cooking illustration request failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
       return null;
     }
   }
