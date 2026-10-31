@@ -43,6 +43,7 @@ class CulinaryTutorialDirector {
     final actions = CookingActionDetector.detectAll(instruction);
     final action = _primaryAction(actions);
     final technique = _techniqueLabel(action);
+    final stepIngredients = _ingredientsForInstruction(ingredients, instruction);
     final tools = _toolsFor(action, text);
     final cue = _completionCue(action, text);
     final safety = _safetyNote(action, text);
@@ -57,39 +58,95 @@ class CulinaryTutorialDirector {
       visualDirection: _visualDirection(
         recipe: recipe,
         action: action,
-        ingredients: ingredients,
+        ingredients: stepIngredients,
         tools: tools,
         instruction: instruction,
       ),
-      ingredients: List.unmodifiable(ingredients),
+      ingredients: List.unmodifiable(stepIngredients),
       tools: tools,
       safetyNote: safety,
     );
   }
 
-  // Prefer the specific physical technique over generic verbs such as "add".
-  // This prevents "add tofu and fry until golden" from being illustrated as
-  // pouring rather than frying.
+  // Keep the first meaningful physical technique in the written instruction.
+  // Generic verbs such as "add" often appear before the real technique:
+  // "Add tofu and stir-fry until golden" should be illustrated as stir-frying.
   static CookingAction _primaryAction(List<CookingAction> actions) {
-    const priority = <CookingAction>[
-      CookingAction.pound,
-      CookingAction.chop,
-      CookingAction.crackEgg,
-      CookingAction.steam,
-      CookingAction.bake,
-      CookingAction.boil,
-      CookingAction.fry,
-      CookingAction.mix,
-      CookingAction.season,
-      CookingAction.wash,
-      CookingAction.serve,
-      CookingAction.pour,
-      CookingAction.prepare,
-    ];
-    for (final candidate in priority) {
-      if (actions.contains(candidate)) return candidate;
+    for (final candidate in actions) {
+      if (candidate != CookingAction.pour &&
+          candidate != CookingAction.prepare) {
+        return candidate;
+      }
     }
-    return CookingAction.prepare;
+    return actions.isEmpty ? CookingAction.prepare : actions.first;
+  }
+
+  /// Keep the ingredients relevant to this instruction instead of showing the
+  /// entire recipe in every step. Match complete ingredient names first, then
+  /// useful name tokens (including common English plurals).
+  static List<RecipeIngredient> _ingredientsForInstruction(
+    List<RecipeIngredient> ingredients,
+    String instruction,
+  ) {
+    if (ingredients.isEmpty) return const [];
+
+    final normalizedInstruction = _normalize(instruction);
+    final matched = <RecipeIngredient>[];
+
+    for (final ingredient in ingredients) {
+      final name = _normalize(ingredient.name);
+      if (name.isEmpty) continue;
+
+      final escapedName = RegExp.escape(name);
+      final wholeName = RegExp(
+        r'(^| )' + escapedName + r'( |$)',
+      ).hasMatch(normalizedInstruction);
+      if (wholeName) {
+        matched.add(ingredient);
+        continue;
+      }
+
+      final tokens = name
+          .split(' ')
+          .where((token) => token.length > 2 && !_genericIngredientWords.contains(token))
+          .toList();
+      if (tokens.isNotEmpty &&
+          tokens.any((token) => _containsWord(normalizedInstruction, token))) {
+        matched.add(ingredient);
+      }
+    }
+
+    // Some recipe instructions use pronouns ("add them") or omit ingredient
+    // names entirely. In that case retain the supplied list rather than
+    // accidentally presenting an empty ingredient panel.
+    return matched.isEmpty ? List.unmodifiable(ingredients) : matched;
+  }
+
+  static const Set<String> _genericIngredientWords = {
+    'fresh', 'large', 'small', 'medium', 'chopped', 'sliced',
+    'diced', 'minced', 'ground', 'optional', 'some',
+  };
+
+  static String _normalize(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+      .replaceAll(RegExp(r'\\s+'), ' ')
+      .trim();
+
+  static bool _containsWord(String text, String word) {
+    final variants = <String>{word};
+    if (word.endsWith('ies') && word.length > 4) {
+      variants.add('${word.substring(0, word.length - 3)}y');
+    } else if (word.endsWith('es') && word.length > 4) {
+      variants.add(word.substring(0, word.length - 2));
+    } else if (word.endsWith('s') && word.length > 3) {
+      variants.add(word.substring(0, word.length - 1));
+    } else {
+      variants.add('${word}s');
+    }
+    return variants.any(
+      (variant) => RegExp(r'(^| )' + RegExp.escape(variant) + r'( |$)').hasMatch(text),
+    );
   }
 
   static String _stepTitle(
@@ -226,10 +283,15 @@ class CulinaryTutorialDirector {
       CookingAction.serve => <String>['Serving plate', 'Serving utensil'],
       CookingAction.prepare => <String>[],
     };
-    if (text.contains('whisk')) return ['Whisk', 'Mixing bowl'];
-    if (text.contains('grater') || text.contains('grate')) return ['Grater'];
-    if (text.contains('strainer') || text.contains('sieve')) return ['Strainer'];
-    return tools;
+    final extra = <String>[];
+    if (text.contains('whisk')) extra.add('Whisk');
+    if (text.contains('grater') || text.contains('grate')) extra.add('Grater');
+    if (text.contains('strainer') || text.contains('sieve')) extra.add('Strainer');
+    if (text.contains('tongs')) extra.add('Kitchen tongs');
+    if (text.contains('mortar') || text.contains('pestle')) {
+      extra.add('Mortar and pestle');
+    }
+    return <String>{...tools, ...extra}.toList();
   }
 
   static String? _safetyNote(CookingAction action, String text) {
@@ -256,9 +318,20 @@ class CulinaryTutorialDirector {
     required String instruction,
   }) {
     final subjects = ingredients.isEmpty
-        ? 'Only show ingredients explicitly named in this instruction; do not invent ingredients.'
+        ? 'Show only the food items explicitly named in the instruction; do not invent ingredients.'
         : ingredients.map((item) => item.name).join(', ');
-    final toolText = tools.isEmpty ? 'Only show tools required by the instruction.' : tools.join(', ');
+    final quantities = ingredients.isEmpty
+        ? 'Do not add quantity labels unless the recipe provides them.'
+        : ingredients.map((item) {
+            final amount = item.quantity == item.quantity.roundToDouble()
+                ? item.quantity.toInt().toString()
+                : item.quantity.toString();
+            final unit = item.unit.trim();
+            return unit.isEmpty ? '${item.name}: $amount' : '${item.name}: $amount $unit';
+          }).join('; ');
+    final toolText = tools.isEmpty
+        ? 'Only show the minimum tools clearly required by the instruction.'
+        : tools.join(', ');
     final actionText = switch (action) {
       CookingAction.crackEgg => 'an egg being cracked into a bowl',
       CookingAction.pound => 'ingredients being pounded inside a mortar with a pestle',
@@ -274,11 +347,18 @@ class CulinaryTutorialDirector {
       CookingAction.serve => 'the finished dish being transferred onto a serving plate',
       CookingAction.prepare => 'the named ingredients being prepared on a clean work surface',
     };
-    return 'Recipe: ${recipe.title}. Step instruction: "$instruction". '
-        'Primary action: $actionText. Ingredients: $subjects. Tools: $toolText. '
-        'Show the physical action and the correct ingredient state for this exact step. '
-        'Do not substitute another cooking technique or add unrelated ingredients. '
-        'Style: Japanese retro picture-book illustration, bold hand-drawn black outlines, '
-        'warm soft colours, subtle paper grain, flat shadow blocks, clean white background.';
+    return 'RECIPE: ${recipe.title}. EXACT STEP: "$instruction". '
+        'ONE SCENE ONLY. PRIMARY ACTION: $actionText. '
+        'STEP INGREDIENTS: $subjects. INGREDIENT AMOUNTS: $quantities. '
+        'REQUIRED TOOLS: $toolText. '
+        'Illustrate the named ingredient physically undergoing this exact action; '
+        'make the hand position, utensil contact, food shape and food state unmistakable. '
+        'If the instruction describes a sequence, depict the primary action selected for this step, '
+        'not a different later or earlier action. Keep all ingredients recognisable and correctly coloured. '
+        'Do not replace ingredients with generic food shapes, invent garnish, add unrelated objects, '
+        'or write captions, labels, numbers or UI text inside the artwork. '
+        'Composition: clear 3/4 bird-eye view, one central cooking action, generous white space. '
+        'Style: Japanese light-retro picture-book illustration, bold imperfect hand-drawn black outlines, '
+        'warm softly saturated colours, subtle paper grain, simple flat shadow blocks, white background.';
   }
 }
