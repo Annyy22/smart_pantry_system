@@ -20,7 +20,6 @@ function extractJson(text: string): Record<string, unknown> {
   try {
     return JSON.parse(cleaned);
   } catch {
-    // Some model responses may wrap valid JSON in Markdown despite JSON mode.
     const start = cleaned.indexOf('{');
     const end = cleaned.lastIndexOf('}');
     if (start >= 0 && end > start) {
@@ -52,8 +51,11 @@ Deno.serve(async (request) => {
       .trim()
       .toLowerCase();
 
-    if (typeof imageBase64 !== 'string' || imageBase64.trim().isEmpty) {
-      return jsonResponse({ error: 'Image data is missing.', code: 'missing_image' }, 400);
+    if (typeof imageBase64 !== 'string' || imageBase64.trim().length === 0) {
+      return jsonResponse({
+        error: 'Image data is missing.',
+        code: 'missing_image',
+      }, 400);
     }
 
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
@@ -63,8 +65,6 @@ Deno.serve(async (request) => {
       }, 415);
     }
 
-    // Reject oversized requests early. The app should resize/compress camera
-    // photos before upload; this prevents memory spikes in the Edge Function.
     if (imageBase64.length > 12_000_000) {
       return jsonResponse({
         error: 'This photo is too large. Please choose a smaller image.',
@@ -101,7 +101,6 @@ Deno.serve(async (request) => {
           }],
           generationConfig: {
             responseMimeType: 'application/json',
-            responseMimeTypeOptions: { mimeType: 'application/json' },
             temperature: 0.1,
             maxOutputTokens: 512,
           },
@@ -111,14 +110,19 @@ Deno.serve(async (request) => {
 
     if (!geminiResponse.ok) {
       const providerBody = await geminiResponse.text();
-      console.error('Gemini recognition request failed:', geminiResponse.status, providerBody);
-      const status = geminiResponse.status === 429 ? 503 : 502;
+      console.error(
+        'Gemini recognition request failed:',
+        geminiResponse.status,
+        providerBody,
+      );
       return jsonResponse({
         error: geminiResponse.status === 429
           ? 'The AI service is temporarily busy. Please try again shortly.'
           : 'The AI image recognition provider rejected the request. Check the Edge Function logs.',
-        code: geminiResponse.status === 429 ? 'provider_rate_limited' : 'provider_error',
-      }, status);
+        code: geminiResponse.status === 429
+          ? 'provider_rate_limited'
+          : 'provider_error',
+      }, geminiResponse.status === 429 ? 503 : 502);
     }
 
     const result = await geminiResponse.json();
