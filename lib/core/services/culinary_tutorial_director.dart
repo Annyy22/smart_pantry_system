@@ -1,0 +1,284 @@
+import '../../data/models/models.dart';
+import '../../views/recipes/cooking_guide_screen.dart';
+
+/// Produces a deterministic, recipe-aware direction for one instruction.
+/// This is a local rules engine: it does not claim that an illustration has
+/// been generated or visually verified by a multimodal model.
+class CulinaryStepPlan {
+  const CulinaryStepPlan({
+    required this.title,
+    required this.technique,
+    required this.action,
+    required this.whatYouAreDoing,
+    required this.howTo,
+    required this.completionCue,
+    required this.visualDirection,
+    required this.ingredients,
+    required this.tools,
+    this.safetyNote,
+  });
+
+  final String title;
+  final String technique;
+  final CookingAction action;
+  final String whatYouAreDoing;
+  final String howTo;
+  final String completionCue;
+  final String visualDirection;
+  final List<RecipeIngredient> ingredients;
+  final List<String> tools;
+  final String? safetyNote;
+}
+
+class CulinaryTutorialDirector {
+  CulinaryTutorialDirector._();
+
+  static CulinaryStepPlan plan({
+    required Recipe recipe,
+    required int stepIndex,
+    required String instruction,
+    required List<RecipeIngredient> ingredients,
+  }) {
+    final text = instruction.toLowerCase();
+    final actions = CookingActionDetector.detectAll(instruction);
+    final action = _primaryAction(actions);
+    final technique = _techniqueLabel(action);
+    final tools = _toolsFor(action, text);
+    final cue = _completionCue(action, text);
+    final safety = _safetyNote(action, text);
+
+    return CulinaryStepPlan(
+      title: _stepTitle(action, instruction, stepIndex),
+      technique: technique,
+      action: action,
+      whatYouAreDoing: _whatYouAreDoing(action, instruction),
+      howTo: _howTo(action, instruction),
+      completionCue: cue,
+      visualDirection: _visualDirection(
+        recipe: recipe,
+        action: action,
+        ingredients: ingredients,
+        tools: tools,
+        instruction: instruction,
+      ),
+      ingredients: List.unmodifiable(ingredients),
+      tools: tools,
+      safetyNote: safety,
+    );
+  }
+
+  // Prefer the specific physical technique over generic verbs such as "add".
+  // This prevents "add tofu and fry until golden" from being illustrated as
+  // pouring rather than frying.
+  static CookingAction _primaryAction(List<CookingAction> actions) {
+    const priority = <CookingAction>[
+      CookingAction.pound,
+      CookingAction.chop,
+      CookingAction.crackEgg,
+      CookingAction.steam,
+      CookingAction.bake,
+      CookingAction.boil,
+      CookingAction.fry,
+      CookingAction.mix,
+      CookingAction.season,
+      CookingAction.wash,
+      CookingAction.serve,
+      CookingAction.pour,
+      CookingAction.prepare,
+    ];
+    for (final candidate in priority) {
+      if (actions.contains(candidate)) return candidate;
+    }
+    return CookingAction.prepare;
+  }
+
+  static String _stepTitle(
+    CookingAction action,
+    String instruction,
+    int index,
+  ) {
+    final firstSentence = instruction
+        .split(RegExp(r'[.!?;]'))
+        .first
+        .trim();
+    if (firstSentence.isNotEmpty && firstSentence.length <= 58) {
+      return firstSentence.replaceFirst(
+        RegExp(r'^[a-z]'),
+        (match) => match.group(0)!.toUpperCase(),
+      );
+    }
+    return switch (action) {
+      CookingAction.crackEgg => 'Crack the egg',
+      CookingAction.pound => 'Pound the ingredients',
+      CookingAction.season => 'Season the dish',
+      CookingAction.fry => 'Fry the ingredients',
+      CookingAction.chop => 'Prepare the ingredients',
+      CookingAction.mix => 'Mix the ingredients',
+      CookingAction.pour => 'Add the ingredients',
+      CookingAction.boil => 'Boil or simmer',
+      CookingAction.bake => 'Bake or roast',
+      CookingAction.steam => 'Steam the ingredients',
+      CookingAction.wash => 'Wash the ingredients',
+      CookingAction.serve => 'Plate and serve',
+      CookingAction.prepare => 'Complete step ${index + 1}',
+    };
+  }
+
+  static String _techniqueLabel(CookingAction action) => switch (action) {
+    CookingAction.crackEgg => 'EGG PREPARATION',
+    CookingAction.pound => 'POUNDING',
+    CookingAction.season => 'SEASONING',
+    CookingAction.fry => 'PAN-FRYING / STIR-FRYING',
+    CookingAction.chop => 'CUTTING / CHOPPING',
+    CookingAction.mix => 'MIXING',
+    CookingAction.pour => 'ADDING / POURING',
+    CookingAction.boil => 'BOILING / SIMMERING',
+    CookingAction.bake => 'BAKING / ROASTING',
+    CookingAction.steam => 'STEAMING',
+    CookingAction.wash => 'WASHING / RINSING',
+    CookingAction.serve => 'PLATING',
+    CookingAction.prepare => 'PREPARATION',
+  };
+
+  static String _whatYouAreDoing(CookingAction action, String instruction) {
+    final clean = instruction.trim();
+    if (clean.isNotEmpty) return clean;
+    return 'Prepare the ingredients for this step.';
+  }
+
+  static String _howTo(CookingAction action, String instruction) {
+    final base = switch (action) {
+      CookingAction.crackEgg =>
+        'Crack the egg into a clean bowl. Check that no shell pieces fall in.',
+      CookingAction.pound =>
+        'Use a mortar and pestle. Press and pound in short strokes, turning the ingredients until they reach the texture described in the recipe.',
+      CookingAction.season =>
+        'Add the stated seasoning in the amount given by the recipe. Distribute it evenly and taste only when the food is safe to do so.',
+      CookingAction.fry =>
+        'Use the pan and heat level specified by the recipe. Keep the ingredients moving when stir-frying and watch for the colour or texture described.',
+      CookingAction.chop =>
+        'Place the ingredient on a stable chopping board. Use the appropriate cutting motion and aim for the size described in the recipe.',
+      CookingAction.mix =>
+        'Combine the ingredients with the stated tool. Scrape around the sides and bottom so the mixture becomes even.',
+      CookingAction.pour =>
+        'Add the ingredient gradually where practical. Follow the quantity in the recipe and avoid splashing hot liquids.',
+      CookingAction.boil =>
+        'Bring the liquid to the stated boil, then reduce to a simmer if the recipe says so. Check the ingredient texture as it cooks.',
+      CookingAction.bake =>
+        'Use the oven temperature and timing specified by the recipe. Arrange the food with space where needed for even cooking.',
+      CookingAction.steam =>
+        'Place the food in the steamer after the water is producing steam. Keep the lid on and follow the recipe timing.',
+      CookingAction.wash =>
+        'Rinse the ingredient under clean running water, then drain it before continuing.',
+      CookingAction.serve =>
+        'Transfer the finished food carefully to a serving plate. Add only the garnish specified by the recipe.',
+      CookingAction.prepare =>
+        'Follow the instruction in order. Prepare the named ingredients and tools before moving to the next step.',
+    };
+    return base;
+  }
+
+  static String _completionCue(CookingAction action, String text) {
+    if (RegExp(r'golden|brown|crispy').hasMatch(text)) {
+      return 'Look for the golden-brown or crisp appearance stated in the recipe. Avoid relying on colour alone to confirm food safety.';
+    }
+    if (RegExp(r'paste|pound|crush').hasMatch(text)) {
+      return 'The ingredients should reach the paste or crushed texture described in the recipe, with no large pieces if a smooth texture is required.';
+    }
+    if (RegExp(r'tender|soft').hasMatch(text)) {
+      return 'Check that the ingredient has reached the tenderness described in the recipe.';
+    }
+    if (RegExp(r'thick|reduce|thicken').hasMatch(text)) {
+      return 'The liquid should reduce to the thickness described in the recipe without scorching.';
+    }
+    if (RegExp(r'boil|simmer').hasMatch(text)) {
+      return 'The liquid should reach the stated boil or a gentle simmer, as required by this step.';
+    }
+    return switch (action) {
+      CookingAction.crackEgg => 'The egg is in the bowl and no shell pieces are visible.',
+      CookingAction.pound => 'The ingredients have reached the coarse or smooth texture specified by the recipe.',
+      CookingAction.season => 'The seasoning is distributed evenly and matches the recipe quantity.',
+      CookingAction.fry => 'The ingredient has reached the colour and texture described in the recipe.',
+      CookingAction.chop => 'The pieces are cut to a reasonably even size for this recipe.',
+      CookingAction.mix => 'The ingredients are evenly combined with no unmixed pockets.',
+      CookingAction.pour => 'The stated amount has been added without spills.',
+      CookingAction.boil => 'The ingredient has reached the cooking state and timing specified in the recipe.',
+      CookingAction.bake => 'The food has reached the recipe's stated bake time and doneness checks.',
+      CookingAction.steam => 'The food has reached the recipe's stated steaming time and doneness checks.',
+      CookingAction.wash => 'The ingredient is rinsed and excess water has drained.',
+      CookingAction.serve => 'The food is plated and the recipe's final additions are complete.',
+      CookingAction.prepare => 'The instruction is complete and the ingredients are ready for the next step.',
+    };
+  }
+
+  static List<String> _toolsFor(CookingAction action, String text) {
+    final tools = switch (action) {
+      CookingAction.crackEgg || CookingAction.mix => <String>['Mixing bowl'],
+      CookingAction.pound => <String>['Mortar and pestle'],
+      CookingAction.season => <String>['Measuring spoon', 'Pan or mixing bowl'],
+      CookingAction.fry => <String>['Frying pan or wok', 'Spatula'],
+      CookingAction.chop => <String>['Chopping board', 'Kitchen knife'],
+      CookingAction.pour => <String>['Measuring cup or spoon', 'Cooking vessel'],
+      CookingAction.boil => <String>['Cooking pot'],
+      CookingAction.bake => <String>['Oven', 'Baking tray'],
+      CookingAction.steam => <String>['Steamer', 'Lid'],
+      CookingAction.wash => <String>['Colander'],
+      CookingAction.serve => <String>['Serving plate', 'Serving utensil'],
+      CookingAction.prepare => <String>[],
+    };
+    if (text.contains('whisk')) return ['Whisk', 'Mixing bowl'];
+    if (text.contains('grater') || text.contains('grate')) return ['Grater'];
+    if (text.contains('strainer') || text.contains('sieve')) return ['Strainer'];
+    return tools;
+  }
+
+  static String? _safetyNote(CookingAction action, String text) {
+    if (action == CookingAction.chop) {
+      return 'Use a stable chopping board and keep fingertips curled away from the blade.';
+    }
+    if (action == CookingAction.fry) {
+      return 'Keep water away from hot oil and lower wet ingredients carefully to reduce splashing.';
+    }
+    if (action == CookingAction.boil || action == CookingAction.steam) {
+      return 'Open lids away from your face and hands to avoid steam burns.';
+    }
+    if (RegExp(r'chicken|poultry|pork|minced meat|ground meat|fish|seafood').hasMatch(text)) {
+      return 'Cook to a verified safe internal temperature; colour alone cannot confirm that meat or seafood is safe.';
+    }
+    return null;
+  }
+
+  static String _visualDirection({
+    required Recipe recipe,
+    required CookingAction action,
+    required List<RecipeIngredient> ingredients,
+    required List<String> tools,
+    required String instruction,
+  }) {
+    final subjects = ingredients.isEmpty
+        ? 'Only show ingredients explicitly named in this instruction; do not invent ingredients.'
+        : ingredients.map((item) => item.name).join(', ');
+    final toolText = tools.isEmpty ? 'Only show tools required by the instruction.' : tools.join(', ');
+    final actionText = switch (action) {
+      CookingAction.crackEgg => 'an egg being cracked into a bowl',
+      CookingAction.pound => 'ingredients being pounded inside a mortar with a pestle',
+      CookingAction.season => 'seasoning being sprinkled or measured onto the dish',
+      CookingAction.fry => 'the named ingredients being cooked in a hot pan with a spatula',
+      CookingAction.chop => 'the named ingredient being cut on a chopping board with a knife',
+      CookingAction.mix => 'the named ingredients being stirred or whisked in a bowl',
+      CookingAction.pour => 'the named ingredient being poured into the correct vessel',
+      CookingAction.boil => 'the named ingredients cooking in a pot of boiling or simmering liquid',
+      CookingAction.bake => 'the named food arranged on an oven tray',
+      CookingAction.steam => 'the named food inside a steamer with visible steam',
+      CookingAction.wash => 'the named ingredient being rinsed and drained',
+      CookingAction.serve => 'the finished dish being transferred onto a serving plate',
+      CookingAction.prepare => 'the named ingredients being prepared on a clean work surface',
+    };
+    return 'Recipe: ${recipe.title}. Step instruction: "$instruction". '
+        'Primary action: $actionText. Ingredients: $subjects. Tools: $toolText. '
+        'Show the physical action and the correct ingredient state for this exact step. '
+        'Do not substitute another cooking technique or add unrelated ingredients. '
+        'Style: Japanese retro picture-book illustration, bold hand-drawn black outlines, '
+        'warm soft colours, subtle paper grain, flat shadow blocks, clean white background.';
+  }
+}
