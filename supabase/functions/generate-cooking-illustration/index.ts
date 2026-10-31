@@ -2,57 +2,263 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 
 const headers = { 'Content-Type': 'application/json' };
 const MAX_PROMPT_LENGTH = 7000;
+const MAX_STEP_LENGTH = 900;
+const MAX_INGREDIENTS = 40;
+
+type IngredientInput = {
+  name: string;
+  quantity?: number;
+  unit?: string;
+  preparation?: string;
+};
+
+type SceneSpecification = {
+  action: string;
+  utensils: string[];
+  ingredients: Array<{ name: string; state: string; quantity?: string }>;
+  cooking_method: string;
+  heat_level: string;
+  environment: string[];
+  camera_angle: string;
+  starting_state: string;
+  motion: string[];
+  ending_state: string;
+  completion_cue: string;
+  visual_prompt: string;
+};
+
+function text(value: unknown, max = 240): string {
+  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+}
+
+function stringList(value: unknown, maxItems = 8): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => item.trim().slice(0, 240))
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+
+function parseJsonObject(raw: string): Record<string, unknown> {
+  const cleaned = raw.trim()
+    .replace(/^\`\`\`(?:json)?/i, '')
+    .replace(/\`\`\`$/, '')
+    .trim();
+  const first = cleaned.indexOf('{');
+  const last = cleaned.lastIndexOf('}');
+  if (first < 0 || last <= first) throw new Error('Scene planner returned invalid JSON');
+  return JSON.parse(cleaned.slice(first, last + 1));
+}
+
+function normaliseName(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function buildScene(raw: Record<string, unknown>, allowedIngredients: IngredientInput[], instruction: string): SceneSpecification {
+  const allowed = new Set(allowedIngredients.map((item) => normaliseName(item.name)));
+  const stepText = normaliseName(instruction);
+  const rawIngredients = Array.isArray(raw.ingredients) ? raw.ingredients : [];
+  const ingredients = rawIngredients
+    .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
+    .map((item) => {
+      const name = text(item.name, 100);
+      const normalized = normaliseName(name);
+      const explicitlyInStep = normalized.length > 0 && stepText.includes(normalized);
+      if (!name || (!allowed.has(normalized) && !explicitlyInStep)) return null;
+      return {
+        name,
+        state: text(item.state, 160) || 'as described in the recipe step',
+        ...(typeof item.quantity === 'string' ? { quantity: text(item.quantity, 60) } : {}),
+      };
+    })
+    .filter((item): item is { name: string; state: string; quantity?: string } => item !== null)
+    .slice(0, MAX_INGREDIENTS);
+
+  return {
+    action: text(raw.action, 180) || instruction,
+    utensils: stringList(raw.utensils, 8),
+    ingredients,
+    cooking_method: text(raw.cooking_method, 100) || 'as specified by the instruction',
+    heat_level: text(raw.heat_level, 60) || 'not specified',
+    environment: stringList(raw.environment, 8),
+    camera_angle: text(raw.camera_angle, 120) || 'close-up three-quarter cooking view',
+    starting_state: text(raw.starting_state, 300) || 'Show the ingredients and utensil immediately before the stated action.',
+    motion: stringList(raw.motion, 8),
+    ending_state: text(raw.ending_state, 300) || 'Show only the result explicitly described by this step.',
+    completion_cue: text(raw.completion_cue, 240),
+    visual_prompt: text(raw.visual_prompt, MAX_PROMPT_LENGTH),
+  };
+}
+
+function buildImagePrompt(input: {
+  recipeTitle: string;
+  instruction: string;
+  method: string;
+  stepIndex: number;
+  stepCount: number;
+  scene: SceneSpecification;
+  visualDirection: string;
+}): string {
+  const scene = input.scene;
+  const ingredientText = scene.ingredients.length
+    ? scene.ingredients.map((item) => `- ${item.name}: ${item.state}${item.quantity ? ` (${item.quantity})` : ''}`).join('\n')
+    : 'Only show ingredients explicitly named in the exact step; do not invent food items.';
+  return [
+    'Create ONE clear instructional cooking illustration for a mobile cooking guide.',
+    'The image must teach a beginner what to physically do at a glance.',
+    'This is one single scene, not a collage, storyboard, infographic, photograph, or UI screenshot.',
+    `Recipe: ${input.recipeTitle}.`,
+    `Step: ${input.stepIndex + 1} of ${input.stepCount}.`,
+    `Whole-recipe cooking method: ${input.method || 'follow the exact step'}.`,
+    `Exact instruction: ${input.instruction}`,
+    `Main physical action: ${scene.action}`,
+    `Specific utensils: ${scene.utensils.join(', ') || 'only the utensil required by the exact action'}`,
+    `Ingredients and physical states:\n${ingredientText}`,
+    `Cooking method: ${scene.cooking_method}. Heat: ${scene.heat_level}.`,
+    `Environment: ${scene.environment.join('; ')}`,
+    `Starting state: ${scene.starting_state}`,
+    `Visible action: ${scene.motion.join('; ')}`,
+    `Ending state: ${scene.ending_state}`,
+    `Camera: ${scene.camera_angle}`,
+    scene.visual_prompt,
+    input.visualDirection,
+    'Composition rules: use a close-up or first-person operation view; keep the actual food, utensil and contact point large and unmistakable; show the correct vessel (for example, a deep soup pot for simmering, a frying pan for pan-frying, a mortar for pounding).',
+    'Never use abstract geometric shapes, generic food icons, decorative unrelated backgrounds, unexplained props, invented garnish, labels, captions, lettering, numbers, watermarks, borders or UI controls.',
+    'Art direction: Japanese light-retro picture-book illustration, hand-drawn bold imperfect black outlines, warm softly saturated colours, subtle paper grain, flat shadow blocks, clean white or very pale cream background, consistent 3/4 bird-eye view.',
+  ].filter(Boolean).join('\n').slice(0, MAX_PROMPT_LENGTH);
+}
+
+async function planScene(apiKey: string, input: {
+  recipeTitle: string;
+  instruction: string;
+  method: string;
+  stepIndex: number;
+  stepCount: number;
+  ingredients: IngredientInput[];
+  previousStep: string;
+  nextStep: string;
+  visualDirection: string;
+  tools: string[];
+}): Promise<SceneSpecification> {
+  const systemPrompt = [
+    'You are a precise culinary process analyst and visual cooking director.',
+    'Analyze the complete recipe context and the current instruction, then return one concrete visual scene specification.',
+    'The current step is authoritative. Do not illustrate a later step.',
+    'Identify specific physical utensils, ingredients and their physical states, the exact action, cooking method, heat, environment, camera angle, starting state, visible motion and ending state.',
+    'Use specific vessel names. Do not say generic container when the action requires a saucepan, deep soup pot, wok, frying pan, steamer, mixing bowl, mortar, chopping board, colander or baking tray.',
+    'Only include ingredients present in the recipe ingredient list or explicitly named in the current instruction. Never invent garnish or extra ingredients.',
+    'Use previous and next steps only to maintain continuity; never import a later action into the current scene.',
+    'If a detail is not stated, choose the safest ordinary visual assumption and do not invent quantities, times or temperatures.',
+    'Make the visual understandable to a beginner without reading the instruction.',
+    'Return JSON only with keys: action, utensils (string array), ingredients (array of {name,state,quantity}), cooking_method, heat_level, environment (string array), camera_angle, starting_state, motion (string array), ending_state, completion_cue, visual_prompt.',
+  ].join('\n');
+
+  const context = {
+    recipe: input.recipeTitle,
+    whole_recipe_method: input.method,
+    all_ingredients: input.ingredients,
+    previous_step: input.previousStep || null,
+    current_step_number: input.stepIndex + 1,
+    total_steps: input.stepCount,
+    exact_current_instruction: input.instruction,
+    next_step_for_continuity_only: input.nextStep || null,
+    existing_local_visual_direction: input.visualDirection,
+    locally_detected_tools: input.tools,
+  };
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify(context) }] }],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: 'application/json',
+        },
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error('Gemini scene planning failed:', response.status, detail.slice(0, 500));
+    throw new Error('Scene planning provider failed');
+  }
+
+  const result = await response.json();
+  const rawText = result?.candidates?.[0]?.content?.parts
+    ?.map((part: any) => typeof part?.text === 'string' ? part.text : '')
+    .join('\n') ?? '';
+  if (!rawText) throw new Error('Scene planner returned no text');
+  return buildScene(parseJsonObject(rawText), input.ingredients, input.instruction);
+}
 
 Deno.serve(async (request) => {
   if (request.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-      status: 405,
-      headers,
-    });
+    return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers });
   }
 
   try {
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) {
-      return new Response(JSON.stringify({ error: 'AI illustration is not configured' }), {
-        status: 503,
-        headers,
-      });
+      return new Response(JSON.stringify({ error: 'AI illustration is not configured' }), { status: 503, headers });
     }
 
     const body = await request.json();
-    const recipeTitle = typeof body.recipeTitle === 'string'
-      ? body.recipeTitle.slice(0, 180)
-      : 'Recipe';
-    const instruction = typeof body.instruction === 'string'
-      ? body.instruction.slice(0, 900)
-      : '';
-    const method = typeof body.method === 'string' ? body.method.slice(0, 100) : '';
-    const stage = typeof body.stage === 'string' ? body.stage.slice(0, 100) : '';
-    const foodState = typeof body.foodState === 'string' ? body.foodState.slice(0, 120) : '';
-    const visualDirection = typeof body.visualDirection === 'string'
-      ? body.visualDirection.slice(0, MAX_PROMPT_LENGTH)
-      : '';
+    const recipeTitle = text(body.recipeTitle, 180) || 'Recipe';
+    const instruction = text(body.instruction, MAX_STEP_LENGTH);
+    const method = text(body.method, 100);
+    const visualDirection = text(body.visualDirection, MAX_PROMPT_LENGTH);
+    const stepIndex = Number.isInteger(body.stepIndex) ? Math.max(0, body.stepIndex) : 0;
+    const stepCount = Number.isInteger(body.stepCount) ? Math.max(1, body.stepCount) : 1;
+    const previousStep = text(body.previousStep, MAX_STEP_LENGTH);
+    const nextStep = text(body.nextStep, MAX_STEP_LENGTH);
+    const tools = stringList(body.tools, 8);
+    const ingredients: IngredientInput[] = Array.isArray(body.ingredients)
+      ? body.ingredients
+        .filter((item: unknown) => !!item && typeof item === 'object')
+        .slice(0, MAX_INGREDIENTS)
+        .map((item: any) => ({
+          name: text(item.name, 100),
+          quantity: typeof item.quantity === 'number' ? item.quantity : undefined,
+          unit: text(item.unit, 40),
+          preparation: text(item.preparation, 120),
+        }))
+        .filter((item: IngredientInput) => item.name.length > 0)
+      : [];
 
     if (!instruction || !visualDirection) {
-      return new Response(JSON.stringify({ error: 'A recipe step and visual direction are required' }), {
-        status: 400,
-        headers,
-      });
+      return new Response(JSON.stringify({ error: 'A recipe step and visual direction are required' }), { status: 400, headers });
     }
 
-    const prompt = [
-      'Create one polished instructional cooking illustration for a mobile cooking guide.',
-      'This is a single scene, not a collage, storyboard, infographic, photo, or UI screenshot.',
-      `Recipe: ${recipeTitle}.`,
-      `Recipe cooking method: ${method}.`,
-      `Step stage: ${stage}. Expected food state: ${foodState}.`,
-      `Exact instruction: ${instruction}.`,
-      'The instruction and visual direction are authoritative. Show only the named ingredients, the correct utensil, and the exact physical action. Make hand position, utensil contact, ingredient shape, and food transformation unmistakable.',
-      'Do not substitute generic food icons, invent garnish, add unrelated objects, add lettering, labels, numbers, watermarks, borders, panels, or UI controls.',
-      'Visual style: Japanese light-retro picture-book illustration, hand-drawn bold imperfect black outlines, warm softly saturated colours, subtle paper grain, flat shadow blocks, clean white background, clear 3/4 bird-eye view, centered action, generous white space.',
+    // First understand the recipe and current action. Only then ask the image
+    // model to draw the concrete scene returned by the planner.
+    const sceneSpecification = await planScene(apiKey, {
+      recipeTitle,
+      instruction,
+      method,
+      stepIndex,
+      stepCount,
+      ingredients,
+      previousStep,
+      nextStep,
       visualDirection,
-    ].join('\n');
+      tools,
+    });
+
+    const prompt = buildImagePrompt({
+      recipeTitle,
+      instruction,
+      method,
+      stepIndex,
+      stepCount,
+      scene: sceneSpecification,
+      visualDirection,
+    });
 
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${apiKey}`,
@@ -61,9 +267,7 @@ Deno.serve(async (request) => {
         headers,
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseModalities: ['TEXT', 'IMAGE'],
-          },
+          generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
         }),
       },
     );
@@ -71,32 +275,22 @@ Deno.serve(async (request) => {
     if (!response.ok) {
       const detail = await response.text();
       console.error('Gemini image generation failed:', response.status, detail.slice(0, 500));
-      return new Response(JSON.stringify({ error: 'Image generation provider failed' }), {
-        status: 502,
-        headers,
-      });
+      return new Response(JSON.stringify({ error: 'Image generation provider failed', sceneSpecification }), { status: 502, headers });
     }
 
     const result = await response.json();
     const parts = result?.candidates?.[0]?.content?.parts ?? [];
-    const imagePart = parts.find((part: any) => typeof part?.inlineData?.data === 'string'
-    );
+    const imagePart = parts.find((part: any) => typeof part?.inlineData?.data === 'string');
     const imageBase64 = imagePart?.inlineData?.data;
     const mimeType = imagePart?.inlineData?.mimeType ?? 'image/png';
 
     if (typeof imageBase64 !== 'string' || imageBase64.length === 0) {
-      return new Response(JSON.stringify({ error: 'The image provider returned no illustration' }), {
-        status: 502,
-        headers,
-      });
+      return new Response(JSON.stringify({ error: 'The image provider returned no illustration', sceneSpecification }), { status: 502, headers });
     }
 
-    return new Response(JSON.stringify({ imageBase64, mimeType }), { headers });
+    return new Response(JSON.stringify({ imageBase64, mimeType, sceneSpecification }), { headers });
   } catch (error) {
     console.error('generate-cooking-illustration failed:', error);
-    return new Response(JSON.stringify({ error: 'Invalid illustration request' }), {
-      status: 400,
-      headers,
-    });
+    return new Response(JSON.stringify({ error: 'Cooking scene generation failed' }), { status: 502, headers });
   }
 });
