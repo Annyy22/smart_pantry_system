@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_pantry_system/core/services/culinary_tutorial_director.dart';
 import 'package:smart_pantry_system/data/models/models.dart';
-import 'package:smart_pantry_system/views/recipes/cooking_guide_screen.dart';
+import 'package:smart_pantry_system/core/services/cooking_action.dart';
 
 void main() {
   const recipe = Recipe(
