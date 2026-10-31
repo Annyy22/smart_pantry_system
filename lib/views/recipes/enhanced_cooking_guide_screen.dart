@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/services/culinary_tutorial_director.dart';
+import '../../core/services/hybrid_cooking_illustration_service.dart';
 import '../../core/utils/unit_converter.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/smart_pantry_repository.dart';
@@ -28,6 +31,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   late Recipe _recipe;
   bool _isRefreshing = false;
   late final AnimationController _traceController;
+  late Future<Uint8List?> _illustrationFuture;
 
   @override
   void initState() {
@@ -37,6 +41,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       duration: const Duration(milliseconds: 2200),
     )..repeat();
     _recipe = widget.recipe;
+    _illustrationFuture = _requestIllustration();
     _refreshRecipeFromSupabase();
   }
 
@@ -58,6 +63,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
               ? 0
               : _step.clamp(0, updated.instructions.length - 1).toInt();
           _isRefreshing = false;
+          _illustrationFuture = _requestIllustration();
         });
       }
     } catch (_) {
@@ -77,6 +83,24 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     _traceController
       ..reset()
       ..repeat();
+    _illustrationFuture = _requestIllustration();
+  }
+
+  Future<Uint8List?> _requestIllustration() {
+    if (_recipe.instructions.isEmpty) return Future.value(null);
+    final mentioned = _mentionedIngredients;
+    final plan = CulinaryTutorialDirector.plan(
+      recipe: _recipe,
+      stepIndex: _step,
+      instruction: _instruction,
+      ingredients: mentioned,
+    );
+    return HybridCookingIllustrationService.instance.generate(
+      recipe: _recipe,
+      stepIndex: _step,
+      instruction: _instruction,
+      plan: plan,
+    );
   }
 
   String _normaliseIngredient(String value) => value
@@ -328,18 +352,74 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     builder: (context, _) => SizedBox(
                       width: double.infinity,
                       height: 330,
-                      child: CustomPaint(
-                        painter: CookingActionPainter(
-                          progress: _traceController.value,
-                          // Keep one coherent scene for this step. The trace
-                          // animates the action; it must not cycle through
-                          // unrelated scenes from multiple verbs in one sentence.
-                          action: plan.action,
-                          instruction: _instruction,
-                          ingredientName: mentioned.isEmpty ? null : mentioned.first.name,
-                          ingredientQuantity: mentioned.isEmpty ? null : mentioned.first.quantity,
-                          ingredientUnit: mentioned.isEmpty ? null : mentioned.first.unit,
-                        ),
+                      child: FutureBuilder<Uint8List?>(
+                        future: _illustrationFuture,
+                        builder: (context, snapshot) {
+                          final imageBytes = snapshot.data;
+                          if (imageBytes != null) {
+                            return Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Image.memory(
+                                  imageBytes,
+                                  fit: BoxFit.contain,
+                                  gaplessPlayback: true,
+                                  errorBuilder: (_, __, ___) => CustomPaint(
+                                    painter: CookingActionPainter(
+                                      progress: _traceController.value,
+                                      action: plan.action,
+                                      instruction: _instruction,
+                                      ingredientName: mentioned.isEmpty
+                                          ? null
+                                          : mentioned.first.name,
+                                      ingredientQuantity: mentioned.isEmpty
+                                          ? null
+                                          : mentioned.first.quantity,
+                                      ingredientUnit: mentioned.isEmpty
+                                          ? null
+                                          : mentioned.first.unit,
+                                      foodState: plan.foodState,
+                                    ),
+                                  ),
+                                ),
+                                IgnorePointer(
+                                  child: CustomPaint(
+                                    painter: CookingActionPainter(
+                                      progress: _traceController.value,
+                                      action: plan.action,
+                                      instruction: _instruction,
+                                      ingredientName: mentioned.isEmpty
+                                          ? null
+                                          : mentioned.first.name,
+                                      foodState: plan.foodState,
+                                      overlayOnly: true,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }
+
+                          // The local scene remains fully animated while the
+                          // AI scene is loading or unavailable.
+                          return CustomPaint(
+                            painter: CookingActionPainter(
+                              progress: _traceController.value,
+                              action: plan.action,
+                              instruction: _instruction,
+                              ingredientName: mentioned.isEmpty
+                                  ? null
+                                  : mentioned.first.name,
+                              ingredientQuantity: mentioned.isEmpty
+                                  ? null
+                                  : mentioned.first.quantity,
+                              ingredientUnit: mentioned.isEmpty
+                                  ? null
+                                  : mentioned.first.unit,
+                              foodState: plan.foodState,
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ),
