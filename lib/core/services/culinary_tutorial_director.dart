@@ -22,7 +22,7 @@ class CulinaryRecipeProfile {
   final List<CookingAction> workflow;
 
   static CulinaryRecipeProfile analyse(Recipe recipe) {
-    final corpus = '\${recipe.title} \${recipe.instructions.join(' ')}'.toLowerCase();
+    final corpus = '${recipe.title} ${recipe.instructions.join(' ')}'.toLowerCase();
     final actions = recipe.instructions.map(CookingActionDetector.detect).toList(growable: false);
     final RecipeCookingMethod method;
     final String label;
@@ -118,6 +118,7 @@ class CulinaryTutorialDirector {
         ingredients: stepIngredients,
         tools: tools,
         instruction: instruction,
+        stepIndex: stepIndex,
       ),
       ingredients: List.unmodifiable(stepIngredients),
       tools: tools,
@@ -414,6 +415,7 @@ class CulinaryTutorialDirector {
     required List<RecipeIngredient> ingredients,
     required List<String> tools,
     required String instruction,
+    required int stepIndex,
   }) {
     final subjects = ingredients.isEmpty
         ? 'Show only the food items explicitly named in the instruction; do not invent ingredients.'
@@ -446,7 +448,7 @@ class CulinaryTutorialDirector {
       CookingAction.prepare => 'the named ingredients being prepared on a clean work surface',
     };
     return 'RECIPE: ${recipe.title}. WHOLE-RECIPE METHOD: ${CulinaryRecipeProfile.analyse(recipe).methodLabel}. ' +
-        'STEP STAGE: ${_stageLabel(action, recipe.instructions.indexOf(instruction), recipe.instructions.length)}. ' +
+        'STEP STAGE: ${_stageLabel(action, stepIndex, recipe.instructions.length)}. ' +
         'EXPECTED FOOD STATE: ${_foodState(action, instruction.toLowerCase())}. EXACT STEP: "$instruction". '
         'ONE SCENE ONLY. PRIMARY ACTION: $actionText. '
         'STEP INGREDIENTS: $subjects. INGREDIENT AMOUNTS: $quantities. '
