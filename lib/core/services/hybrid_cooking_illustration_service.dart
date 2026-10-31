@@ -1,0 +1,69 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../data/models/models.dart';
+import 'culinary_tutorial_director.dart';
+
+/// Hybrid illustration provider:
+/// 1. Request a recipe/step-specific illustration from the Supabase Edge
+///    Function (Gemini image generation).
+/// 2. Return null on unavailable AI generation so the UI can render its
+///    deterministic CustomPainter scene instead.
+class HybridCookingIllustrationService {
+  HybridCookingIllustrationService._();
+
+  static final HybridCookingIllustrationService instance =
+      HybridCookingIllustrationService._();
+
+  final Map<String, Uint8List> _memoryCache = <String, Uint8List>{};
+
+  Future<Uint8List?> generate({
+    required Recipe recipe,
+    required int stepIndex,
+    required String instruction,
+    required CulinaryStepPlan plan,
+  }) async {
+    final cacheKey = '${recipe.id}:$stepIndex:${plan.visualDirection.hashCode}';
+    final cached = _memoryCache[cacheKey];
+    if (cached != null) return cached;
+
+    try {
+      final response = await Supabase.instance.client.functions
+          .invoke(
+            'generate-cooking-illustration',
+            body: {
+              'recipeTitle': recipe.title,
+              'stepIndex': stepIndex,
+              'stepCount': recipe.instructions.length,
+              'instruction': instruction,
+              'method': plan.recipeProfile.methodLabel,
+              'stage': plan.stageLabel,
+              'foodState': plan.foodState,
+              'visualDirection': plan.visualDirection,
+            },
+          )
+          .timeout(const Duration(seconds: 35));
+
+      if (response.status < 200 || response.status >= 300 ||
+          response.data is! Map) {
+        return null;
+      }
+
+      final data = Map<String, dynamic>.from(response.data as Map);
+      final encoded = data['imageBase64'];
+      if (encoded is! String || encoded.isEmpty) return null;
+
+      final bytes = base64Decode(encoded);
+      if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) return null;
+      _memoryCache[cacheKey] = bytes;
+      return bytes;
+    } catch (_) {
+      // The local painter is the intentional offline/provider fallback.
+      return null;
+    }
+  }
+
+  void clearCache() => _memoryCache.clear();
+}
