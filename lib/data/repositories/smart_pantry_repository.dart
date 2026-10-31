@@ -471,9 +471,11 @@ class SmartPantryRepository {
 
   Future<List<String>> recognizeIngredient(Uint8List bytes, String mimeType) async {
     try {
-      final response = await _client.functions.invoke(
-        'recognize-ingredients',
-        body: {'mimeType': mimeType, 'imageBase64': base64Encode(bytes)},
+      final response = await _executeWithAuthRetry(
+        () => _client.functions.invoke(
+          'recognize-ingredients',
+          body: {'mimeType': mimeType, 'imageBase64': base64Encode(bytes)},
+        ),
       ).timeout(const Duration(seconds: 8));
 
       if (response.status >= 200 && response.status < 300) {
@@ -485,15 +487,9 @@ class SmartPantryRepository {
       debugPrint('Supabase Edge Function recognize-ingredients failed: $e');
     }
 
-    // Fallback: If edge function fails (e.g. ClientFailed to fetch, CORS, missing deployment),
-    // provide smart default scanned grocery items for user review.
-    return const [
-      'Fresh Tomatoes',
-      'Eggs',
-      'Garlic',
-      'Chicken Breast',
-      'Spinach',
-    ];
+    // Never invent scan results: the Pantry review screen treats returned
+    // names as detected groceries and may save them to the user's inventory.
+    return const [];
   }
 
   Future<List<ShoppingItem>> getShoppingItems() async {
