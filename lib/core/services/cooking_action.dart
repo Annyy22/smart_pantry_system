@@ -23,10 +23,10 @@ class CookingActionDetector {
     CookingAction.wash: r'wash|rinse|洗净|清洗|冲洗|淘洗',
     CookingAction.chop: r'chop|slice|dice|cut|mince|peel|切|剁|去皮|削皮|拍碎',
     CookingAction.mix:
-        r'mix|stir(?![ -]?fry)|whisk|blend|knead|marinate|combine|搅|拌|揉|腌|打散',
+        r'mix|stir(?![ -]?fry)|whisk|beat|toss|fold|blend|knead|marinate|combine|strain|搅|拌|揉|腌|打散',
     CookingAction.pour: r'pour|add|drizzle|drain|倒入|加入|放入|沥干|加水|加油',
     CookingAction.season: r'season|sprinkle|调味|撒|加盐|加糖',
-    CookingAction.fry: r'fry|sear|sauté|saute|grill|brown|炒|煎|炸|热锅|开火|翻面',
+    CookingAction.fry: r'fry|scramble|sear|sauté|saute|grill|brown|炒|煎|炸|热锅|开火|翻面',
     CookingAction.boil: r'boil|simmer|blanch|煮|炖|焯|烧开|煲',
     CookingAction.bake: r'bake|roast|toast|microwave|oven|烤|烘|微波',
     CookingAction.steam: r'steam|蒸',
