@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -156,9 +155,12 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                         if (illustration != null) {
                           final aiImage = illustration.imageBytes;
                           final sceneActionText = illustration.actionDescription;
-                          final sceneAction = sceneActionText.trim().isEmpty
-                              ? plan.action
+                          final detectedSceneAction = sceneActionText.trim().isEmpty
+                              ? CookingAction.prepare
                               : CookingActionDetector.detect(sceneActionText);
+                          final sceneAction = detectedSceneAction == CookingAction.prepare
+                              ? plan.action
+                              : detectedSceneAction;
                           return Stack(
                             fit: StackFit.expand,
                             children: [
