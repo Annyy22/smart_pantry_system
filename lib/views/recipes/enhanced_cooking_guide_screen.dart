@@ -359,9 +359,12 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                           if (illustration != null) {
                             final imageBytes = illustration.imageBytes;
                             final sceneActionText = illustration.actionDescription;
-                            final sceneAction = sceneActionText.trim().isEmpty
+                            final sceneMotionText = illustration.motionDescription;
+                            final sceneAction = sceneActionText.isEmpty
                                 ? plan.action
-                                : CookingActionDetector.detect(sceneActionText);
+                                : CookingActionDetector.detect(
+                                    '$sceneActionText $sceneMotionText',
+                                  );
                             return Stack(
                               fit: StackFit.expand,
                               children: [
@@ -439,7 +442,28 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     child: Row(children: [
                       const Icon(Icons.visibility_outlined, size: 18, color: AppColors.primary),
                       const SizedBox(width: 8),
-                      Expanded(child: Text('ILLUSTRATION FOCUS · ${plan.technique}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .7))),
+                      Expanded(
+                        child: FutureBuilder<CookingIllustrationResult?>(
+                          future: _illustrationFuture,
+                          builder: (context, snapshot) {
+                            final scene = snapshot.data;
+                            final focus = scene == null ||
+                                    scene.actionDescription.isEmpty
+                                ? plan.technique
+                                : scene.actionDescription.toUpperCase();
+                            return Text(
+                              'ILLUSTRATION FOCUS · $focus',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: .7,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
                     ]),
                   ),
                   const SizedBox(height: 14),
