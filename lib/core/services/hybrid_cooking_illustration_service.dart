@@ -6,6 +6,21 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/models/models.dart';
 import 'culinary_tutorial_director.dart';
 
+/// Structured result returned by the Edge Function. The scene specification
+/// is also used by Flutter to select the matching action animation.
+class CookingIllustrationResult {
+  const CookingIllustrationResult({
+    required this.imageBytes,
+    required this.sceneSpecification,
+  });
+
+  final Uint8List imageBytes;
+  final Map<String, dynamic> sceneSpecification;
+
+  String get actionDescription =>
+      (sceneSpecification['action'] ?? '').toString();
+}
+
 /// Hybrid illustration provider:
 /// 1. Request a recipe/step-specific illustration from the Supabase Edge
 ///    Function (Gemini image generation).
@@ -18,9 +33,10 @@ class HybridCookingIllustrationService {
   static final HybridCookingIllustrationService instance =
       HybridCookingIllustrationService._();
 
-  final Map<String, Uint8List> _memoryCache = <String, Uint8List>{};
+  final Map<String, CookingIllustrationResult> _memoryCache =
+      <String, CookingIllustrationResult>{};
 
-  Future<Uint8List?> generate({
+  Future<CookingIllustrationResult?> generate({
     required Recipe recipe,
     required int stepIndex,
     required String instruction,
@@ -72,8 +88,16 @@ class HybridCookingIllustrationService {
 
       final bytes = base64Decode(encoded);
       if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) return null;
-      _memoryCache[cacheKey] = bytes;
-      return bytes;
+      final rawScene = data['sceneSpecification'];
+      final scene = rawScene is Map
+          ? Map<String, dynamic>.from(rawScene)
+          : <String, dynamic>{};
+      final result = CookingIllustrationResult(
+        imageBytes: bytes,
+        sceneSpecification: scene,
+      );
+      _memoryCache[cacheKey] = result;
+      return result;
     } catch (_) {
       // The local painter is the intentional offline/provider fallback.
       return null;
