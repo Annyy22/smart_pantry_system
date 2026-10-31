@@ -178,6 +178,15 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                     ),
                   ),
                   const SizedBox(height: 5),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    child: Text(
+                      instruction,
+                      key: ValueKey(_step),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w800, height: 1.35),
+                    ),
+                  ),
                   if (plan.ingredients.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     const Text(
@@ -207,15 +216,6 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                       }).toList(),
                     ),
                   ],
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    child: Text(
-                      instruction,
-                      key: ValueKey(_step),
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w800, height: 1.35),
-                    ),
-                  ),
                   const SizedBox(height: 12),
                   Text(
                     '${plan.recipeProfile.methodLabel}  ·  ${plan.stageLabel}',
