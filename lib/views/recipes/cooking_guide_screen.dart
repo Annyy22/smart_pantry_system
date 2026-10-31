@@ -22,7 +22,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   int _step = 0;
-  late Future<Uint8List?> _illustrationFuture;
+  late Future<CookingIllustrationResult?> _illustrationFuture;
 
   CulinaryStepPlan _planForStep(int index) => CulinaryTutorialDirector.plan(
     recipe: widget.recipe,
@@ -31,7 +31,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
     ingredients: widget.recipe.ingredients,
   );
 
-  Future<Uint8List?> _requestIllustration() {
+  Future<CookingIllustrationResult?> _requestIllustration() {
     final instructions = widget.recipe.instructions;
     if (instructions.isEmpty) return Future.value(null);
     final instruction = instructions[_step];
@@ -152,8 +152,13 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                     child: FutureBuilder<Uint8List?>(
                       future: _illustrationFuture,
                       builder: (context, snapshot) {
-                        final aiImage = snapshot.data;
-                        if (aiImage != null) {
+                        final illustration = snapshot.data;
+                        if (illustration != null) {
+                          final aiImage = illustration.imageBytes;
+                          final sceneActionText = illustration.actionDescription;
+                          final sceneAction = sceneActionText.trim().isEmpty
+                              ? plan.action
+                              : CookingActionDetector.detect(sceneActionText);
                           return Stack(
                             fit: StackFit.expand,
                             children: [
@@ -172,7 +177,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                                   builder: (context, _) => CustomPaint(
                                     painter: CookingActionPainter(
                                       progress: _controller.value,
-                                      action: plan.action,
+                                      action: sceneAction,
                                       instruction: instruction,
                                       ingredientName: plan.ingredients.isEmpty
                                           ? null
