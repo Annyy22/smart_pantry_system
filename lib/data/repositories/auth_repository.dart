@@ -97,7 +97,10 @@ class AuthRepository {
   }
 
   Future<void> sendPasswordReset(String email) => _client.auth
-      .resetPasswordForEmail(_canonicalEmail(email), redirectTo: _emailRedirectTo);
+      .resetPasswordForEmail(
+        _canonicalEmail(email),
+        redirectTo: _emailRedirectTo,
+      );
 
   Future<void> updatePassword(String password) async {
     await _client.auth.updateUser(UserAttributes(password: password));
