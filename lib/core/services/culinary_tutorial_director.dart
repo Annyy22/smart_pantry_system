@@ -264,10 +264,10 @@ class CulinaryTutorialDirector {
       CookingAction.mix => 'The ingredients are evenly combined with no unmixed pockets.',
       CookingAction.pour => 'The stated amount has been added without spills.',
       CookingAction.boil => 'The ingredient has reached the cooking state and timing specified in the recipe.',
-      CookingAction.bake => 'The food has reached the recipe's stated bake time and doneness checks.',
-      CookingAction.steam => 'The food has reached the recipe's stated steaming time and doneness checks.',
+      CookingAction.bake => "The food has reached the recipe's stated bake time and doneness checks.",
+      CookingAction.steam => "The food has reached the recipe's stated steaming time and doneness checks.",
       CookingAction.wash => 'The ingredient is rinsed and excess water has drained.',
-      CookingAction.serve => 'The food is plated and the recipe's final additions are complete.',
+      CookingAction.serve => "The food is plated and the recipe's final additions are complete.",
       CookingAction.prepare => 'The instruction is complete and the ingredients are ready for the next step.',
     };
   }

@@ -552,6 +552,20 @@ class _PantryScreenState extends State<PantryScreen> {
                       ),
                     ],
                   ),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    value: _autoTrackExpiry,
+                    title: const Text(
+                      'Auto-track expiry',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: const Text(
+                      'Estimate expiry for new items without a date. You can override any item.',
+                      style: TextStyle(fontSize: 11, color: AppColors.muted),
+                    ),
+                    onChanged: _setAutoTrackExpiry,
+                  ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -1309,7 +1323,7 @@ class _PantryItemFormState extends State<PantryItemForm> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: const ['piece', 'g', 'kg', 'ml', 'L', 'pack', 'bottle', 'cup', 'tbsp', 'tsp']
+                      initialValue: const ['piece', 'g', 'kg', 'ml', 'L', 'pack', 'bottle', 'cup', 'tbsp', 'tsp']
                               .contains(_unit.text)
                           ? _unit.text
                           : 'piece',

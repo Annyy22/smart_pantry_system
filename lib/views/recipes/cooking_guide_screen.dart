@@ -367,6 +367,7 @@ class CookingActionPainter extends CustomPainter {
         _paintRecognisableIngredient(canvas, size, center);
         _paintGentleActionAccent(canvas, size, center);
     }
+    _paintTrace(canvas, size, action);
   }
 
   void _paintMortarPounding(Canvas canvas, Size size, Offset center) {

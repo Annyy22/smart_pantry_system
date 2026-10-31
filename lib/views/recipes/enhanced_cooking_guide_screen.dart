@@ -93,7 +93,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     // without matching a short ingredient name inside an unrelated word.
     final pluralAware = escaped.endsWith('s')
         ? escaped
-        : '$escaped' + r's?';
+        : '${escaped}s?';
     if (RegExp(r'\b' + pluralAware + r'\b').hasMatch(instruction)) {
       return true;
     }
