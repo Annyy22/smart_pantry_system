@@ -114,7 +114,12 @@ class CulinaryTutorialDirector {
       technique: technique,
       action: action,
       whatYouAreDoing: _whatYouAreDoing(action, instruction),
-      howTo: _howTo(action, instruction),
+      howTo: _howTo(
+        action,
+        instruction,
+        recipeProfile,
+        stepIngredients,
+      ),
       completionCue: cue,
       visualDirection: _visualDirection(
         recipe: recipe,
@@ -306,7 +311,46 @@ class CulinaryTutorialDirector {
     return 'Prepare the ingredients for this step.';
   }
 
-  static String _howTo(CookingAction action, String instruction) {
+  static String _howTo(
+    CookingAction action,
+    String instruction,
+    CulinaryRecipeProfile profile,
+    List<RecipeIngredient> ingredients,
+  ) {
+    final namedIngredients = ingredients.map((item) => item.name).join(' and ');
+    final subject = namedIngredients.isEmpty ? 'the named ingredients' : namedIngredients;
+
+    if (profile.method == RecipeCookingMethod.braise) {
+      if (action == CookingAction.fry) {
+        return 'For this braised dish, arrange $subject in a single layer and sear the surfaces evenly. Turn carefully so the pieces keep their shape; follow the recipe instruction for the colour before adding the braising liquid in its later step.';
+      }
+      if (action == CookingAction.pour) {
+        return 'Add only the sauce or liquid named in this recipe around $subject. Pour steadily into the pan, then follow the next simmering instruction rather than stirring the pieces roughly.';
+      }
+      if (action == CookingAction.boil) {
+        return 'Bring the braising liquid to the gentle simmer described in this recipe. Keep the ingredients in the sauce and let the liquid reduce gradually; avoid a hard rolling boil that can break delicate pieces.';
+      }
+    }
+
+    if (profile.method == RecipeCookingMethod.stirFry &&
+        action == CookingAction.fry) {
+      return 'Keep the wok hot and move $subject continuously with the spatula. Break up clumps, spread the ingredients across the hot surface, then toss so they cook evenly without sitting in one wet pile.';
+    }
+
+    if (profile.method == RecipeCookingMethod.steam) {
+      if (action == CookingAction.mix) {
+        return 'Combine the egg mixture gently using the quantities in this recipe. Avoid whipping excess air into it, then strain if the instruction calls for it so the steamed custard has a smooth texture.';
+      }
+      if (action == CookingAction.steam) {
+        return 'Place the prepared mixture in the steamer once the water is producing steady steam. Keep the lid closed and use the gentle heat described by the recipe so the centre sets without becoming full of bubbles.';
+      }
+    }
+
+    if (profile.method == RecipeCookingMethod.boil &&
+        action == CookingAction.boil) {
+      return 'Bring the cooking liquid to a full boil before adding $subject if the recipe says to do so. Keep the ingredients moving enough to prevent sticking, then check the texture and timing specified in this recipe.';
+    }
+
     final base = switch (action) {
       CookingAction.crackEgg =>
         'Crack the egg into a clean bowl. Check that no shell pieces fall in.',
