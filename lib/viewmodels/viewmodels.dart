@@ -89,10 +89,27 @@ abstract class LoadableViewModel extends ChangeNotifier {
     }
 
     final str = exception.toString();
-    if (str.contains('ClientFailed to fetch') ||
-        str.contains('recognize-ingredients') ||
-        str.contains('FunctionsException')) {
-      return 'AI recognition service is currently unavailable. Please enter your pantry item details manually.';
+    if (str.contains('TimeoutException')) {
+      return 'Food recognition took too long. Please try the scan again.';
+    }
+    if (str.contains('ClientFailed to fetch')) {
+      return 'Cannot connect to the AI recognition service. Check your internet connection and try again.';
+    }
+    if (str.contains('recognize-ingredients') ||
+        str.contains('FunctionsException') ||
+        str.contains('FunctionException')) {
+      // Keep the useful server-side error where the SDK exposes it instead
+      // of turning every provider failure into the misleading "no food" UI.
+      final cleaned = str
+          .replaceFirst('Exception: ', '')
+          .replaceFirst('FunctionException: ', '')
+          .trim();
+      if (cleaned.length > 240) {
+        return 'AI recognition failed. Please try again. Details: ${cleaned.substring(0, 240)}';
+      }
+      return cleaned.isEmpty
+          ? 'AI recognition failed. Please try again.'
+          : cleaned;
     }
 
     return str.replaceFirst('Exception: ', '');
