@@ -56,7 +56,6 @@ function normaliseName(value: string): string {
 }
 
 function buildScene(raw: Record<string, unknown>, allowedIngredients: IngredientInput[], instruction: string): SceneSpecification {
-  const allowed = new Set(allowedIngredients.map((item) => normaliseName(item.name)));
   const stepText = normaliseName(instruction);
   const rawIngredients = Array.isArray(raw.ingredients) ? raw.ingredients : [];
   const ingredients = rawIngredients
@@ -64,12 +63,30 @@ function buildScene(raw: Record<string, unknown>, allowedIngredients: Ingredient
     .map((item) => {
       const name = text(item.name, 100);
       const normalized = normaliseName(name);
-      const explicitlyInStep = normalized.length > 0 && stepText.includes(normalized);
-      if (!name || (!allowed.has(normalized) && !explicitlyInStep)) return null;
+      if (!name || !normalized) return null;
+
+      // The model may describe a physical state in the name ("whole dried
+      // kelp sheet"). Match that back to the canonical recipe ingredient
+      // ("kelp") so the state and ingredient identity stay separate.
+      const recipeMatch = allowedIngredients.find((ingredient) => {
+        const allowedName = normaliseName(ingredient.name);
+        return normalized === allowedName ||
+          normalized.includes(allowedName) ||
+          allowedName.includes(normalized);
+      });
+      const tokens = normalized.split(' ').filter((token) => token.length > 2);
+      const explicitlyInStep = stepText.includes(normalized) ||
+        tokens.some((token) => stepText.includes(token));
+      if (!recipeMatch && !explicitlyInStep) return null;
+
+      const canonicalName = recipeMatch?.name ?? name;
+      const knownQuantity = recipeMatch && typeof recipeMatch.quantity === 'number'
+        ? [String(recipeMatch.quantity), recipeMatch.unit || ''].filter(Boolean).join(' ')
+        : undefined;
       return {
-        name,
+        name: canonicalName,
         state: text(item.state, 160) || 'as described in the recipe step',
-        ...(typeof item.quantity === 'string' ? { quantity: text(item.quantity, 60) } : {}),
+        ...(knownQuantity ? { quantity: knownQuantity } : {}),
       };
     })
     .filter((item): item is { name: string; state: string; quantity?: string } => item !== null)
