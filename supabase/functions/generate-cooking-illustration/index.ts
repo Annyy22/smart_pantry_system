@@ -79,8 +79,7 @@ Deno.serve(async (request) => {
 
     const result = await response.json();
     const parts = result?.candidates?.[0]?.content?.parts ?? [];
-    const imagePart = parts.find((part: Record<string, unknown>) =>
-      part.inlineData && typeof part.inlineData.data === 'string'
+    const imagePart = parts.find((part: any) => typeof part?.inlineData?.data === 'string'
     );
     const imageBase64 = imagePart?.inlineData?.data;
     const mimeType = imagePart?.inlineData?.mimeType ?? 'image/png';
