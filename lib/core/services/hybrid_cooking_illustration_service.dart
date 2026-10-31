@@ -9,8 +9,9 @@ import 'culinary_tutorial_director.dart';
 /// Hybrid illustration provider:
 /// 1. Request a recipe/step-specific illustration from the Supabase Edge
 ///    Function (Gemini image generation).
-/// 2. Return null on unavailable AI generation so the UI can render its
-///    deterministic CustomPainter scene instead.
+/// 2. Return the AI scene image while the Cooking Guide overlays its
+///    deterministic, action-specific CustomPainter motion cues. If AI is
+///    unavailable, the complete local painter remains the fallback.
 class HybridCookingIllustrationService {
   HybridCookingIllustrationService._();
 
@@ -58,7 +59,7 @@ class HybridCookingIllustrationService {
               'allInstructions': recipe.instructions,
             },
           )
-          .timeout(const Duration(seconds: 35));
+          .timeout(const Duration(seconds: 75));
 
       if (response.status < 200 || response.status >= 300 ||
           response.data is! Map) {
