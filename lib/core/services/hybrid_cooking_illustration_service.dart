@@ -25,7 +25,7 @@ class HybridCookingIllustrationService {
     required String instruction,
     required CulinaryStepPlan plan,
   }) async {
-    final cacheKey = '${recipe.id}:$stepIndex:${plan.visualDirection.hashCode}';
+    final cacheKey = '${recipe.id}:$stepIndex:${Object.hash(plan.visualDirection, instruction, recipe.ingredients.map((item) => '${item.name}:${item.quantity}:${item.unit}').join('|'))}';
     final cached = _memoryCache[cacheKey];
     if (cached != null) return cached;
 
@@ -42,6 +42,20 @@ class HybridCookingIllustrationService {
               'stage': plan.stageLabel,
               'foodState': plan.foodState,
               'visualDirection': plan.visualDirection,
+              'tools': plan.tools,
+              'ingredients': recipe.ingredients.map((item) => {
+                'name': item.name,
+                'quantity': item.quantity,
+                'unit': item.unit,
+                'preparation': item.note ?? '',
+              }).toList(),
+              'previousStep': stepIndex > 0
+                  ? recipe.instructions[stepIndex - 1]
+                  : '',
+              'nextStep': stepIndex + 1 < recipe.instructions.length
+                  ? recipe.instructions[stepIndex + 1]
+                  : '',
+              'allInstructions': recipe.instructions,
             },
           )
           .timeout(const Duration(seconds: 35));
