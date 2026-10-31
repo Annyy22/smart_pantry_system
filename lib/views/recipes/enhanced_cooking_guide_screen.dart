@@ -376,38 +376,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                       height: 1.35,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'HOW TO DO IT',
-                    style: TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  AnimatedBuilder(
-                    animation: _traceController,
-                    builder: (context, _) => Text(
-                      plan.howTo,
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        height: 1.45,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Container(
-                    padding: const EdgeInsets.all(13),
-                    decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.ink.withValues(alpha: .16))),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('WHAT TO LOOK FOR', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8, color: AppColors.muted)),
-                      const SizedBox(height: 6),
-                      Text(plan.completionCue, style: const TextStyle(height: 1.4, fontWeight: FontWeight.w600)),
-                    ]),
-                  ),
                   if (plan.safetyNote != null) ...[
                     const SizedBox(height: 10),
                     Container(

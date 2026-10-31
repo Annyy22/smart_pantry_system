@@ -88,7 +88,14 @@ abstract class LoadableViewModel extends ChangeNotifier {
       return exception.message;
     }
 
-    return exception.toString().replaceFirst('Exception: ', '');
+    final str = exception.toString();
+    if (str.contains('ClientFailed to fetch') ||
+        str.contains('recognize-ingredients') ||
+        str.contains('FunctionsException')) {
+      return 'AI recognition service is currently unavailable. Please enter your pantry item details manually.';
+    }
+
+    return str.replaceFirst('Exception: ', '');
   }
 }
 

@@ -564,7 +564,7 @@ class _PantryScreenState extends State<PantryScreen> {
                       'Estimate expiry for new items without a date. You can override any item.',
                       style: TextStyle(fontSize: 11, color: AppColors.muted),
                     ),
-                    onChanged: _setAutoTrackExpiry,
+                    onChanged: (val) => _setAutoTrackExpiry(val),
                   ),
                   const SizedBox(height: 8),
                   Row(
