@@ -136,6 +136,7 @@ async function planScene(apiKey: string, input: {
   stepIndex: number;
   stepCount: number;
   ingredients: IngredientInput[];
+  allInstructions: string[];
   previousStep: string;
   nextStep: string;
   visualDirection: string;
@@ -158,6 +159,7 @@ async function planScene(apiKey: string, input: {
     recipe: input.recipeTitle,
     whole_recipe_method: input.method,
     all_ingredients: input.ingredients,
+    complete_ordered_instructions: input.allInstructions,
     previous_step: input.previousStep || null,
     current_step_number: input.stepIndex + 1,
     total_steps: input.stepCount,
@@ -215,6 +217,7 @@ Deno.serve(async (request) => {
     const visualDirection = text(body.visualDirection, MAX_PROMPT_LENGTH);
     const stepIndex = Number.isInteger(body.stepIndex) ? Math.max(0, body.stepIndex) : 0;
     const stepCount = Number.isInteger(body.stepCount) ? Math.max(1, body.stepCount) : 1;
+    const allInstructions = stringList(body.allInstructions, 100).map((step) => step.slice(0, MAX_STEP_LENGTH));
     const previousStep = text(body.previousStep, MAX_STEP_LENGTH);
     const nextStep = text(body.nextStep, MAX_STEP_LENGTH);
     const tools = stringList(body.tools, 8);
@@ -244,6 +247,7 @@ Deno.serve(async (request) => {
       stepIndex,
       stepCount,
       ingredients,
+      allInstructions,
       previousStep,
       nextStep,
       visualDirection,
