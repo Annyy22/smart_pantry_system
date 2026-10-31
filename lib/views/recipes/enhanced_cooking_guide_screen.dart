@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/services/culinary_tutorial_director.dart';
+import '../../core/services/cooking_action.dart';
 import '../../core/services/hybrid_cooking_illustration_service.dart';
 import '../../core/utils/unit_converter.dart';
 import '../../data/models/models.dart';
@@ -31,7 +32,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   late Recipe _recipe;
   bool _isRefreshing = false;
   late final AnimationController _traceController;
-  late Future<Uint8List?> _illustrationFuture;
+  late Future<CookingIllustrationResult?> _illustrationFuture;
 
   @override
   void initState() {
@@ -86,7 +87,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     _illustrationFuture = _requestIllustration();
   }
 
-  Future<Uint8List?> _requestIllustration() {
+  Future<CookingIllustrationResult?> _requestIllustration() {
     if (_recipe.instructions.isEmpty) return Future.value(null);
     final mentioned = _mentionedIngredients;
     final plan = CulinaryTutorialDirector.plan(
@@ -352,11 +353,16 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     builder: (context, _) => SizedBox(
                       width: double.infinity,
                       height: 330,
-                      child: FutureBuilder<Uint8List?>(
+                      child: FutureBuilder<CookingIllustrationResult?>(
                         future: _illustrationFuture,
                         builder: (context, snapshot) {
-                          final imageBytes = snapshot.data;
-                          if (imageBytes != null) {
+                          final illustration = snapshot.data;
+                          if (illustration != null) {
+                            final imageBytes = illustration.imageBytes;
+                            final sceneActionText = illustration.actionDescription;
+                            final sceneAction = sceneActionText.trim().isEmpty
+                                ? plan.action
+                                : CookingActionDetector.detect(sceneActionText);
                             return Stack(
                               fit: StackFit.expand,
                               children: [
@@ -386,7 +392,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                   child: CustomPaint(
                                     painter: CookingActionPainter(
                                       progress: _traceController.value,
-                                      action: plan.action,
+                                      action: sceneAction,
                                       instruction: _instruction,
                                       ingredientName: mentioned.isEmpty
                                           ? null
