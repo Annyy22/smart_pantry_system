@@ -54,6 +54,9 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       if (mounted) {
         setState(() {
           _recipe = updated;
+          _step = updated.instructions.isEmpty
+              ? 0
+              : _step.clamp(0, updated.instructions.length - 1).toInt();
           _isRefreshing = false;
         });
       }
@@ -422,6 +425,13 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     const Text('TOOLS FOR THIS STEP', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: .5)),
                     const SizedBox(height: 8),
                     Wrap(spacing: 7, runSpacing: 7, children: plan.tools.map((tool) => Chip(visualDensity: VisualDensity.compact, avatar: const Icon(Icons.kitchen_outlined, size: 15), label: Text(tool), backgroundColor: AppColors.paper, side: BorderSide(color: AppColors.ink.withValues(alpha: .14)))).toList()),
+                  ],
+                  if (mentioned.isEmpty) ...[
+                    const SizedBox(height: 14),
+                    const Text(
+                      'No ingredient is explicitly named in this instruction. The guide will not guess or display an unrelated ingredient.',
+                      style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
+                    ),
                   ],
                   if (mentioned.isNotEmpty) ...[
                     const SizedBox(height: 18),
