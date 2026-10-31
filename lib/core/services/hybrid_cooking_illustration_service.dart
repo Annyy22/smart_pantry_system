@@ -19,7 +19,34 @@ class CookingIllustrationResult {
   final Map<String, dynamic> sceneSpecification;
 
   String get actionDescription =>
-      (sceneSpecification['action'] ?? '').toString();
+      (sceneSpecification['action'] ?? '').toString().trim();
+
+  String get motionDescription {
+    final value = sceneSpecification['motion'];
+    if (value is List) {
+      return value.whereType<String>().map((item) => item.trim())
+          .where((item) => item.isNotEmpty).join(' · ');
+    }
+    return '';
+  }
+
+  String get utensilDescription {
+    final value = sceneSpecification['utensils'];
+    if (value is List) {
+      return value.whereType<String>().map((item) => item.trim())
+          .where((item) => item.isNotEmpty).join(', ');
+    }
+    return '';
+  }
+
+  String get ingredientDescription {
+    final value = sceneSpecification['ingredients'];
+    if (value is List) {
+      return value.whereType<Map>().map((item) => (item['name'] ?? '').toString())
+          .where((item) => item.trim().isNotEmpty).join(', ');
+    }
+    return '';
+  }
 }
 
 /// Hybrid illustration provider:
@@ -80,19 +107,44 @@ class HybridCookingIllustrationService {
 
       if (response.status < 200 || response.status >= 300 ||
           response.data is! Map) {
+        debugPrint(
+          'Cooking illustration Edge Function returned HTTP ${response.status}: ${response.data}',
+        );
         return null;
       }
 
       final data = Map<String, dynamic>.from(response.data as Map);
       final encoded = data['imageBase64'];
-      if (encoded is! String || encoded.isEmpty) return null;
+      if (encoded is! String || encoded.isEmpty) {
+        debugPrint(
+          'Cooking illustration response did not contain imageBase64. '
+          'Response keys: ${data.keys.join(', ')}',
+        );
+        return null;
+      }
 
       final bytes = base64Decode(encoded);
-      if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) return null;
+      if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+        debugPrint(
+          'Cooking illustration image has an invalid size: ${bytes.length} bytes.',
+        );
+        return null;
+      }
       final rawScene = data['sceneSpecification'];
       final scene = rawScene is Map
           ? Map<String, dynamic>.from(rawScene)
           : <String, dynamic>{};
+      if ((scene['action'] ?? '').toString().trim().isEmpty) {
+        debugPrint(
+          'Cooking illustration returned an image without a scene action. '
+          'Scene keys: ${scene.keys.join(', ')}',
+        );
+      } else {
+        debugPrint(
+          'Cooking illustration ready: action=${scene['action']}; '
+          'motion=${(scene['motion'] is List ? (scene['motion'] as List).join(' | ') : '')}',
+        );
+      }
       final result = CookingIllustrationResult(
         imageBytes: bytes,
         sceneSpecification: scene,
