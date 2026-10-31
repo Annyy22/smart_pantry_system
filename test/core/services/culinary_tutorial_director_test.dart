@@ -32,6 +32,7 @@ void main() {
       expect(plan.completionCue, contains('golden-brown'));
       expect(plan.visualDirection, contains('Braised Tofu'));
       expect(plan.visualDirection, contains('tofu'));
+      expect(plan.howTo, contains('braised dish'));
     });
 
     test('directs pounding to a mortar and pestle scene', () {
@@ -95,6 +96,7 @@ void main() {
       expect(steamedProfile.method, RecipeCookingMethod.steam);
       expect(steamPlan.action, CookingAction.steam);
       expect(steamPlan.foodState, 'steaming');
+      expect(steamPlan.howTo, contains('steady steam'));
       expect(steamPlan.visualDirection, contains('WHOLE-RECIPE METHOD: STEAMING'));
     });
 
