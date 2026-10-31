@@ -418,6 +418,7 @@ class CookingActionPainter extends CustomPainter {
     this.ingredientQuantity,
     this.ingredientUnit,
     this.timerSeconds,
+    this.foodState = 'prepared',
   });
 
   final double progress;
@@ -427,6 +428,7 @@ class CookingActionPainter extends CustomPainter {
   final double? ingredientQuantity;
   final String? ingredientUnit;
   final int? timerSeconds;
+  final String foodState;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -481,6 +483,37 @@ class CookingActionPainter extends CustomPainter {
         _paintIsometricBoard(canvas, size);
         _paintRecognisableIngredient(canvas, size, center);
         _paintGentleActionAccent(canvas, size, center);
+    }
+    _paintFoodStateCue(canvas, size, center);
+  }
+
+  void _paintFoodStateCue(Canvas canvas, Size size, Offset center) {
+    final lower = foodState.toLowerCase();
+    if (lower.contains('golden-brown')) {
+      final glaze = _ink(color: const Color(0xFFB97832), width: 3);
+      for (var i = 0; i < 3; i++) {
+        final x = center.dx + (i - 1) * size.width * .075;
+        canvas.drawArc(
+          Rect.fromCenter(
+            center: Offset(x, center.dy + size.height * .09),
+            width: size.width * .075,
+            height: size.height * .035,
+          ),
+          .1,
+          2.7,
+          false,
+          glaze,
+        );
+      }
+    } else if (lower.contains('thickened sauce')) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(center.dx, center.dy + size.height * .16),
+          width: size.width * .20,
+          height: size.height * .035,
+        ),
+        _ink(color: const Color(0xFF9B6338), width: 4),
+      );
     }
   }
 
@@ -1196,6 +1229,7 @@ class CookingActionPainter extends CustomPainter {
       oldDelegate.ingredientName != ingredientName ||
       oldDelegate.ingredientQuantity != ingredientQuantity ||
       oldDelegate.ingredientUnit != ingredientUnit ||
-      oldDelegate.timerSeconds != timerSeconds;
+      oldDelegate.timerSeconds != timerSeconds ||
+      oldDelegate.foodState != foodState;
 }
 
