@@ -1,7 +1,10 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../core/services/culinary_tutorial_director.dart';
+import '../../core/services/hybrid_cooking_illustration_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 
@@ -18,6 +21,27 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   int _step = 0;
+  late Future<Uint8List?> _illustrationFuture;
+
+  CulinaryStepPlan _planForStep(int index) => CulinaryTutorialDirector.plan(
+    recipe: widget.recipe,
+    stepIndex: index,
+    instruction: widget.recipe.instructions[index],
+    ingredients: widget.recipe.ingredients,
+  );
+
+  Future<Uint8List?> _requestIllustration() {
+    final instructions = widget.recipe.instructions;
+    if (instructions.isEmpty) return Future.value(null);
+    final instruction = instructions[_step];
+    final plan = _planForStep(_step);
+    return HybridCookingIllustrationService.instance.generate(
+      recipe: widget.recipe,
+      stepIndex: _step,
+      instruction: instruction,
+      plan: _planForStep(_step),
+    );
+  }
 
   @override
   void initState() {
@@ -26,6 +50,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
       vsync: this,
       duration: const Duration(milliseconds: 2400),
     )..repeat();
+    _illustrationFuture = _requestIllustration();
   }
 
   @override
@@ -42,6 +67,28 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
     _controller
       ..reset()
       ..repeat();
+    _illustrationFuture = _requestIllustration();
+  }
+
+  Widget _fallbackIllustration(
+    String instruction,
+    CulinaryStepPlan plan,
+  ) {
+    final ingredient = plan.ingredients.isEmpty ? null : plan.ingredients.first;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => CustomPaint(
+        painter: CookingActionPainter(
+          progress: _controller.value,
+          action: plan.action,
+          instruction: instruction,
+          ingredientName: ingredient?.name,
+          ingredientQuantity: ingredient?.quantity,
+          ingredientUnit: ingredient?.unit,
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
   }
 
   @override
@@ -96,22 +143,26 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                     ],
                   ),
                   const SizedBox(height: 12),
-                  AnimatedBuilder(
-                    animation: _controller,
-                    builder: (context, _) => SizedBox(
-                      height: 320,
-                      width: double.infinity,
-                      child: CustomPaint(
-                        painter: CookingActionPainter(
-                          progress: _controller.value,
-                          action: CookingActionDetector.actionAtProgress(
-                            instruction,
-                            _controller.value,
-                          ),
-                          instruction: instruction,
-                        ),
-                        child: const SizedBox.expand(),
-                      ),
+                  SizedBox(
+                    height: 320,
+                    width: double.infinity,
+                    child: FutureBuilder<Uint8List?>(
+                      future: _illustrationFuture,
+                      builder: (context, snapshot) {
+                        final aiImage = snapshot.data;
+                        if (aiImage != null) {
+                          return Image.memory(
+                            aiImage,
+                            fit: BoxFit.contain,
+                            gaplessPlayback: true,
+                            errorBuilder: (_, __, ___) => _fallbackIllustration(
+                              instruction,
+                              plan,
+                            ),
+                          );
+                        }
+                        return _fallbackIllustration(instruction, plan);
+                      },
                     ),
                   ),
                   const SizedBox(height: 22),
@@ -135,8 +186,27 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                     ),
                   ),
                   const SizedBox(height: 12),
+                  Text(
+                    plan.stageLabel,
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    plan.whatYouAreDoing,
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w700,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   const Text(
-                    'ACTION SHOWN',
+                    'HOW TO DO IT',
                     style: TextStyle(
                       color: AppColors.muted,
                       fontSize: 11,
@@ -144,22 +214,37 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                       letterSpacing: 1.1,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  AnimatedBuilder(
-                    animation: _controller,
-                    builder: (context, _) => Text(
-                      CookingActionDetector.label(
-                        CookingActionDetector.actionAtProgress(
-                          instruction,
-                          _controller.value,
-                        ),
-                      ),
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  const SizedBox(height: 5),
+                  Text(
+                    plan.howTo,
+                    style: const TextStyle(height: 1.45),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'YOU ARE READY WHEN',
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.1,
                     ),
                   ),
+                  const SizedBox(height: 5),
+                  Text(
+                    plan.completionCue,
+                    style: const TextStyle(height: 1.4),
+                  ),
+                  if (plan.safetyNote != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      plan.safetyNote!,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
