@@ -51,6 +51,53 @@ void main() {
       expect(plan.completionCue, contains('texture'));
     });
 
+
+    test('builds distinct whole-recipe profiles instead of one shared flow', () {
+      const friedRice = Recipe(
+        id: 'fried-rice',
+        title: 'Egg Fried Rice',
+        description: 'Rice stir-fried with egg.',
+        instructions: [
+          'Scramble the egg in a hot wok.',
+          'Add rice and stir-fry until the grains separate.',
+          'Season and toss to combine.',
+        ],
+        ingredients: [
+          RecipeIngredient(name: 'Rice', quantity: 2, unit: 'cups'),
+          RecipeIngredient(name: 'Egg', quantity: 2, unit: 'pcs'),
+        ],
+      );
+      const steamedEgg = Recipe(
+        id: 'steamed-egg',
+        title: 'Chinese Steamed Egg',
+        description: 'Silky steamed egg custard.',
+        instructions: [
+          'Beat eggs with warm water and strain.',
+          'Steam gently until just set.',
+        ],
+        ingredients: [
+          RecipeIngredient(name: 'Egg', quantity: 2, unit: 'pcs'),
+          RecipeIngredient(name: 'Water', quantity: 1, unit: 'cup'),
+        ],
+      );
+
+      final friedProfile = CulinaryRecipeProfile.analyse(friedRice);
+      final steamedProfile = CulinaryRecipeProfile.analyse(steamedEgg);
+      final steamPlan = CulinaryTutorialDirector.plan(
+        recipe: steamedEgg,
+        stepIndex: 1,
+        instruction: steamedEgg.instructions[1],
+        ingredients: steamedEgg.ingredients,
+      );
+
+      expect(friedProfile.method, RecipeCookingMethod.stirFry);
+      expect(friedProfile.workflow, contains(CookingAction.fry));
+      expect(steamedProfile.method, RecipeCookingMethod.steam);
+      expect(steamPlan.action, CookingAction.steam);
+      expect(steamPlan.foodState, 'steaming');
+      expect(steamPlan.visualDirection, contains('WHOLE-RECIPE METHOD: STEAMING'));
+    });
+
     test('does not invent ingredient names when none are matched', () {
       final plan = CulinaryTutorialDirector.plan(
         recipe: recipe,
