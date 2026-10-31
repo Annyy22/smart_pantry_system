@@ -102,7 +102,7 @@ class CulinaryTutorialDirector {
         .first
         .trim();
     if (firstSentence.isNotEmpty && firstSentence.length <= 58) {
-      return firstSentence.replaceFirst(
+      return firstSentence.replaceFirstMapped(
         RegExp(r'^[a-z]'),
         (match) => match.group(0)!.toUpperCase(),
       );
