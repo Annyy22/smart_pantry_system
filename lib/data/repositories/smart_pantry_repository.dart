@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/services/authenticated_mutation_executor.dart';
 import '../models/models.dart';
 import '../services/health_connect_service.dart';
 import '../services/local_db_service.dart';
@@ -41,36 +42,29 @@ class SmartPantryRepository {
   /// Runs an authenticated Pantry mutation with one safe token refresh.
   /// The operation is retried only when the server explicitly rejects an
   /// expired JWT; refresh failures are surfaced instead of being swallowed.
-  Future<T> _executeWithAuthRetry<T>(Future<T> Function() action) async {
-    Future<void> refreshIfNeeded() async {
-      final session = _client.auth.currentSession;
-      if (session == null) {
-        throw const AuthException('Your session has expired. Please sign in again.');
-      }
-      if (session.isExpired) {
-        final refreshed = await _client.auth.refreshSession();
-        if (refreshed.session == null) {
-          throw const AuthException('Your session could not be refreshed. Please sign in again.');
-        }
-      }
-    }
+  Future<T> _executeWithAuthRetry<T>(Future<T> Function() action) {
+    const executor = AuthenticatedMutationExecutor();
 
-    await refreshIfNeeded();
-    try {
-      return await action();
-    } catch (error) {
-      final message = error.toString().toLowerCase();
-      final isExpiredToken = message.contains('jwt expired') ||
-          message.contains('token expired') ||
-          message.contains('pgrst301');
-      if (!isExpiredToken) rethrow;
+    Future<bool> ensureFreshSession() async {
+      final session = _client.auth.currentSession;
+      if (session == null) return false;
+      if (!session.isExpired) return true;
 
       final refreshed = await _client.auth.refreshSession();
-      if (refreshed.session == null) {
-        throw const AuthException('Your session has expired. Please sign in again.');
-      }
-      return await action();
+      return refreshed.session != null;
     }
+
+    Future<bool> refreshAfterJwtRejection() async {
+      if (_client.auth.currentSession == null) return false;
+      final refreshed = await _client.auth.refreshSession();
+      return refreshed.session != null;
+    }
+
+    return executor.run<T>(
+      ensureFreshSession: ensureFreshSession,
+      refreshAfterJwtRejection: refreshAfterJwtRejection,
+      action: action,
+    );
   }
 
   String get _userId {
