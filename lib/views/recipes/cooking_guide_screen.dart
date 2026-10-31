@@ -39,7 +39,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
       recipe: widget.recipe,
       stepIndex: _step,
       instruction: instruction,
-      plan: _planForStep(_step),
+      plan: plan,
     );
   }
 
@@ -102,6 +102,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
     }
 
     final instruction = instructions[_step];
+    final plan = _planForStep(_step);
 
     return Scaffold(
       backgroundColor: AppColors.cream,
@@ -199,7 +200,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                   Text(
                     plan.whatYouAreDoing,
                     style: const TextStyle(
-                      color: const Color(0xFF28231F),
+                      color: Color(0xFF28231F),
                       fontWeight: FontWeight.w700,
                       height: 1.35,
                     ),
