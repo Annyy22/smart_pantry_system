@@ -469,27 +469,64 @@ class SmartPantryRepository {
     return fuzzy?['id'] as String?;
   }
 
-  Future<List<String>> recognizeIngredient(Uint8List bytes, String mimeType) async {
-    try {
-      final response = await _executeWithAuthRetry(
-        () => _client.functions.invoke(
-          'recognize-ingredients',
-          body: {'mimeType': mimeType, 'imageBase64': base64Encode(bytes)},
-        ),
-      ).timeout(const Duration(seconds: 8));
-
-      if (response.status >= 200 && response.status < 300) {
-        final data = Map<String, dynamic>.from(response.data as Map);
-        final ingredients = List<String>.from(data['ingredients'] ?? const []);
-        if (ingredients.isNotEmpty) return ingredients;
-      }
-    } catch (e) {
-      debugPrint('Supabase Edge Function recognize-ingredients failed: $e');
+  Future<List<String>> recognizeIngredient(
+    Uint8List bytes,
+    String mimeType,
+  ) async {
+    if (bytes.isEmpty) {
+      throw const FormatException('The selected photo is empty. Choose another photo.');
     }
 
-    // Never invent scan results: the Pantry review screen treats returned
-    // names as detected groceries and may save them to the user's inventory.
-    return const [];
+    // Gemini image analysis can take longer than a normal database request,
+    // especially on a cold Edge Function start. Eight seconds caused valid
+    // photos to be reported as "no food detected" when the request timed out.
+    final response = await _executeWithAuthRetry(
+      () => _client.functions.invoke(
+        'recognize-ingredients',
+        body: {
+          'mimeType': mimeType,
+          'imageBase64': base64Encode(bytes),
+        },
+      ),
+    ).timeout(
+      const Duration(seconds: 35),
+      onTimeout: () => throw TimeoutException(
+        'Food recognition is taking longer than expected. Please try again.',
+      ),
+    );
+
+    final rawData = response.data;
+    final data = rawData is Map
+        ? Map<String, dynamic>.from(rawData)
+        : <String, dynamic>{};
+
+    if (response.status < 200 || response.status >= 300) {
+      final message = data['error']?.toString();
+      throw Exception(
+        message?.isNotEmpty == true
+            ? message
+            : 'The food recognition service failed (HTTP ${response.status}). Please try again.',
+      );
+    }
+
+    final rawIngredients = data['ingredients'];
+    if (rawIngredients is! List) {
+      throw const FormatException(
+        'The recognition service returned an invalid result. Please try again.',
+      );
+    }
+
+    final ingredients = rawIngredients
+        .whereType<String>()
+        .map((name) => name.trim())
+        .where((name) => name.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+
+    // An empty list now means the model completed successfully but genuinely
+    // found no identifiable food. Provider/network failures are not converted
+    // into a misleading "no food detected" result.
+    return ingredients;
   }
 
   Future<List<ShoppingItem>> getShoppingItems() async {
