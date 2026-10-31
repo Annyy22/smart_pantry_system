@@ -85,6 +85,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
           ingredientName: ingredient?.name,
           ingredientQuantity: ingredient?.quantity,
           ingredientUnit: ingredient?.unit,
+          foodState: plan.foodState,
         ),
         child: const SizedBox.expand(),
       ),
@@ -177,6 +178,35 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                     ),
                   ),
                   const SizedBox(height: 5),
+                  if (plan.ingredients.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    const Text(
+                      'INGREDIENTS FOR THIS STEP',
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.1,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: plan.ingredients.map((item) {
+                        final amount = item.quantity == item.quantity.roundToDouble()
+                            ? item.quantity.toInt().toString()
+                            : item.quantity.toString();
+                        final quantity = item.unit.trim().isEmpty
+                            ? amount
+                            : '$amount ${item.unit}';
+                        return Chip(
+                          label: Text('${item.name} · $quantity'),
+                          visualDensity: VisualDensity.compact,
+                        );
+                      }).toList(),
+                    ),
+                  ],
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 300),
                     child: Text(
@@ -188,7 +218,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    plan.stageLabel,
+                    '${plan.recipeProfile.methodLabel}  ·  ${plan.stageLabel}',
                     style: const TextStyle(
                       color: AppColors.primary,
                       fontSize: 11,
