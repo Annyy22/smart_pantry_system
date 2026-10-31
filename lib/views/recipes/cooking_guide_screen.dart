@@ -199,7 +199,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                   Text(
                     plan.whatYouAreDoing,
                     style: const TextStyle(
-                      color: AppColors.ink,
+                      color: const Color(0xFF28231F),
                       fontWeight: FontWeight.w700,
                       height: 1.35,
                     ),
