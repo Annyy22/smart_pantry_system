@@ -130,35 +130,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     return const <RecipeIngredient>[];
   }
 
-  String _guidance(CookingAction action) => switch (action) {
-    CookingAction.crackEgg =>
-      'Crack on a flat surface, open over the bowl and check for shell pieces.',
-    CookingAction.pound =>
-      'Use a pestle to press and pound the garlic and chillies against the mortar. Rotate between strokes until the pieces form a coarse, juicy paste.',
-    CookingAction.season =>
-      'Add seasoning gradually, distribute it evenly, then taste before adding more.',
-    CookingAction.fry =>
-      'Keep the pan at the required heat and watch the colour change shown in the illustration.',
-    CookingAction.chop =>
-      'Use a stable board, curl your fingertips back and make even cuts.',
-    CookingAction.mix =>
-      'Move around the full bowl so ingredients combine evenly, including the bottom.',
-    CookingAction.pour =>
-      'Pour gradually and watch the amount so the mixture does not become too wet.',
-    CookingAction.boil =>
-      'Watch the bubbles and reduce the heat if the instruction calls for a simmer.',
-    CookingAction.bake =>
-      'Preheat first when required and avoid opening the oven repeatedly while cooking.',
-    CookingAction.steam =>
-      'Keep enough water below the steamer and avoid lifting the lid too often.',
-    CookingAction.wash =>
-      'Rinse thoroughly and drain excess water before moving to the next step.',
-    CookingAction.serve =>
-      'Plate carefully, add the final garnish and check the serving temperature.',
-    CookingAction.prepare =>
-      'Read the full instruction first, prepare the needed ingredients, then complete the action.',
-  };
-
   Future<void> _deductPantryIngredients() async {
     final pantry = context.read<PantryViewModel>();
     await pantry.load();
@@ -342,6 +313,13 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     ),
                   ],
                   const SizedBox(height: 4),
+                  Text(
+                    plan.title,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, color: AppColors.ink),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(plan.technique, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .9, color: AppColors.muted)),
+                  const SizedBox(height: 10),
                   AnimatedBuilder(
                     animation: _traceController,
                     builder: (context, _) => SizedBox(
