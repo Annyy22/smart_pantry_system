@@ -148,7 +148,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                   SizedBox(
                     height: 320,
                     width: double.infinity,
-                    child: FutureBuilder<Uint8List?>(
+                    child: FutureBuilder<CookingIllustrationResult?>(
                       future: _illustrationFuture,
                       builder: (context, snapshot) {
                         final illustration = snapshot.data;
