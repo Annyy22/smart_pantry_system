@@ -1,39 +1,61 @@
-# Recipe-aware Cooking Guide direction
+# Recipe-aware Cooking Guide
 
-The Cooking Guide now derives a per-step direction from the selected recipe and the
-current instruction. The local director provides a stable primary cooking technique,
-a step heading, plain-language action guidance, tools, a completion cue, optional
-safety guidance, and a scene brief for the existing 2D painter.
+The active recipe-detail route opens `EnhancedCookingGuideScreen`. This screen uses
+the local Culinary Tutorial Director, the Supabase
+`generate-cooking-illustration` Edge Function, Gemini scene planning, Gemini image
+generation, and Flutter's action-specific CustomPainter animation.
 
 ## Runtime flow
 
-1. Load the latest recipe and its ordered instruction list.
-2. Match only explicitly mentioned recipe ingredients to the current instruction.
-   Ambiguous or unmatched ingredients are omitted rather than guessed.
-3. Classify the physical cooking technique. Specific techniques take precedence
-   over generic verbs such as "add" so "add tofu and fry" is directed as frying.
-4. Keep one primary scene for the step. The painter animates that action instead
-   of cycling through several unrelated scenes during one instruction.
-5. Present the step title, technique, instruction, how-to guidance, tools,
-   completion cue, and relevant safety note to the user.
+1. Load the latest recipe and its ordered instruction list from Supabase.
+2. Build a deterministic local step plan from the recipe, current instruction,
+   matched ingredients, cooking technique, tools, food state and completion cue.
+3. Send the complete recipe context to the Edge Function: recipe title, all
+   ingredients with quantity/unit/preparation, all ordered instructions, the
+   current step, adjacent steps, local action and visual direction.
+4. The Edge Function first calls Gemini text reasoning to produce a structured
+   Scene Specification: physical action, specific utensils, ingredient states,
+   cooking method, heat, environment, camera angle, starting state, motion and
+   ending state.
+5. The Edge Function validates ingredient names against the recipe ingredient
+   list/current instruction, then builds a concrete image prompt from the scene.
+6. Gemini image generation creates one recipe- and step-specific picture-book
+   illustration.
+7. Flutter reads the returned Scene Specification and uses its action to select
+   the matching motion overlay. The generated image supplies the recognizable
+   food, cookware and scene; CustomPainter supplies moving action cues.
+8. If AI generation is unavailable, the full local CustomPainter scene remains
+   animated as the fallback. The guide does not block the user on image generation.
 
-## Visual direction contract
+## Visual and motion contract
 
-The director creates a scene brief tied to the recipe title, exact step text,
-matched ingredients, tools, cooking action, and the existing Japanese retro
-picture-book art direction. A future image-generation worker can use this brief
-to generate a dedicated asset keyed by recipe ID, recipe version, and step ID.
+- One coherent primary action is shown for each instruction.
+- Use a specific vessel/tool rather than an ambiguous generic container.
+- Preserve recipe ingredient identity and physical state.
+- Keep the current step authoritative; adjacent steps provide continuity only.
+- Do not add ingredients, garnish, labels, unrelated props or abstract shapes.
+- Keep the existing Japanese light-retro picture-book direction: bold imperfect
+  black outlines, warm softly saturated colours, subtle paper grain, flat shadow
+  blocks and a clean pale background.
+- AI-generated static artwork and Flutter motion are complementary layers, not
+  alternatives. The AI image must not disable the action animation.
 
-## Important current limitation
+## Important limitations
 
-This implementation improves local action classification and the existing
-CustomPainter scene selection. It does not yet call an image-generation model,
-persist generated illustration files, or run an independent multimodal image
-review. The scene brief is the deterministic input contract for those later
-server-side capabilities. Do not label a generated image as approved until an
-independent visual check has actually passed.
+- The returned Scene Specification is structured AI output, not a guarantee that
+  every visual detail is correct.
+- The generated image is not independently inspected by a vision-based quality
+  gate yet. Do not label it as visually verified or approved.
+- The current Flutter illustration cache is in-memory only. Generated assets are
+  not yet persisted per recipe/step in Supabase Storage or a database table.
+- The local CustomPainter is a deterministic motion layer, not a full physics
+  simulation or generated video. It animates recognizable action cues such as
+  stirring, chopping, pouring, seasoning, simmering and steaming.
 
 ## Verification
 
-Unit tests cover technique precedence, pounding scene direction, and the rule
-against inventing ingredients when ingredient matching is ambiguous.
+The existing Culinary Tutorial Director tests cover technique precedence,
+pounding scene direction, recipe-specific cooking profiles and avoiding
+unmatched ingredients. Flutter analysis, test execution, Edge Function type
+checking, deployed-function verification and on-device visual review must still
+pass before this change is considered production-verified.
