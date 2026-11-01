@@ -142,6 +142,7 @@ Deno.serve(async (req) => {
     let response: Response | null = null;
     let lastNetworkError = '';
     let lastProviderDetail = '';
+    let lastProviderStatus = 0;
 
     for (const candidate of models) {
       model = candidate;
@@ -197,15 +198,12 @@ Deno.serve(async (req) => {
         if (response?.ok) break;
         const status = response?.status ?? 0;
         if (response && status >= 400) {
+          lastProviderStatus = status;
           lastProviderDetail = (await response.clone().text()).slice(0, 800);
         }
         // Key, request and quota errors are not fixed by switching models.
         if (status === 400 || status === 401 || status === 403 || status === 429) break;
-        // One short backoff handles transient 503s and brief connection resets.
-        if (attempt === 0 && (!response || status >= 500 || status === 0)) {
-          await new Promise((resolve) => setTimeout(resolve, 350));
-          continue;
-        }
+        // Move directly to the next model on transient provider/network failures.
         break;
       }
       if (response?.ok) break;
@@ -215,12 +213,16 @@ Deno.serve(async (req) => {
     }
 
     if (!response) {
+      const providerUnavailable = lastProviderStatus >= 500;
       return reply({
-        error: 'Gemini could not be reached after trying the available vision models. Please try again shortly.',
-        code: 'GEMINI_NETWORK_UNAVAILABLE',
+        error: providerUnavailable
+          ? 'Gemini vision models are temporarily unavailable. Please try again shortly.'
+          : 'The recognition service could not connect to Gemini. Please try again shortly.',
+        code: providerUnavailable ? 'GEMINI_PROVIDER_UNAVAILABLE' : 'GEMINI_NETWORK_UNAVAILABLE',
         retryable: true,
         attemptedModels,
-        detail: lastNetworkError.slice(0, 240) || lastProviderDetail,
+        providerStatus: lastProviderStatus || undefined,
+        detail: lastProviderDetail || lastNetworkError.slice(0, 240),
       }, 503);
     }
     if (!response.ok) {
