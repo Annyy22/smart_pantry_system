@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/services/culinary_tutorial_director.dart';
-import '../../core/services/cooking_action.dart';
 import '../../core/services/hybrid_cooking_illustration_service.dart';
 import '../../core/utils/unit_converter.dart';
 import '../../data/models/models.dart';
@@ -25,21 +24,15 @@ class EnhancedCookingGuideScreen extends StatefulWidget {
       _EnhancedCookingGuideScreenState();
 }
 
-class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
-    with SingleTickerProviderStateMixin {
+class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen> {
   int _step = 0;
   late Recipe _recipe;
   bool _isRefreshing = false;
-  late final AnimationController _traceController;
-  late Future<CookingIllustrationResult?> _illustrationFuture;
+  late Future<CookingIllustrationResult> _illustrationFuture;
 
   @override
   void initState() {
     super.initState();
-    _traceController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2200),
-    )..repeat();
     _recipe = widget.recipe;
     _illustrationFuture = _requestIllustration();
     _refreshRecipeFromSupabase();
@@ -47,7 +40,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
 
   @override
   void dispose() {
-    _traceController.dispose();
     super.dispose();
   }
 
@@ -80,20 +72,18 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     setState(() {
       _step = index.clamp(0, _recipe.instructions.length - 1).toInt();
     });
-    _traceController
-      ..reset()
-      ..repeat();
     _illustrationFuture = _requestIllustration();
   }
 
-  Future<CookingIllustrationResult?> _requestIllustration() {
-    if (_recipe.instructions.isEmpty) return Future.value(null);
-    final mentioned = _mentionedIngredients;
+  Future<CookingIllustrationResult> _requestIllustration() {
+    if (_recipe.instructions.isEmpty) {
+      return Future.error(StateError('This recipe has no cooking instructions.'));
+    }
     final plan = CulinaryTutorialDirector.plan(
       recipe: _recipe,
       stepIndex: _step,
       instruction: _instruction,
-      ingredients: mentioned,
+      ingredients: _recipe.ingredients,
     );
     return HybridCookingIllustrationService.instance.generate(
       recipe: _recipe,
@@ -240,13 +230,13 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       );
     }
 
-    final mentioned = _mentionedIngredients;
     final plan = CulinaryTutorialDirector.plan(
       recipe: _recipe,
       stepIndex: _step,
       instruction: _instruction,
-      ingredients: mentioned,
+      ingredients: _recipe.ingredients,
     );
+    final mentioned = plan.ingredients;
     final progress = (_step + 1) / instructions.length;
 
     return Scaffold(
@@ -347,90 +337,63 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                   const SizedBox(height: 6),
                   Text(plan.technique, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .9, color: AppColors.muted)),
                   const SizedBox(height: 10),
-                  AnimatedBuilder(
-                    animation: _traceController,
-                    builder: (context, _) => SizedBox(
-                      width: double.infinity,
-                      height: 330,
-                      child: FutureBuilder<CookingIllustrationResult?>(
-                        future: _illustrationFuture,
-                        builder: (context, snapshot) {
-                          final illustration = snapshot.data;
-                          if (illustration != null) {
-                            final imageBytes = illustration.imageBytes;
-                            final sceneActionText = illustration.actionDescription;
-                            final sceneMotionText = illustration.motionDescription;
-                            final sceneAction = sceneActionText.isEmpty
-                                ? plan.action
-                                : CookingActionDetector.detect(
-                                    '$sceneActionText $sceneMotionText',
-                                  );
-                            return Stack(
-                              fit: StackFit.expand,
+                  SizedBox(
+                    width: double.infinity,
+                    height: 330,
+                    child: FutureBuilder<CookingIllustrationResult>(
+                      future: _illustrationFuture,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState != ConnectionState.done) {
+                          return const Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Image.memory(
-                                  imageBytes,
-                                  fit: BoxFit.contain,
-                                  gaplessPlayback: true,
-                                  errorBuilder: (_, __, ___) => CustomPaint(
-                                    painter: CookingActionPainter(
-                                      progress: _traceController.value,
-                                      action: plan.action,
-                                      instruction: _instruction,
-                                      ingredientName: mentioned.isEmpty
-                                          ? null
-                                          : mentioned.map((item) => item.name).join(', '),
-                                      ingredientQuantity: mentioned.isEmpty
-                                          ? null
-                                          : mentioned.first.quantity,
-                                      ingredientUnit: mentioned.isEmpty
-                                          ? null
-                                          : mentioned.first.unit,
-                                      foodState: plan.foodState,
-                                    ),
-                                  ),
-                                ),
-                                IgnorePointer(
-                                  child: CustomPaint(
-                                    painter: CookingActionPainter(
-                                      progress: _traceController.value,
-                                      action: sceneAction,
-                                      instruction: _instruction,
-                                      ingredientName: mentioned.isEmpty
-                                          ? null
-                                          : mentioned.map((item) => item.name).join(', '),
-                                      foodState: plan.foodState,
-                                      motionAnchorX: illustration.motionAnchorX,
-                                      motionAnchorY: illustration.motionAnchorY,
-                                      overlayOnly: true,
-                                    ),
-                                  ),
-                                ),
+                                CircularProgressIndicator(),
+                                SizedBox(height: 12),
+                                Text('Creating the step illustration…'),
                               ],
-                            );
-                          }
-
-                          // The local scene remains fully animated while the
-                          // AI scene is loading or unavailable.
-                          return CustomPaint(
-                            painter: CookingActionPainter(
-                              progress: _traceController.value,
-                              action: plan.action,
-                              instruction: _instruction,
-                              ingredientName: mentioned.isEmpty
-                                  ? null
-                                  : mentioned.map((item) => item.name).join(', '),
-                              ingredientQuantity: mentioned.isEmpty
-                                  ? null
-                                  : mentioned.first.quantity,
-                              ingredientUnit: mentioned.isEmpty
-                                  ? null
-                                  : mentioned.first.unit,
-                              foodState: plan.foodState,
                             ),
                           );
-                        },
-                      ),
+                        }
+                        if (snapshot.hasError || !snapshot.hasData) {
+                          return Container(
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: AppColors.paper,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: AppColors.ink.withValues(alpha: .18)),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.image_not_supported_outlined, size: 38),
+                                const SizedBox(height: 10),
+                                const Text(
+                                  'This step illustration could not be verified. The original recipe instruction is still shown below.',
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 12),
+                                OutlinedButton.icon(
+                                  onPressed: () => setState(() {
+                                    _illustrationFuture = _requestIllustration();
+                                  }),
+                                  icon: const Icon(Icons.refresh),
+                                  label: const Text('Try illustration again'),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+                        return Image.memory(
+                          snapshot.data!.imageBytes,
+                          fit: BoxFit.contain,
+                          gaplessPlayback: true,
+                          errorBuilder: (_, __, ___) => const Center(
+                            child: Text('The generated illustration could not be displayed. Please retry.'),
+                          ),
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -577,7 +540,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                   if (mentioned.isEmpty) ...[
                     const SizedBox(height: 14),
                     const Text(
-                      'No ingredient is explicitly named in this instruction. The guide will not guess or display an unrelated ingredient.',
+                      'This step continues with ingredients prepared earlier in the recipe.',
                       style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
                     ),
                   ],
