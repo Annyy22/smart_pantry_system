@@ -59,6 +59,31 @@ class CookingIllustrationResult {
     }
     return '';
   }
+
+  List<Map<String, String>> get ingredientStateChanges {
+    final value = sceneSpecification['ingredients'];
+    if (value is! List) return const <Map<String, String>>[];
+    return value.whereType<Map>().map((item) {
+      final name = (item['name'] ?? '').toString().trim();
+      final state = (item['state'] ?? '').toString().trim();
+      final quantity = (item['quantity'] ?? '').toString().trim();
+      return <String, String>{
+        'name': name,
+        'state': state,
+        if (quantity.isNotEmpty) 'quantity': quantity,
+      };
+    }).where((item) => item['name']!.isNotEmpty && item['state']!.isNotEmpty)
+      .take(5).toList(growable: false);
+  }
+
+  String get startingFoodState =>
+      (sceneSpecification['starting_state'] ?? '').toString().trim();
+
+  String get endingFoodState =>
+      (sceneSpecification['ending_state'] ?? '').toString().trim();
+
+  String get completionCue =>
+      (sceneSpecification['completion_cue'] ?? '').toString().trim();
 }
 
 /// Hybrid illustration provider:
