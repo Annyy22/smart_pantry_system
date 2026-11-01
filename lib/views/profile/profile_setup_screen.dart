@@ -440,23 +440,18 @@ class _IdentityAndAllergiesStep extends StatelessWidget {
           const Text('Dietary Identity',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
           const SizedBox(height: 10),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(
-                value: 'omnivore',
-                icon: Icon(Icons.restaurant),
-                label: Text('Omnivore'),
-              ),
-              ButtonSegment(
-                value: 'vegetarian',
-                icon: Icon(Icons.eco_outlined),
-                label: Text('Vegetarian'),
-              ),
-            ],
-            selected: {dietaryLifestyle},
-            onSelectionChanged: (values) =>
-                onLifestyleChanged(values.first),
-          ),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            ChoiceChip(label: const Text('Omnivore'), selected: dietaryLifestyle == 'omnivore',
+              onSelected: (_) => onLifestyleChanged('omnivore'),
+              selectedColor: const Color(0xFFDDF2E3), backgroundColor: const Color(0xFFF3F4F1),
+              checkmarkColor: const Color(0xFF176B3A), side: BorderSide.none, shape: const StadiumBorder(),
+              labelStyle: TextStyle(color: dietaryLifestyle == 'omnivore' ? const Color(0xFF176B3A) : const Color(0xFF525B53))),
+            ChoiceChip(label: const Text('Vegetarian'), selected: dietaryLifestyle == 'vegetarian',
+              onSelected: (_) => onLifestyleChanged('vegetarian'),
+              selectedColor: const Color(0xFFDDF2E3), backgroundColor: const Color(0xFFF3F4F1),
+              checkmarkColor: const Color(0xFF176B3A), side: BorderSide.none, shape: const StadiumBorder(),
+              labelStyle: TextStyle(color: dietaryLifestyle == 'vegetarian' ? const Color(0xFF176B3A) : const Color(0xFF525B53))),
+          ]),
           const SizedBox(height: 14),
           TextField(
             controller: restrictions,
@@ -886,19 +881,23 @@ class _PreferenceLevel extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: SegmentedButton<String>(
-                segments: [
-                  for (final entry in options.entries)
-                    ButtonSegment(
-                      value: entry.key,
-                      label: Text(entry.value),
-                    ),
-                ],
-                selected: {value},
-                onSelectionChanged: (values) => onChanged(values.first),
-                showSelectedIcon: false,
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: options.entries.map((entry) => ChoiceChip(
+                  label: Text(entry.value),
+                  selected: value == entry.key,
+                  onSelected: (_) => onChanged(entry.key),
+                  selectedColor: const Color(0xFFDDF2E3),
+                  backgroundColor: const Color(0xFFF3F4F1),
+                  checkmarkColor: const Color(0xFF176B3A),
+                  side: BorderSide.none,
+                  shape: const StadiumBorder(),
+                  labelStyle: TextStyle(color: value == entry.key ? const Color(0xFF176B3A) : const Color(0xFF525B53)),
+                )).toList(),
               ),
             ),
+
           ],
         ),
       );
