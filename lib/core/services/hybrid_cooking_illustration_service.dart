@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
@@ -86,10 +85,9 @@ class CookingIllustrationResult {
       (sceneSpecification['completion_cue'] ?? '').toString().trim();
 }
 
-/// Hybrid illustration provider:
-/// Requests a recipe/step-specific illustration from the Supabase Edge
-/// Function. No local painter fallback is used: an unverified illustration
-/// is reported to the screen instead of being represented as a valid guide.
+/// Hybrid scene planner. Gemini Text enriches the recipe-specific scene when
+/// configured; Flutter CustomPainter always draws the actual illustration.
+/// A local rule-based scene is returned whenever the network or Gemini fails.
 class HybridCookingIllustrationService {
   HybridCookingIllustrationService._();
 
@@ -162,64 +160,59 @@ class HybridCookingIllustrationService {
               'nextStep': stepIndex + 1 < recipe.instructions.length
                   ? recipe.instructions[stepIndex + 1]
                   : '',
-              'allInstructions': recipe.instructions,
             },
           )
-          .timeout(const Duration(seconds: 140));
+          .timeout(const Duration(seconds: 22));
 
       if (response.status < 200 || response.status >= 300 ||
           response.data is! Map) {
-        throw StateError(
-          'Cooking illustration Edge Function returned HTTP ${response.status}: ${response.data}',
-        );
+        throw StateError('Gemini scene planner returned HTTP ${response.status}.');
       }
 
       final data = Map<String, dynamic>.from(response.data as Map);
-      final encoded = data['imageBase64'];
-      if (encoded is! String || encoded.isEmpty) {
-        throw StateError(
-          'Cooking illustration response did not contain imageBase64. '
-          'Response keys: ${data.keys.join(', ')}',
-        );
-      }
-
-      final bytes = base64Decode(encoded);
-      if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
-        throw StateError(
-          'Cooking illustration image has an invalid size: ${bytes.length} bytes.',
-        );
-      }
-      final quality = data['qualityCheck'];
-      if (quality is! Map || quality['passed'] != true) {
-        throw StateError('The generated illustration did not pass visual quality checks: $quality');
-      }
       final rawScene = data['sceneSpecification'];
       final scene = rawScene is Map
           ? Map<String, dynamic>.from(rawScene)
-          : <String, dynamic>{};
-      if ((scene['action'] ?? '').toString().trim().isEmpty) {
-        debugPrint(
-          'Cooking illustration returned an image without a scene action. '
-          'Scene keys: ${scene.keys.join(', ')}',
-        );
-      } else {
-        debugPrint(
-          'Cooking illustration ready: action=${scene['action']}; '
-          'motion=${(scene['motion'] is List ? (scene['motion'] as List).join(' | ') : '')}',
-        );
-      }
+          : _localScene(plan, instruction);
       final result = CookingIllustrationResult(
-        imageBytes: bytes,
+        imageBytes: Uint8List(0),
         sceneSpecification: scene,
       );
       _memoryCache[cacheKey] = result;
       return result;
     } catch (error, stackTrace) {
-      // Do not disguise AI failure as a valid local animation.
-      debugPrint('Cooking illustration request failed: $error');
+      debugPrint('Gemini scene planner unavailable; using local painter plan: $error');
       debugPrintStack(stackTrace: stackTrace);
-      rethrow;
+      final result = CookingIllustrationResult(
+        imageBytes: Uint8List(0),
+        sceneSpecification: _localScene(plan, instruction),
+      );
+      _memoryCache[cacheKey] = result;
+      return result;
     }
+  }
+
+
+  Map<String, dynamic> _localScene(CulinaryStepPlan plan, String instruction) {
+    return {
+      'action': plan.technique,
+      'utensils': plan.tools,
+      'ingredients': plan.ingredients.map((item) => {
+        'name': item.name,
+        'state': item.note?.trim().isNotEmpty == true ? item.note : plan.foodState,
+        'quantity': '${item.quantity} ${item.unit}'.trim(),
+      }).toList(),
+      'cooking_method': plan.recipeProfile.methodLabel,
+      'heat_level': 'As specified in the recipe',
+      'environment': ['clean kitchen workspace', 'correct cookware visible'],
+      'camera_angle': 'three-quarter bird-eye close-up',
+      'starting_state': plan.ingredients.map((item) => item.name).join(', '),
+      'motion': [instruction],
+      'ending_state': plan.foodState,
+      'completion_cue': plan.completionCue,
+      'motion_anchor': {'x': 0.5, 'y': 0.51},
+      'visual_prompt': plan.visualDirection,
+    };
   }
 
   void clearCache() => _memoryCache.clear();
