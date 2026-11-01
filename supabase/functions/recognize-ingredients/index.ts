@@ -146,13 +146,13 @@ Deno.serve(async (req) => {
               temperature: 0.1,
               responseMimeType: 'application/json',
               responseJsonSchema: {
-                type: 'OBJECT',
+                type: 'object',
                 properties: {
                   ingredients: {
-                    type: 'ARRAY',
-                    items: { type: 'STRING' },
+                    type: 'array',
+                    items: { type: 'string' },
                   },
-                  confidence: { type: 'NUMBER' },
+                  confidence: { type: 'number' },
                 },
                 required: ['ingredients', 'confidence'],
                 propertyOrdering: ['ingredients', 'confidence'],
