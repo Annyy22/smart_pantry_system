@@ -438,8 +438,8 @@ class CookingActionPainter extends CustomPainter {
   /// supplies the physical motion so AI success never disables animation.
   void _paintMotionOverlay(Canvas canvas, Size size) {
     final c = Offset(
-      size.width * motionAnchorX.clamp(0.15, 0.85),
-      size.height * motionAnchorY.clamp(0.2, 0.82),
+      size.width * motionAnchorX.clamp(0.15, 0.85).toDouble(),
+      size.height * motionAnchorY.clamp(0.2, 0.82).toDouble(),
     );
     final t = progress.clamp(0.0, 1.0).toDouble();
     final ink = _ink(color: const Color(0xFF4A3328), width: 3);
