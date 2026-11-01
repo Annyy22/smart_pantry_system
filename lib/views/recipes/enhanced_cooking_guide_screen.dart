@@ -370,9 +370,23 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                 const Icon(Icons.image_not_supported_outlined, size: 38),
                                 const SizedBox(height: 10),
                                 const Text(
-                                  'This step illustration could not be verified. The original recipe instruction is still shown below.',
+                                  'This step illustration could not be verified. Your recipe instruction is still available below.',
                                   textAlign: TextAlign.center,
                                 ),
+                                if (snapshot.error != null) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    snapshot.error.toString().replaceFirst('Exception: ', ''),
+                                    maxLines: 5,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: AppColors.muted,
+                                      fontSize: 11,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(height: 12),
                                 OutlinedButton.icon(
                                   onPressed: () => setState(() {
