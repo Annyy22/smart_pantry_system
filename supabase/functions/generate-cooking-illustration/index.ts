@@ -33,6 +33,7 @@ type SceneSpecification = {
   motion: string[];
   ending_state: string;
   completion_cue: string;
+  motion_anchor: { x: number; y: number };
   visual_prompt: string;
 };
 
@@ -101,6 +102,14 @@ function buildScene(raw: Record<string, unknown>, allowedIngredients: Ingredient
     .filter((item): item is { name: string; state: string; quantity?: string } => item !== null)
     .slice(0, MAX_INGREDIENTS);
 
+  const rawAnchor = raw.motion_anchor && typeof raw.motion_anchor === 'object'
+    ? raw.motion_anchor as Record<string, unknown>
+    : {};
+  const anchorNumber = (value: unknown, fallback: number, min: number, max: number) =>
+    typeof value === 'number' && Number.isFinite(value)
+      ? Math.max(min, Math.min(max, value))
+      : fallback;
+
   return {
     action: text(raw.action, 180) || instruction,
     utensils: stringList(raw.utensils, 8),
@@ -113,6 +122,10 @@ function buildScene(raw: Record<string, unknown>, allowedIngredients: Ingredient
     motion: stringList(raw.motion, 8),
     ending_state: text(raw.ending_state, 300) || 'Show only the result explicitly described by this step.',
     completion_cue: text(raw.completion_cue, 240),
+    motion_anchor: {
+      x: anchorNumber(rawAnchor.x, 0.5, 0.15, 0.85),
+      y: anchorNumber(rawAnchor.y, 0.51, 0.2, 0.82),
+    },
     visual_prompt: text(raw.visual_prompt, MAX_PROMPT_LENGTH),
   };
 }
@@ -149,6 +162,7 @@ function buildImagePrompt(input: {
     `Environment: ${scene.environment.join('; ')}`,
     `Starting state: ${scene.starting_state}`,
     `Visible action: ${scene.motion.join('; ')}`,
+    `Animation focal point (normalized x,y from top-left): ${scene.motion_anchor.x.toFixed(2)}, ${scene.motion_anchor.y.toFixed(2)}.`,
     `Ending state: ${scene.ending_state}`,
     `Camera: ${scene.camera_angle}`,
     scene.visual_prompt,
@@ -185,7 +199,8 @@ async function planScene(apiKey: string, input: {
     'Use the supplied recipe stage and expected food state as context, but the exact current instruction remains authoritative.',
     'If a detail is not stated, choose the safest ordinary visual assumption and do not invent quantities, times or temperatures.',
     'Make the visual understandable to a beginner without reading the instruction.',
-    'Return JSON only with keys: action, utensils (string array), ingredients (array of {name,state,quantity}), cooking_method, heat_level, environment (string array), camera_angle, starting_state, motion (string array), ending_state, completion_cue, visual_prompt.',
+    'Return JSON only with keys: action, utensils (string array), ingredients (array of {name,state,quantity}), cooking_method, heat_level, environment (string array), camera_angle, starting_state, motion (string array), ending_state, completion_cue, motion_anchor ({x,y} normalized 0..1 coordinates of the actual contact point where the utensil meets the food or vessel), visual_prompt.',
+    'Choose motion_anchor to point at the physical action contact point in the planned illustration composition, not the image center by habit. x=0 is left and x=1 is right; y=0 is top and y=1 is bottom. Keep the point within x 0.15..0.85 and y 0.20..0.82.'
   ].join('\n');
 
   const context = {
