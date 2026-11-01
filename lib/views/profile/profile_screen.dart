@@ -477,6 +477,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: ['Malaysian', 'Chinese', 'Indian', 'Italian', 'Japanese']
               .map((value) {
                 return FilterChip(
+                  shape: const StadiumBorder(), side: BorderSide.none,
+                  backgroundColor: const Color(0xFFF3F4F1), selectedColor: const Color(0xFFDDF2E3),
+                  checkmarkColor: const Color(0xFF176B3A),
+                  labelStyle: TextStyle(color: _cuisines.contains(value) ? const Color(0xFF176B3A) : const Color(0xFF525B53), fontWeight: FontWeight.w600),
                   label: Text(value),
                   selected: _cuisines.contains(value),
                   onSelected: (selected) => setState(
@@ -498,6 +502,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           spacing: 8,
           children: ['breakfast', 'lunch', 'dinner', 'snack'].map((value) {
             return FilterChip(
+              shape: const StadiumBorder(), side: BorderSide.none,
+              backgroundColor: const Color(0xFFF3F4F1), selectedColor: const Color(0xFFDDF2E3),
+              checkmarkColor: const Color(0xFF176B3A),
+              labelStyle: TextStyle(color: _meals.contains(value) ? const Color(0xFF176B3A) : const Color(0xFF525B53), fontWeight: FontWeight.w600),
               label: Text(value),
               selected: _meals.contains(value),
               onSelected: (selected) => setState(
@@ -540,6 +548,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             'save_time': 'Save Time',
           }.entries.map((entry) {
             return FilterChip(
+              shape: const StadiumBorder(), side: BorderSide.none,
+              backgroundColor: const Color(0xFFF3F4F1), selectedColor: const Color(0xFFDDF2E3),
+              checkmarkColor: const Color(0xFF176B3A),
+              labelStyle: TextStyle(color: _goals.contains(entry.key) ? const Color(0xFF176B3A) : const Color(0xFF525B53), fontWeight: FontWeight.w600),
               label: Text(entry.value),
               selected: _goals.contains(entry.key),
               onSelected: (selected) => setState(
