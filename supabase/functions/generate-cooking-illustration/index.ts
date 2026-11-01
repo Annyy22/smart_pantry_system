@@ -270,7 +270,7 @@ async function inspectImage(
   return {
     passed: raw.passed === true,
     issues: stringList(raw.issues, 6),
-    correction: text(raw.correction, 600),
+    correction: text(raw.correction, 600) || 'Make the main ingredient, correct utensil or vessel, and exact physical action larger, more concrete, and unmistakable. Remove ambiguous or unrelated objects.',
   };
 }
 
@@ -437,7 +437,7 @@ Deno.serve(async (request) => {
       quality = {
         passed: false,
         issues: ['Visual quality could not be verified'],
-        correction: '',
+        correction: 'Regenerate once with a larger, clearer close-up of the exact ingredient, correct utensil or vessel, and physical action.',
       };
     }
 
