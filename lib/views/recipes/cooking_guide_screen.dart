@@ -148,53 +148,28 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                   SizedBox(
                     height: 320,
                     width: double.infinity,
-                    child: FutureBuilder<CookingIllustrationResult?>(
-                      future: _illustrationFuture,
-                      builder: (context, snapshot) {
-                        final illustration = snapshot.data;
-                        if (illustration != null) {
-                          final aiImage = illustration.imageBytes;
-                          final sceneActionText = illustration.actionDescription;
-                          final detectedSceneAction = sceneActionText.trim().isEmpty
-                              ? CookingAction.prepare
-                              : CookingActionDetector.detect(sceneActionText);
-                          final sceneAction = detectedSceneAction == CookingAction.prepare
-                              ? plan.action
-                              : detectedSceneAction;
-                          return Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Image.memory(
-                                aiImage,
-                                fit: BoxFit.contain,
-                                gaplessPlayback: true,
-                                errorBuilder: (_, __, ___) => _fallbackIllustration(
-                                  instruction,
-                                  plan,
-                                ),
-                              ),
-                              IgnorePointer(
-                                child: AnimatedBuilder(
-                                  animation: _controller,
-                                  builder: (context, _) => CustomPaint(
-                                    painter: CookingActionPainter(
-                                      progress: _controller.value,
-                                      action: sceneAction,
-                                      instruction: instruction,
-                                      ingredientName: plan.ingredients.isEmpty
-                                          ? null
-                                          : plan.ingredients.first.name,
-                                      foodState: plan.foodState,
-                                      overlayOnly: true,
-                                    ),
-                                    child: const SizedBox.expand(),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          );
-                        }
-                        return _fallbackIllustration(instruction, plan);
+                    child: TweenAnimationBuilder<double>(
+                      key: ValueKey('local-cooking-scene-${widget.recipe.id}-$_step'),
+                      tween: Tween<double>(begin: 0, end: 1),
+                      duration: const Duration(milliseconds: 2600),
+                      builder: (context, progress, _) {
+                        final mainIngredient = plan.ingredients.isEmpty
+                            ? null
+                            : plan.ingredients.first;
+                        return CustomPaint(
+                          painter: CookingActionPainter(
+                            progress: progress,
+                            action: plan.action,
+                            instruction: instruction,
+                            ingredientName: plan.ingredients
+                                .map((item) => item.name)
+                                .join(', '),
+                            ingredientQuantity: mainIngredient?.quantity,
+                            ingredientUnit: mainIngredient?.unit,
+                            foodState: plan.foodState,
+                          ),
+                          child: const SizedBox.expand(),
+                        );
                       },
                     ),
                   ),
