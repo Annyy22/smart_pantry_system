@@ -351,6 +351,7 @@ class _PantryScreenState extends State<PantryScreen> {
         SnackBar(content: Text(vm.error ?? 'Could not save the scanned items.')),
       );
     }
+    _closeScanOnly(context);
   }
 
   Future<List<String>?> _reviewScanResults(
@@ -562,7 +563,7 @@ class _PantryScreenState extends State<PantryScreen> {
   Widget build(BuildContext context) {
     if (widget.scanOnly) {
       return const Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.cream,
         body: Center(child: CircularProgressIndicator()),
       );
     }
