@@ -309,6 +309,7 @@ class CookingActionPainter extends CustomPainter {
     required this.action,
     required this.instruction,
     this.ingredientName,
+    this.ingredientNames = const [],
     this.ingredientQuantity,
     this.ingredientUnit,
     this.timerSeconds,
@@ -322,6 +323,7 @@ class CookingActionPainter extends CustomPainter {
   final CookingAction action;
   final String instruction;
   final String? ingredientName;
+  final List<String> ingredientNames;
   final double? ingredientQuantity;
   final String? ingredientUnit;
   final int? timerSeconds;
@@ -388,6 +390,7 @@ class CookingActionPainter extends CustomPainter {
         _paintRecognisableIngredient(canvas, size, center);
         _paintGentleActionAccent(canvas, size, center);
     }
+    _paintSupportingIngredients(canvas, size);
     _paintFoodStateCue(canvas, size, center);
   }
 
@@ -629,6 +632,67 @@ class CookingActionPainter extends CustomPainter {
     }
   }
 
+  /// A compact ingredient rail makes multi-ingredient steps visually explicit.
+  /// Each icon is drawn from the same ingredient-specific artwork used in the
+  /// main scene, rather than repeating generic coloured dots or cubes.
+  void _paintSupportingIngredients(Canvas canvas, Size size) {
+    final names = ingredientNames
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty)
+        .toList(growable: false);
+    if (names.length < 2) return;
+
+    final visible = names.take(5).toList(growable: false);
+    final gap = size.width / (visible.length + 1);
+    final y = size.height * .135;
+    for (var i = 0; i < visible.length; i++) {
+      final center = Offset(gap * (i + 1), y);
+      final plate = Rect.fromCenter(
+        center: center,
+        width: size.width * .125,
+        height: size.height * .105,
+      );
+      canvas.drawOval(
+        plate,
+        _ink(
+          color: const Color(0xFFFFF8EC),
+          width: 1,
+          style: PaintingStyle.fill,
+        ),
+      );
+      canvas.drawOval(plate, _ink(color: const Color(0xFFBCA58D), width: 1.4));
+
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.scale(.24);
+      _paintRecognisableIngredient(
+        canvas,
+        size,
+        Offset(0, size.height * .055),
+        rawName: visible[i],
+      );
+      canvas.restore();
+
+      final label = TextPainter(
+        text: TextSpan(
+          text: visible[i],
+          style: const TextStyle(
+            color: Color(0xFF51463D),
+            fontSize: 8.5,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+        ellipsis: '…',
+      )..layout(maxWidth: size.width / (visible.length + .35));
+      label.paint(
+        canvas,
+        Offset(center.dx - label.width / 2, center.dy + size.height * .062),
+      );
+    }
+  }
+
   void _paintFoodStateCue(Canvas canvas, Size size, Offset center) {
     final lower = foodState.toLowerCase();
     if (lower.contains('golden-brown')) {
@@ -801,8 +865,13 @@ class CookingActionPainter extends CustomPainter {
         Offset(cx + size.width * .15, cy - size.height * .045), grain);
   }
 
-  void _paintRecognisableIngredient(Canvas canvas, Size size, Offset c) {
-    final name = (ingredientName ?? instruction).toLowerCase();
+  void _paintRecognisableIngredient(
+    Canvas canvas,
+    Size size,
+    Offset c, {
+    String? rawName,
+  }) {
+    final name = (rawName ?? ingredientName ?? instruction).toLowerCase();
     final scale = math.min(size.width / 320, size.height / 300).clamp(.72, 1.2).toDouble();
     canvas.save();
     canvas.translate(c.dx, c.dy - size.height * .055);
