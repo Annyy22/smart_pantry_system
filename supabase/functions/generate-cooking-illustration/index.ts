@@ -347,7 +347,9 @@ async function planScene(apiKey: string, input: {
     recipe: input.recipeTitle,
     whole_recipe_method: input.method,
     all_ingredients: input.ingredients,
-    // Keep planner context focused: the current exact instruction plus its\n    // immediate neighbours is enough for continuity and reduces latency.\n    neighbouring_instructions: [input.previousStep, input.instruction, input.nextStep].filter(Boolean),
+    // Keep planner context focused: the current exact instruction plus its
+    // immediate neighbours is enough for continuity and reduces latency.
+    neighbouring_instructions: [input.previousStep, input.instruction, input.nextStep].filter(Boolean),
     previous_step: input.previousStep || null,
     current_step_number: input.stepIndex + 1,
     total_steps: input.stepCount,
