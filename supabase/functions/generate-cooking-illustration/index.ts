@@ -102,6 +102,22 @@ function buildScene(raw: Record<string, unknown>, allowedIngredients: Ingredient
     .filter((item): item is { name: string; state: string; quantity?: string } => item !== null)
     .slice(0, MAX_INGREDIENTS);
 
+  // Preserve every ingredient assigned by the deterministic Flutter Step Plan,
+  // even if Gemini omits one while describing the scene. QA must inspect all of them.
+  for (const required of allowedIngredients) {
+    if (!ingredients.some((item) =>
+      normaliseName(item.name) === normaliseName(required.name)
+    )) {
+      ingredients.push({
+        name: required.name,
+        state: required.preparation || 'as described in the exact recipe step',
+        ...(typeof required.quantity === 'number'
+          ? { quantity: [String(required.quantity), required.unit || ''].filter(Boolean).join(' ') }
+          : {}),
+      });
+    }
+  }
+
   const rawAnchor = raw.motion_anchor && typeof raw.motion_anchor === 'object'
     ? raw.motion_anchor as Record<string, unknown>
     : {};
@@ -148,7 +164,7 @@ function buildImagePrompt(input: {
   return [
     'Create ONE clear instructional cooking illustration for a mobile cooking guide.',
     'The image must teach a beginner what to physically do at a glance.',
-    'This is one single scene, not a collage, storyboard, infographic, photograph, or UI screenshot.',
+    'Create one coherent overhead cooking workspace. When the exact instruction contains multiple distinct actions, show each action clearly in its own physical vessel within that same workspace; this is not a decorative collage.',
     `Recipe: ${input.recipeTitle}.`,
     `Step: ${input.stepIndex + 1} of ${input.stepCount}.`,
     `Whole-recipe cooking method: ${input.method || 'follow the exact step'}.`,
@@ -168,7 +184,8 @@ function buildImagePrompt(input: {
     scene.visual_prompt,
     input.visualDirection,
     'Composition rules: use a close-up or first-person operation view; keep the actual food, utensil and contact point large and unmistakable; show the correct vessel (for example, a deep soup pot for simmering, a frying pan for pan-frying, a mortar for pounding).',
-    'Never use abstract geometric shapes, generic food icons, decorative unrelated backgrounds, unexplained props, invented garnish, labels, captions, lettering, numbers, watermarks, borders or UI controls.',
+    'Never use abstract geometric shapes, generic food icons, empty placeholder bowls, vague oval food shapes, decorative unrelated backgrounds, unexplained props, invented garnish, labels, captions, lettering, numbers, watermarks, borders or UI controls.',
+    'Every named ingredient must be recognisable as real food: cooked rice shows separate grains; egg yolks look like yellow yolks; beaten eggs are visible as a separate liquid mixture. Hands and utensils visibly contact the food while performing the described action.',
     'Art direction: Japanese light-retro picture-book illustration, hand-drawn bold imperfect black outlines, warm softly saturated colours, subtle paper grain, flat shadow blocks, clean white or very pale cream background, consistent 3/4 bird-eye view.',
   ].filter(Boolean).join('\n').slice(0, MAX_PROMPT_LENGTH);
 }
@@ -232,7 +249,9 @@ async function inspectImage(
               text: [
                 'You are a strict visual quality inspector for a beginner cooking tutorial.',
                 'Inspect the supplied illustration against the exact recipe step and scene specification.',
-                'PASS only if a beginner can identify the main ingredient(s), required utensil/vessel, and the exact physical action at a glance.',
+                'PASS only if a beginner can identify every required action, the actual food ingredients, their correct physical states, and the correct utensil/vessel at a glance.',
+                'For instructions containing multiple actions, FAIL if even one action is missing. For separate preparation tasks, require visibly separate bowls/vessels and distinguishable actions.',
+                'FAIL if a bowl or plate is empty when the instruction requires food, if rice is not recognisable as individual cooked grains, if egg yolks are not visibly coating rice when required, or if remaining eggs are not visibly beaten separately when required.',
                 'FAIL if the image is abstract, generic, visually ambiguous, shows the wrong food/tool/vessel/action, invents prominent ingredients, contradicts the food state, omits the main action, or contains text/UI.',
                 'Do not fail merely for harmless decorative differences or illustration style.',
                 `Recipe: ${recipeTitle}`,
@@ -292,7 +311,10 @@ async function planScene(apiKey: string, input: {
   const systemPrompt = [
     'You are a precise culinary process analyst and visual cooking director.',
     'Analyze the complete recipe context and the current instruction, then return one concrete visual scene specification.',
-    'The current step is authoritative. Do not illustrate a later step.',
+    'The exact current instruction is authoritative and must be followed literally. Do not omit any action in a multi-action instruction and do not illustrate a later step.',
+    'When the current instruction contains two distinct actions (for example coating rice with yolks AND beating remaining eggs), represent BOTH actions clearly in one coherent overhead composition using separate bowls or vessels where appropriate. Do not collapse them into a generic mixing scene.',
+    'Use only the supplied step-specific ingredient list for visible food. The complete recipe ingredient list is continuity context only, not permission to add unrelated ingredients.',
+    'Never use abstract placeholders: an empty bowl, an oval blob, a generic food shape or a utensil line cannot represent a named ingredient or action.',
     'Identify specific physical utensils, ingredients and their physical states, the exact action, cooking method, heat, environment, camera angle, starting state, visible motion and ending state.',
     'Use specific vessel names. Do not say generic container when the action requires a saucepan, deep soup pot, wok, frying pan, steamer, mixing bowl, mortar, chopping board, colander or baking tray.',
     'Only include ingredients present in the recipe ingredient list or explicitly named in the current instruction. Never invent garnish or extra ingredients.',
@@ -394,6 +416,10 @@ Deno.serve(async (request) => {
 
     if (!instruction || !visualDirection) {
       return new Response(JSON.stringify({ error: 'A recipe step and visual direction are required' }), { status: 400, headers });
+    }
+
+    if (ingredients.length === 0) {
+      return new Response(JSON.stringify({ error: 'No verified ingredients were assigned to this cooking step.' }), { status: 422, headers });
     }
 
     // First understand the recipe and current action. Only then ask the image
