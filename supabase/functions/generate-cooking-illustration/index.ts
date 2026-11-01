@@ -82,7 +82,7 @@ function localScene(input: {
 }
 
 Deno.serve(async (request) => {
-  if (request.method === 'OPTIONS') return new Response('ok', { status: 204, headers: cors });
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (request.method !== 'POST') return reply({ error: 'Method not allowed' }, 405);
 
   const startedAt = Date.now();
