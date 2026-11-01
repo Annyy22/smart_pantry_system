@@ -110,75 +110,90 @@ Deno.serve(async (req) => {
       return reply({ error: 'Photo is too large. Choose a smaller image.', code: 'IMAGE_TOO_LARGE' }, 413);
     }
 
+    // Use currently supported Flash vision models. Retry transient overload/network
+    // failures once per model before moving to the next model.
     const preferredModel = Deno.env.get('GEMINI_VISION_MODEL') || 'gemini-3.8-flash';
-    const fallbackModels = (Deno.env.get('GEMINI_VISION_FALLBACK_MODELS') ||
-      'gemini-3.6-flash,gemini-3.5-flash-lite')
+    const configuredFallbacks = (Deno.env.get('GEMINI_VISION_FALLBACK_MODELS') ||
+      'gemini-3.7-flash,gemini-3.5-flash-lite')
       .split(',')
       .map((value) => value.trim())
       .filter(Boolean);
-    const models = [...new Set([preferredModel, ...fallbackModels])];
+    const models = [...new Set([preferredModel, ...configuredFallbacks])];
     const attemptedModels: string[] = [];
     let model = preferredModel;
     let response: Response | null = null;
     let lastNetworkError = '';
+    let lastProviderDetail = '';
 
-    // A provider 503 is transient. Fail over to stable Flash models instead of
-    // returning immediately and forcing the user to take the photo again.
     for (const candidate of models) {
       model = candidate;
-      attemptedModels.push(candidate);
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 18_000);
-      try {
-        response = await fetch(
-          'https://generativelanguage.googleapis.com/v1beta/models/' +
-            encodeURIComponent(candidate) + ':generateContent?key=' + encodeURIComponent(apiKey),
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              contents: [{
-                role: 'user',
-                parts: [
-                  { text: prompt },
-                  { inline_data: { mime_type: mime, data: image } },
-                ],
-              }],
-              generationConfig: {
-                temperature: 0.1,
-                responseMimeType: 'application/json',
-                responseJsonSchema: {
-                  type: 'object',
-                  properties: {
-                    ingredients: {
-                      type: 'array',
-                      items: { type: 'string' },
+      for (let attempt = 0; attempt < 2; attempt++) {
+        attemptedModels.push(candidate + (attempt ? ':retry' : ''));
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 12_000);
+        try {
+          response = await fetch(
+            'https://generativelanguage.googleapis.com/v1beta/models/' +
+              encodeURIComponent(candidate) + ':generateContent?key=' + encodeURIComponent(apiKey),
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: controller.signal,
+              body: JSON.stringify({
+                contents: [{
+                  role: 'user',
+                  parts: [
+                    { text: prompt },
+                    { inline_data: { mime_type: mime, data: image } },
+                  ],
+                }],
+                generationConfig: {
+                  temperature: 0.1,
+                  responseMimeType: 'application/json',
+                  responseJsonSchema: {
+                    type: 'object',
+                    properties: {
+                      ingredients: { type: 'array', items: { type: 'string' } },
+                      confidence: { type: 'number' },
                     },
-                    confidence: { type: 'number' },
+                    required: ['ingredients', 'confidence'],
+                    propertyOrdering: ['ingredients', 'confidence'],
                   },
-                  required: ['ingredients', 'confidence'],
-                  propertyOrdering: ['ingredients', 'confidence'],
+                  maxOutputTokens: 512,
                 },
-                maxOutputTokens: 512,
-              },
-            }),
-          },
-        );
-      } catch (error) {
-        lastNetworkError = error instanceof Error ? error.message : String(error);
-        response = null;
-      } finally {
-        clearTimeout(timer);
+              }),
+            },
+          );
+        } catch (error) {
+          lastNetworkError = error instanceof Error ? error.message : String(error);
+          console.error('[recognize-ingredients] network failure', {
+            model: candidate,
+            attempt: attempt + 1,
+            detail: lastNetworkError.slice(0, 240),
+          });
+          response = null;
+        } finally {
+          clearTimeout(timer);
+        }
+
+        if (response?.ok) break;
+        const status = response?.status ?? 0;
+        if (response && status >= 400) {
+          lastProviderDetail = (await response.clone().text()).slice(0, 800);
+        }
+        // Key, request and quota errors are not fixed by switching models.
+        if (status === 400 || status === 401 || status === 403 || status === 429) break;
+        // One short backoff handles transient 503s and brief connection resets.
+        if (attempt === 0 && (!response || status >= 500 || status === 0)) {
+          await new Promise((resolve) => setTimeout(resolve, 350));
+          continue;
+        }
+        break;
       }
-
       if (response?.ok) break;
-
       const status = response?.status ?? 0;
-      // Don't retry authentication, invalid-request, or quota errors with
-      // another model: those usually affect the key/project, not the model.
       if (status === 400 || status === 401 || status === 403 || status === 429) break;
-      // Continue to the next model for provider 5xx, network failure or timeout.
+      response = null;
     }
 
     if (!response) {
@@ -187,7 +202,7 @@ Deno.serve(async (req) => {
         code: 'GEMINI_NETWORK_UNAVAILABLE',
         retryable: true,
         attemptedModels,
-        detail: lastNetworkError.slice(0, 240),
+        detail: lastNetworkError.slice(0, 240) || lastProviderDetail,
       }, 503);
     }
     if (!response.ok) {
