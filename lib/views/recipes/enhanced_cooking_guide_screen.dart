@@ -379,7 +379,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                       instruction: _instruction,
                                       ingredientName: mentioned.isEmpty
                                           ? null
-                                          : mentioned.first.name,
+                                          : mentioned.map((item) => item.name).join(', '),
                                       ingredientQuantity: mentioned.isEmpty
                                           ? null
                                           : mentioned.first.quantity,
@@ -398,7 +398,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                       instruction: _instruction,
                                       ingredientName: mentioned.isEmpty
                                           ? null
-                                          : mentioned.first.name,
+                                          : mentioned.map((item) => item.name).join(', '),
                                       foodState: plan.foodState,
                                       motionAnchorX: illustration.motionAnchorX,
                                       motionAnchorY: illustration.motionAnchorY,
@@ -419,7 +419,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                               instruction: _instruction,
                               ingredientName: mentioned.isEmpty
                                   ? null
-                                  : mentioned.first.name,
+                                  : mentioned.map((item) => item.name).join(', '),
                               ingredientQuantity: mentioned.isEmpty
                                   ? null
                                   : mentioned.first.quantity,
