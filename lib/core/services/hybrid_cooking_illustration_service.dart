@@ -33,13 +33,13 @@ class CookingIllustrationResult {
   double get motionAnchorX {
     final anchor = sceneSpecification['motion_anchor'];
     final value = anchor is Map ? anchor['x'] : null;
-    return value is num ? value.toDouble().clamp(0.15, 0.85) : 0.5;
+    return value is num ? value.toDouble().clamp(0.15, 0.85).toDouble() : 0.5;
   }
 
   double get motionAnchorY {
     final anchor = sceneSpecification['motion_anchor'];
     final value = anchor is Map ? anchor['y'] : null;
-    return value is num ? value.toDouble().clamp(0.2, 0.82) : 0.51;
+    return value is num ? value.toDouble().clamp(0.2, 0.82).toDouble() : 0.51;
   }
 
   String get utensilDescription {
