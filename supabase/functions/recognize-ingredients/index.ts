@@ -15,11 +15,52 @@ function reply(body: Record<string, unknown>, status = 200) {
 }
 
 function parseModelJson(raw: string): Record<string, unknown> {
-  const cleaned = raw.trim().replace(/^\`\`\`(?:json)?/i, '').replace(/\`\`\`$/, '').trim();
+  // Gemini may wrap JSON in Markdown or add harmless text around it.
+  // Extract the first complete JSON object while respecting quoted braces.
+  const cleaned = raw
+    .replace(/^\uFEFF/, '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  try {
+    const direct = JSON.parse(cleaned);
+    if (direct && typeof direct === 'object' && !Array.isArray(direct)) {
+      return direct as Record<string, unknown>;
+    }
+  } catch {
+    // Continue with balanced-object extraction below.
+  }
+
   const start = cleaned.indexOf('{');
-  const end = cleaned.lastIndexOf('}');
-  if (start < 0 || end <= start) throw new Error('Gemini returned invalid JSON');
-  return JSON.parse(cleaned.slice(start, end + 1));
+  if (start < 0) throw new Error('Gemini response did not contain a JSON object');
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < cleaned.length; i++) {
+    const char = cleaned[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === '\\\\') escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === '{') depth++;
+    else if (char === '}') {
+      depth--;
+      if (depth === 0) {
+        const parsed = JSON.parse(cleaned.slice(start, i + 1));
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('Gemini JSON must be an object');
+        }
+        return parsed as Record<string, unknown>;
+      }
+    }
+  }
+  throw new Error('Gemini returned incomplete JSON');
 }
 
 function modelErrorMessage(status: number): string {
@@ -104,6 +145,18 @@ Deno.serve(async (req) => {
             generationConfig: {
               temperature: 0.1,
               responseMimeType: 'application/json',
+              responseJsonSchema: {
+                type: 'OBJECT',
+                properties: {
+                  ingredients: {
+                    type: 'ARRAY',
+                    items: { type: 'STRING' },
+                  },
+                  confidence: { type: 'NUMBER' },
+                },
+                required: ['ingredients', 'confidence'],
+                propertyOrdering: ['ingredients', 'confidence'],
+              },
               maxOutputTokens: 512,
             },
           }),
@@ -140,7 +193,15 @@ Deno.serve(async (req) => {
     }
 
     const parsed = parseModelJson(answer);
-    const rawIngredients = Array.isArray(parsed.ingredients) ? parsed.ingredients : [];
+    if (!Array.isArray(parsed.ingredients)) {
+      console.error('[recognize-ingredients] invalid schema', Object.keys(parsed));
+      return reply({
+        error: 'Gemini could not return a valid ingredient list. Please try the photo again.',
+        code: 'INVALID_INGREDIENT_SCHEMA',
+        retryable: true,
+      }, 502);
+    }
+    const rawIngredients = parsed.ingredients;
     const ingredients = [...new Set(
       rawIngredients
         .filter((item: unknown): item is string => typeof item === 'string')
@@ -177,7 +238,7 @@ Deno.serve(async (req) => {
     }
     return reply({
       error: 'The recognition request could not be processed.',
-      code: 'RECOGNITION_REQUEST_FAILED',
+      code: message.includes('JSON') ? 'GEMINI_INVALID_JSON' : 'RECOGNITION_REQUEST_FAILED',
       detail: message.slice(0, 300),
       retryable: true,
     }, 502);
