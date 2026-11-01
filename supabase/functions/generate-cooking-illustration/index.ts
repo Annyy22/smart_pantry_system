@@ -13,6 +13,21 @@ const headers = {
 const MAX_PROMPT_LENGTH = 7000;
 const MAX_STEP_LENGTH = 900;
 const MAX_INGREDIENTS = 40;
+const GEMINI_REQUEST_TIMEOUT_MS = 25_000;
+
+async function callGemini(stage: string, url: string, init: RequestInit): Promise<Response> {
+  const startedAt = Date.now();
+  console.log(`[cooking-guide] ${stage}: started`);
+  try {
+    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(GEMINI_REQUEST_TIMEOUT_MS) });
+    console.log(`[cooking-guide] ${stage}: HTTP ${response.status} in ${Date.now() - startedAt}ms`);
+    return response;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    console.error(`[cooking-guide] ${stage}: failed after ${Date.now() - startedAt}ms: ${reason}`);
+    throw new Error(`${stage} request failed: ${reason}`);
+  }
+}
 
 type IngredientInput = {
   name: string;
@@ -194,7 +209,8 @@ function buildImagePrompt(input: {
 type ImagePayload = { imageBase64: string; mimeType: string };
 
 async function generateImage(apiKey: string, prompt: string): Promise<ImagePayload> {
-  const response = await fetch(
+  const response = await callGemini(
+    'image generation',
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${apiKey}`,
     {
       method: 'POST',
@@ -236,7 +252,8 @@ async function inspectImage(
   instruction: string,
   scene: SceneSpecification,
 ): Promise<ImageQuality> {
-  const response = await fetch(
+  const response = await callGemini(
+    'visual quality inspection',
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
     {
       method: 'POST',
@@ -342,7 +359,8 @@ async function planScene(apiKey: string, input: {
     locally_detected_tools: input.tools,
   };
 
-  const response = await fetch(
+  const response = await callGemini(
+    'recipe scene planning',
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
     {
       method: 'POST',
@@ -383,6 +401,8 @@ Deno.serve(async (request) => {
   }
 
   try {
+    const requestStartedAt = Date.now();
+    console.log('[cooking-guide] POST received');
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) {
       return new Response(JSON.stringify({ error: 'AI illustration is not configured' }), { status: 503, headers });
@@ -424,6 +444,7 @@ Deno.serve(async (request) => {
 
     // First understand the recipe and current action. Only then ask the image
     // model to draw the concrete scene returned by the planner.
+    console.log('[cooking-guide] validating request complete; planning scene');
     const sceneSpecification = await planScene(apiKey, {
       recipeTitle,
       instruction,
@@ -452,9 +473,11 @@ Deno.serve(async (request) => {
       foodState,
     });
 
+    console.log('[cooking-guide] scene planned; generating image');
     let image = await generateImage(apiKey, prompt);
     let quality: ImageQuality;
     try {
+      console.log('[cooking-guide] image generated; running visual QA');
       quality = await inspectImage(apiKey, image, recipeTitle, instruction, sceneSpecification);
     } catch (error) {
       console.error('Initial visual quality check failed:', error);
@@ -499,6 +522,7 @@ Deno.serve(async (request) => {
       }), { status: 422, headers });
     }
 
+    console.log(`[cooking-guide] success in ${Date.now() - requestStartedAt}ms; regenerated=${regenerationAttempted}`);
     return new Response(JSON.stringify({
       imageBase64: image.imageBase64,
       mimeType: image.mimeType,
@@ -506,7 +530,8 @@ Deno.serve(async (request) => {
       qualityCheck: { ...quality, regenerationAttempted },
     }), { headers });
   } catch (error) {
-    console.error('generate-cooking-illustration failed:', error);
-    return new Response(JSON.stringify({ error: 'Cooking scene generation failed' }), { status: 502, headers });
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('[cooking-guide] failed:', message);
+    return new Response(JSON.stringify({ error: 'Cooking scene generation failed', detail: message.slice(0, 500) }), { status: 502, headers });
   }
 });
