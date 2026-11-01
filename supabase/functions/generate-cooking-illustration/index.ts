@@ -41,7 +41,7 @@ function normalise(value: string): string {
 }
 
 function localScene(input: {
-  instruction: string; method: string; stage: string; foodState: string;
+  instruction: string; howTo: string; method: string; stage: string; foodState: string;
   visualDirection: string; tools: string[]; ingredients: IngredientInput[];
 }) {
   const ingredients = input.ingredients.map((item) => ({
@@ -66,6 +66,7 @@ function localScene(input: {
     : input.stage || 'PREPARATION';
   return {
     action,
+    how_to: input.howTo || input.instruction,
     utensils: input.tools,
     ingredients,
     cooking_method: input.method || 'As specified by the recipe',
@@ -100,6 +101,7 @@ Deno.serve(async (request) => {
     const stage = cleanText(body.stage, 100);
     const foodState = cleanText(body.foodState, 160);
     const visualDirection = cleanText(body.visualDirection, 5000);
+    const howTo = cleanText(body.howTo, 1200);
     const tools = cleanList(body.tools, 8);
     const ingredients: IngredientInput[] = Array.isArray(body.ingredients)
       ? body.ingredients.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
@@ -115,7 +117,7 @@ Deno.serve(async (request) => {
 
     if (!instruction) return reply({ error: 'A recipe instruction is required.' }, 400);
 
-    const baseInput = { instruction, method, stage, foodState, visualDirection, tools, ingredients };
+    const baseInput = { instruction, howTo, method, stage, foodState, visualDirection, tools, ingredients };
     const fallback = localScene(baseInput);
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) {
@@ -132,9 +134,9 @@ Deno.serve(async (request) => {
     const prompt = [
       'You are the Cooking Intelligence and Visual Director for a beginner cooking tutorial.',
       'Analyse this exact recipe step, not a generic cooking template.',
-      'Return one JSON object only with fields: action, utensils, ingredients, cooking_method, heat_level, environment, camera_angle, starting_state, motion, ending_state, completion_cue, motion_anchor, visual_prompt.',
+      'Return one JSON object only with fields: action, how_to, utensils, ingredients, cooking_method, heat_level, environment, camera_angle, starting_state, motion, ending_state, completion_cue, motion_anchor, visual_prompt.',
       'Use only ingredient names supplied in the recipe ingredient list. Do not invent ingredients, garnish, tools, temperatures, or timings.',
-      'The action must be one clear physical action the learner can see. State exact hand/utensil contact and how the ingredient changes.',
+      'The action must be one clear physical action the learner can see. State exact hand/utensil contact and how the ingredient changes. how_to must be a short beginner-friendly explanation of only this step. Preserve the recipe facts; never invent quantities, timings, temperatures, or ingredients that are not supplied.',
       'For each ingredient return {name,state,quantity}. State must describe its visible physical form before or after this exact action.',
       'motion_anchor x and y must be normalized numbers between 0 and 1.',
       'visual_prompt must describe a single concrete scene: actual cookware, actual ingredient shapes, visible hands, action direction, contact point, food state, and a three-quarter bird-eye camera.',
@@ -144,6 +146,7 @@ Deno.serve(async (request) => {
       'Method: ' + method,
       'Stage: ' + stage,
       'Instruction: ' + instruction,
+      'Current safe teaching explanation: ' + howTo,
       'Ingredients allowed: ' + JSON.stringify(ingredients),
       'Tools allowed: ' + JSON.stringify(tools),
       'Visual direction: ' + visualDirection,
@@ -229,6 +232,7 @@ Deno.serve(async (request) => {
 
     const sceneSpecification = {
       action: cleanText(raw.action, 180) || fallback.action,
+      how_to: cleanText(raw.how_to, 900) || howTo || instruction,
       utensils: tools,
       ingredients: safeIngredients,
       cooking_method: cleanText(raw.cooking_method, 100) || method,
