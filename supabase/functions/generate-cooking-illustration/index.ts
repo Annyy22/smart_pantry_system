@@ -211,7 +211,7 @@ type ImagePayload = { imageBase64: string; mimeType: string };
 async function generateImage(apiKey: string, prompt: string): Promise<ImagePayload> {
   const response = await callGemini(
     'image generation',
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
     {
       method: 'POST',
       headers,
@@ -254,7 +254,7 @@ async function inspectImage(
 ): Promise<ImageQuality> {
   const response = await callGemini(
     'visual quality inspection',
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
     {
       method: 'POST',
       headers,
@@ -363,7 +363,7 @@ async function planScene(apiKey: string, input: {
 
   const response = await callGemini(
     'recipe scene planning',
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
     {
       method: 'POST',
       headers,
