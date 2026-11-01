@@ -356,6 +356,8 @@ class CookingActionPainter extends CustomPainter {
     this.timerSeconds,
     this.foodState = 'prepared',
     this.overlayOnly = false,
+    this.motionAnchorX = 0.5,
+    this.motionAnchorY = 0.51,
   });
 
   final double progress;
@@ -367,6 +369,8 @@ class CookingActionPainter extends CustomPainter {
   final int? timerSeconds;
   final String foodState;
   final bool overlayOnly;
+  final double motionAnchorX;
+  final double motionAnchorY;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -433,7 +437,10 @@ class CookingActionPainter extends CustomPainter {
   /// The AI image supplies the real utensils and ingredients; this painter
   /// supplies the physical motion so AI success never disables animation.
   void _paintMotionOverlay(Canvas canvas, Size size) {
-    final c = Offset(size.width * .5, size.height * .51);
+    final c = Offset(
+      size.width * motionAnchorX.clamp(0.15, 0.85),
+      size.height * motionAnchorY.clamp(0.2, 0.82),
+    );
     final t = progress.clamp(0.0, 1.0).toDouble();
     final ink = _ink(color: const Color(0xFF4A3328), width: 3);
     final accent = _ink(color: const Color(0xFFC8793D), width: 3);
