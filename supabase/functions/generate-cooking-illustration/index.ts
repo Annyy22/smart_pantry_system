@@ -13,7 +13,7 @@ const headers = {
 const MAX_PROMPT_LENGTH = 7000;
 const MAX_STEP_LENGTH = 900;
 const MAX_INGREDIENTS = 40;
-const GEMINI_REQUEST_TIMEOUT_MS = 55_000;
+const CLOUDFLARE_REQUEST_TIMEOUT_MS = 55_000;
 
 async function callGemini(stage: string, url: string, init: RequestInit): Promise<Response> {
   const startedAt = Date.now();
@@ -202,41 +202,76 @@ function buildImagePrompt(input: {
     'Never use abstract geometric shapes, generic food icons, empty placeholder bowls, vague oval food shapes, decorative unrelated backgrounds, unexplained props, invented garnish, labels, captions, lettering, numbers, watermarks, borders or UI controls.',
     'Every named ingredient must be recognisable as real food: cooked rice shows separate grains; egg yolks look like yellow yolks; beaten eggs are visible as a separate liquid mixture. Hands and utensils visibly contact the food while performing the described action.',
     'Art direction: Japanese light-retro picture-book illustration, hand-drawn bold imperfect black outlines, warm softly saturated colours, subtle paper grain, flat shadow blocks, clean white or very pale cream background, consistent 3/4 bird-eye view.',
-  ].filter(Boolean).join('\n').slice(0, MAX_PROMPT_LENGTH);
+  ].filter(Boolean).join('\n').slice(0, 2048);
 }
 
 
 type ImagePayload = { imageBase64: string; mimeType: string };
 
-async function generateImage(apiKey: string, prompt: string): Promise<ImagePayload> {
-  const response = await callGemini(
-    'image generation',
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
-    {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
-      }),
-    },
-  );
+class ProviderError extends Error {
+  constructor(message: string, public status: number, public detail: string) {
+    super(message);
+  }
+}
+
+async function callCloudflare(
+  stage: string,
+  accountId: string,
+  token: string,
+  model: string,
+  body: Record<string, unknown>,
+): Promise<Record<string, any>> {
+  const started = Date.now();
+  console.log(`[cooking-guide] ${stage}: started`);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 55000);
+  let response: Response;
+  try {
+    response = await fetch(
+      'https://api.cloudflare.com/client/v4/accounts/' + accountId + '/ai/run/' + model,
+      {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify(body),
+      },
+    );
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new ProviderError(stage + ' timed out', 504, 'Cloudflare Workers AI request timed out');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+  console.log(`[cooking-guide] ${stage}: HTTP ${response.status} in ${Date.now() - started}ms`);
   if (!response.ok) {
-    const detail = await response.text();
-    console.error('Gemini image generation failed:', response.status, detail.slice(0, 500));
-    throw new Error('Image generation provider failed');
+    const detail = (await response.text()).slice(0, 1200);
+    console.error(`[cooking-guide] ${stage} provider error:`, response.status, detail);
+    throw new ProviderError(stage + ' failed', response.status, detail);
   }
-  const result = await response.json();
-  const parts = result?.candidates?.[0]?.content?.parts ?? [];
-  const imagePart = parts.find((part: any) => typeof part?.inlineData?.data === 'string');
-  const imageBase64 = imagePart?.inlineData?.data;
-  if (typeof imageBase64 !== 'string' || imageBase64.length === 0) {
-    throw new Error('Image provider returned no illustration');
+  const envelope = await response.json();
+  if (envelope?.success === false || envelope?.errors?.length) {
+    throw new ProviderError(stage + ' failed', 502, JSON.stringify(envelope.errors).slice(0, 1000));
   }
-  return {
-    imageBase64,
-    mimeType: imagePart?.inlineData?.mimeType ?? 'image/png',
-  };
+  return envelope?.result ?? envelope;
+}
+
+type ImagePayload = { imageBase64: string; mimeType: string };
+
+async function generateImage(accountId: string, token: string, prompt: string): Promise<ImagePayload> {
+  const result = await callCloudflare(
+    'image generation',
+    accountId,
+    token,
+    '@cf/black-forest-labs/flux-1-schnell',
+    { prompt: prompt.slice(0, 2048), steps: 4 },
+  );
+  const imageBase64 = result?.image;
+  if (typeof imageBase64 !== 'string' || !imageBase64.length) {
+    throw new Error('Cloudflare image model returned no image data');
+  }
+  return { imageBase64, mimeType: 'image/jpeg' };
 }
 
 type ImageQuality = {
@@ -246,151 +281,49 @@ type ImageQuality = {
 };
 
 async function inspectImage(
-  apiKey: string,
+  accountId: string,
+  token: string,
   image: ImagePayload,
   recipeTitle: string,
   instruction: string,
   scene: SceneSpecification,
 ): Promise<ImageQuality> {
-  const response = await callGemini(
+  const question = [
+    'You are a strict quality inspector for a beginner cooking tutorial image.',
+    'Check whether the picture clearly shows the exact physical action, the correct named food ingredients in the correct state, and the correct utensil or vessel.',
+    'Fail if the main action is missing or ambiguous, food is replaced by abstract shapes, the wrong ingredient or tool is shown, or the image contradicts the instruction.',
+    'Do not fail for harmless style differences.',
+    'Recipe: ' + recipeTitle,
+    'Exact instruction: ' + instruction,
+    'Required action: ' + scene.action,
+    'Required utensils: ' + scene.utensils.join(', '),
+    'Required ingredients and states: ' + scene.ingredients.map((x) => x.name + ': ' + x.state).join('; '),
+    'Return ONLY JSON: {"passed":true,"issues":[],"correction":"..."}. Be conservative.',
+  ].join('\n');
+  const result = await callCloudflare(
     'visual quality inspection',
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+    accountId,
+    token,
+    '@cf/moondream/moondream3.1-9B-A2B',
     {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        contents: [{
-          role: 'user',
-          parts: [
-            {
-              text: [
-                'You are a strict visual quality inspector for a beginner cooking tutorial.',
-                'Inspect the supplied illustration against the exact recipe step and scene specification.',
-                'PASS only if a beginner can identify every required action, the actual food ingredients, their correct physical states, and the correct utensil/vessel at a glance.',
-                'For instructions containing multiple actions, FAIL if even one action is missing. For separate preparation tasks, require visibly separate bowls/vessels and distinguishable actions.',
-                'FAIL if a bowl or plate is empty when the instruction requires food, if rice is not recognisable as individual cooked grains, if egg yolks are not visibly coating rice when required, or if remaining eggs are not visibly beaten separately when required.',
-                'FAIL if the image is abstract, generic, visually ambiguous, shows the wrong food/tool/vessel/action, invents prominent ingredients, contradicts the food state, omits the main action, or contains text/UI.',
-                'Do not fail merely for harmless decorative differences or illustration style.',
-                `Recipe: ${recipeTitle}`,
-                `Exact step: ${instruction}`,
-                `Required action: ${scene.action}`,
-                `Required utensils: ${scene.utensils.join(', ') || 'only those essential to the action'}`,
-                `Required ingredients/states: ${scene.ingredients.map((item) => `${item.name}: ${item.state}`).join('; ') || 'only ingredients named in the step'}`,
-                `Starting state: ${scene.starting_state}`,
-                `Visible motion: ${scene.motion.join('; ')}`,
-                `Ending state: ${scene.ending_state}`,
-                'Return JSON only: {"passed": boolean, "issues": string[], "correction": "one concise corrective instruction for image regeneration"}.',
-                'Be conservative: if the core action or the main food cannot be confidently identified from the picture, passed must be false.',
-              ].join('\n'),
-            },
-            { inlineData: { mimeType: image.mimeType, data: image.imageBase64 } },
-          ],
-        }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-        },
-      }),
+      task: 'query',
+      image: 'data:' + image.mimeType + ';base64,' + image.imageBase64,
+      question,
+      reasoning: false,
+      temperature: 0.1,
+      max_tokens: 600,
     },
   );
-  if (!response.ok) {
-    const detail = await response.text();
-    console.error('Gemini visual quality inspection failed:', response.status, detail.slice(0, 500));
-    throw new Error('Visual quality inspection failed');
-  }
-  const result = await response.json();
-  const rawText = result?.candidates?.[0]?.content?.parts
-    ?.map((part: any) => typeof part?.text === 'string' ? part.text : '')
-    .join('\n') ?? '';
-  const raw = parseJsonObject(rawText);
+  const answer = result?.answer;
+  if (typeof answer !== 'string' || !answer.trim()) throw new Error('Vision quality inspector returned no answer');
+  const raw = parseJsonObject(answer);
   return {
     passed: raw.passed === true,
     issues: stringList(raw.issues, 6),
-    correction: text(raw.correction, 600) || 'Make the main ingredient, correct utensil or vessel, and exact physical action larger, more concrete, and unmistakable. Remove ambiguous or unrelated objects.',
+    correction: text(raw.correction, 600) || 'Make the exact action, named ingredients and correct utensil larger and clearer.',
   };
 }
 
-async function planScene(apiKey: string, input: {
-  recipeTitle: string;
-  instruction: string;
-  method: string;
-  stepIndex: number;
-  stepCount: number;
-  ingredients: IngredientInput[];
-  allInstructions: string[];
-  previousStep: string;
-  nextStep: string;
-  visualDirection: string;
-  tools: string[];
-  stage: string;
-  foodState: string;
-}): Promise<SceneSpecification> {
-  const systemPrompt = [
-    'You are a precise culinary process analyst and visual cooking director.',
-    'Analyze the complete recipe context and the current instruction, then return one concrete visual scene specification.',
-    'The exact current instruction is authoritative and must be followed literally. Do not omit any action in a multi-action instruction and do not illustrate a later step.',
-    'When the current instruction contains two distinct actions (for example coating rice with yolks AND beating remaining eggs), represent BOTH actions clearly in one coherent overhead composition using separate bowls or vessels where appropriate. Do not collapse them into a generic mixing scene.',
-    'Use only the supplied step-specific ingredient list for visible food. The complete recipe ingredient list is continuity context only, not permission to add unrelated ingredients.',
-    'Never use abstract placeholders: an empty bowl, an oval blob, a generic food shape or a utensil line cannot represent a named ingredient or action.',
-    'Identify specific physical utensils, ingredients and their physical states, the exact action, cooking method, heat, environment, camera angle, starting state, visible motion and ending state.',
-    'Use specific vessel names. Do not say generic container when the action requires a saucepan, deep soup pot, wok, frying pan, steamer, mixing bowl, mortar, chopping board, colander or baking tray.',
-    'Only include ingredients present in the recipe ingredient list or explicitly named in the current instruction. Never invent garnish or extra ingredients.',
-    'Use previous and next steps only to maintain continuity; never import a later action into the current scene.',
-    'Use the supplied recipe stage and expected food state as context, but the exact current instruction remains authoritative.',
-    'If a detail is not stated, choose the safest ordinary visual assumption and do not invent quantities, times or temperatures.',
-    'Make the visual understandable to a beginner without reading the instruction.',
-    'Return JSON only with keys: action, utensils (string array), ingredients (array of {name,state,quantity}), cooking_method, heat_level, environment (string array), camera_angle, starting_state, motion (string array), ending_state, completion_cue, motion_anchor ({x,y} normalized 0..1 coordinates of the actual contact point where the utensil meets the food or vessel), visual_prompt.',
-    'Choose motion_anchor to point at the physical action contact point in the planned illustration composition, not the image center by habit. x=0 is left and x=1 is right; y=0 is top and y=1 is bottom. Keep the point within x 0.15..0.85 and y 0.20..0.82.'
-  ].join('\n');
-
-  const context = {
-    recipe: input.recipeTitle,
-    whole_recipe_method: input.method,
-    all_ingredients: input.ingredients,
-    // Keep planner context focused: the current exact instruction plus its
-    // immediate neighbours is enough for continuity and reduces latency.
-    neighbouring_instructions: [input.previousStep, input.instruction, input.nextStep].filter(Boolean),
-    previous_step: input.previousStep || null,
-    current_step_number: input.stepIndex + 1,
-    total_steps: input.stepCount,
-    exact_current_instruction: input.instruction,
-    next_step_for_continuity_only: input.nextStep || null,
-    existing_local_visual_direction: input.visualDirection,
-    recipe_stage: input.stage,
-    expected_food_state: input.foodState,
-    locally_detected_tools: input.tools,
-  };
-
-  const response = await callGemini(
-    'recipe scene planning',
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
-    {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: JSON.stringify(context) }] }],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json',
-        },
-      }),
-    },
-  );
-
-  if (!response.ok) {
-    const detail = await response.text();
-    console.error('Gemini scene planning failed:', response.status, detail.slice(0, 500));
-    throw new Error('Scene planning provider failed');
-  }
-
-  const result = await response.json();
-  const rawText = result?.candidates?.[0]?.content?.parts
-    ?.map((part: any) => typeof part?.text === 'string' ? part.text : '')
-    .join('\n') ?? '';
-  if (!rawText) throw new Error('Scene planner returned no text');
-  return buildScene(parseJsonObject(rawText), input.ingredients, input.instruction);
-}
 
 Deno.serve(async (request) => {
   // CORS preflight must be answered before method validation.
@@ -405,9 +338,10 @@ Deno.serve(async (request) => {
   try {
     const requestStartedAt = Date.now();
     console.log('[cooking-guide] POST received');
-    const apiKey = Deno.env.get('GEMINI_API_KEY');
-    if (!apiKey) {
-      return new Response(JSON.stringify({ error: 'AI illustration is not configured' }), { status: 503, headers });
+    const accountId = Deno.env.get('CLOUDFLARE_ACCOUNT_ID');
+    const cloudflareToken = Deno.env.get('CLOUDFLARE_API_TOKEN');
+    if (!accountId || !cloudflareToken) {
+      return new Response(JSON.stringify({ error: 'Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to Supabase Edge Function secrets', code: 'MISSING_CLOUDFLARE_CREDENTIALS' }), { status: 503, headers });
     }
 
     const body = await request.json();
@@ -482,11 +416,11 @@ Deno.serve(async (request) => {
     });
 
     console.log('[cooking-guide] scene planned; generating image');
-    let image = await generateImage(apiKey, prompt);
+    let image = await generateImage(accountId, cloudflareToken, prompt);
     let quality: ImageQuality;
     try {
       console.log('[cooking-guide] image generated; running visual QA');
-      quality = await inspectImage(apiKey, image, recipeTitle, instruction, sceneSpecification);
+      quality = await inspectImage(accountId, cloudflareToken, image, recipeTitle, instruction, sceneSpecification);
     } catch (error) {
       console.error('Initial visual quality check failed:', error);
       // A failed inspection is not proof of a bad image. Keep the generated
@@ -521,6 +455,14 @@ Deno.serve(async (request) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('[cooking-guide] failed:', message);
-    return new Response(JSON.stringify({ error: 'Cooking scene generation failed', detail: message.slice(0, 500) }), { status: 502, headers });
+    const provider = error instanceof ProviderError ? error : null;
+    const limited = provider?.status === 429;
+    return new Response(JSON.stringify({
+      error: 'Cooking scene generation failed',
+      code: limited ? 'QUOTA_EXCEEDED' : 'GENERATION_FAILED',
+      retryable: limited || provider?.status === 503 || provider?.status === 504,
+      ...(provider ? { providerStatus: provider.status, providerDetail: provider.detail } : {}),
+      detail: message.slice(0, 500),
+    }), { status: limited ? 503 : provider?.status === 504 ? 504 : 502, headers });
   }
 });
