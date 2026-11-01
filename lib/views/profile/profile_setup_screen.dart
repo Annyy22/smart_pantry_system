@@ -416,22 +416,16 @@ class _IdentityAndAllergiesStep extends StatelessWidget {
           const Text('Food Allergies',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
           const SizedBox(height: 10),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 1.15,
-            mainAxisSpacing: 9,
-            crossAxisSpacing: 9,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: _ProfileSetupScreenState._allergyOptions.entries
-                .map(
-                  (entry) => _SelectionCard(
-                    icon: entry.value,
-                    label: entry.key,
-                    selected: allergies.contains(entry.key),
-                    onTap: () => onAllergyTap(entry.key),
-                  ),
-                )
+                .map((entry) => _SelectionCard(
+                      icon: entry.value,
+                      label: entry.key,
+                      selected: allergies.contains(entry.key),
+                      onTap: () => onAllergyTap(entry.key),
+                    ))
                 .toList(),
           ),
           const SizedBox(height: 14),
@@ -539,21 +533,22 @@ class _GoalsAndCookingStep extends StatelessWidget {
             style: TextStyle(color: AppColors.muted),
           ),
           const SizedBox(height: 20),
-          ..._ProfileSetupScreenState._goalOptions.entries.map(
-            (entry) => Padding(
-              padding: const EdgeInsets.only(bottom: 9),
-              child: _GoalCard(
-                icon: entry.value.$2,
-                label: entry.value.$1,
-                selected: goals.contains(entry.key),
-                onTap: () {
-                  goals.contains(entry.key)
-                      ? goals.remove(entry.key)
-                      : goals.add(entry.key);
-                  onChanged();
-                },
-              ),
-            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _ProfileSetupScreenState._goalOptions.entries
+                .map((entry) => _GoalCard(
+                      icon: entry.value.$2,
+                      label: entry.value.$1,
+                      selected: goals.contains(entry.key),
+                      onTap: () {
+                        goals.contains(entry.key)
+                            ? goals.remove(entry.key)
+                            : goals.add(entry.key);
+                        onChanged();
+                      },
+                    ))
+                .toList(),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
