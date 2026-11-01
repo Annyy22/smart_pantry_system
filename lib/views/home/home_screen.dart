@@ -86,11 +86,29 @@ class HomeScreen extends StatelessWidget {
                   label: 'Scan Pantry',
                   color: AppColors.peach,
                   onTap: () {
+                    // The scan route is outside MainShell's feature-provider
+                    // subtree. Re-expose the existing view models to this route.
+                    final profileVm = context.read<ProfileViewModel>();
+                    final pantryVm = context.read<PantryViewModel>();
+                    final recipeVm = context.read<RecipeViewModel>();
                     Navigator.of(context).push<void>(
                       MaterialPageRoute(
-                        builder: (_) => const PantryScreen(
-                          autoStartScan: true,
-                          scanOnly: true,
+                        builder: (_) => MultiProvider(
+                          providers: [
+                            ChangeNotifierProvider<ProfileViewModel>.value(
+                              value: profileVm,
+                            ),
+                            ChangeNotifierProvider<PantryViewModel>.value(
+                              value: pantryVm,
+                            ),
+                            ChangeNotifierProvider<RecipeViewModel>.value(
+                              value: recipeVm,
+                            ),
+                          ],
+                          child: const PantryScreen(
+                            autoStartScan: true,
+                            scanOnly: true,
+                          ),
                         ),
                       ),
                     );
