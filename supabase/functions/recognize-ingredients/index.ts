@@ -110,62 +110,86 @@ Deno.serve(async (req) => {
       return reply({ error: 'Photo is too large. Choose a smaller image.', code: 'IMAGE_TOO_LARGE' }, 413);
     }
 
-    const model = Deno.env.get('GEMINI_VISION_MODEL') || 'gemini-3.5-flash';
-    const prompt = [
-      'You are the ingredient recognition component of a kitchen pantry application.',
-      'Identify only edible food ingredients clearly visible in the supplied photograph.',
-      'Recognise vegetables, fruit, meat, seafood, eggs, dairy, rice, grains, noodles, flour, herbs, spices, condiments and sauces.',
-      'Ignore hands, plates, packaging, utensils and appliances unless a readable package label makes the food identity certain.',
-      'Do not infer hidden ingredients. Do not guess when uncertain. Use common singular English ingredient names.',
-      'Return JSON only with this exact shape: {"ingredients":["Carrot","Egg"],"confidence":0.93}.',
-      'confidence must be a number from 0 to 1 representing confidence in the overall identification.',
-      'If no food is clearly identifiable, return {"ingredients":[],"confidence":0}.',
-      'Do not include quantities unless they are unmistakably countable; this endpoint only returns ingredient names.',
-    ].join(' ');
+    const preferredModel = Deno.env.get('GEMINI_VISION_MODEL') || 'gemini-3.8-flash';
+    const fallbackModels = (Deno.env.get('GEMINI_VISION_FALLBACK_MODELS') ||
+      'gemini-3.6-flash,gemini-3.5-flash-lite')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const models = [...new Set([preferredModel, ...fallbackModels])];
+    const attemptedModels: string[] = [];
+    let model = preferredModel;
+    let response: Response | null = null;
+    let lastNetworkError = '';
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 24_000);
-    let response: Response;
-    try {
-      response = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/' +
-          encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey),
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            contents: [{
-              role: 'user',
-              parts: [
-                { text: prompt },
-                { inline_data: { mime_type: mime, data: image } },
-              ],
-            }],
-            generationConfig: {
-              temperature: 0.1,
-              responseMimeType: 'application/json',
-              responseJsonSchema: {
-                type: 'object',
-                properties: {
-                  ingredients: {
-                    type: 'array',
-                    items: { type: 'string' },
+    // A provider 503 is transient. Fail over to stable Flash models instead of
+    // returning immediately and forcing the user to take the photo again.
+    for (const candidate of models) {
+      model = candidate;
+      attemptedModels.push(candidate);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 18_000);
+      try {
+        response = await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/' +
+            encodeURIComponent(candidate) + ':generateContent?key=' + encodeURIComponent(apiKey),
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [{
+                role: 'user',
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: mime, data: image } },
+                ],
+              }],
+              generationConfig: {
+                temperature: 0.1,
+                responseMimeType: 'application/json',
+                responseJsonSchema: {
+                  type: 'object',
+                  properties: {
+                    ingredients: {
+                      type: 'array',
+                      items: { type: 'string' },
+                    },
+                    confidence: { type: 'number' },
                   },
-                  confidence: { type: 'number' },
+                  required: ['ingredients', 'confidence'],
+                  propertyOrdering: ['ingredients', 'confidence'],
                 },
-                required: ['ingredients', 'confidence'],
-                propertyOrdering: ['ingredients', 'confidence'],
+                maxOutputTokens: 512,
               },
-              maxOutputTokens: 512,
-            },
-          }),
-        },
-      );
-    } finally {
-      clearTimeout(timer);
+            }),
+          },
+        );
+      } catch (error) {
+        lastNetworkError = error instanceof Error ? error.message : String(error);
+        response = null;
+      } finally {
+        clearTimeout(timer);
+      }
+
+      if (response?.ok) break;
+
+      const status = response?.status ?? 0;
+      // Don't retry authentication, invalid-request, or quota errors with
+      // another model: those usually affect the key/project, not the model.
+      if (status === 400 || status === 401 || status === 403 || status === 429) break;
+      // Continue to the next model for provider 5xx, network failure or timeout.
     }
 
+    if (!response) {
+      return reply({
+        error: 'Gemini could not be reached after trying the available vision models. Please try again shortly.',
+        code: 'GEMINI_NETWORK_UNAVAILABLE',
+        retryable: true,
+        attemptedModels,
+        detail: lastNetworkError.slice(0, 240),
+      }, 503);
+    }
     if (!response.ok) {
       const providerDetail = (await response.text()).slice(0, 1200);
       console.error('[recognize-ingredients] Gemini HTTP', response.status, providerDetail);
@@ -174,6 +198,8 @@ Deno.serve(async (req) => {
         code: response.status === 429 ? 'GEMINI_QUOTA_EXCEEDED' : 'GEMINI_PROVIDER_ERROR',
         retryable: response.status === 429 || response.status >= 500,
         providerStatus: response.status,
+        attemptedModels,
+        model,
         providerDetail,
       }, response.status === 429 ? 429 : 502);
     }
