@@ -98,8 +98,35 @@ class HybridCookingIllustrationService {
 
   final Map<String, CookingIllustrationResult> _memoryCache =
       <String, CookingIllustrationResult>{};
+  final Map<String, Future<CookingIllustrationResult>> _pendingRequests =
+      <String, Future<CookingIllustrationResult>>{};
 
   Future<CookingIllustrationResult> generate({
+    required Recipe recipe,
+    required int stepIndex,
+    required String instruction,
+    required CulinaryStepPlan plan,
+  }) async {
+    final key = '${recipe.id}:$stepIndex:${Object.hash(plan.visualDirection, instruction)}';
+    final cached = _memoryCache[key];
+    if (cached != null) return cached;
+    final pending = _pendingRequests[key];
+    if (pending != null) return pending;
+    final request = _generateUncached(
+      recipe: recipe,
+      stepIndex: stepIndex,
+      instruction: instruction,
+      plan: plan,
+    );
+    _pendingRequests[key] = request;
+    try {
+      return await request;
+    } finally {
+      _pendingRequests.remove(key);
+    }
+  }
+
+  Future<CookingIllustrationResult> _generateUncached({
     required Recipe recipe,
     required int stepIndex,
     required String instruction,
