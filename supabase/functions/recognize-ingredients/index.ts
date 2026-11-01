@@ -10,6 +10,24 @@ const cors = {
 const headers = { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const MAX_IMAGE_BASE64 = 12_000_000;
 
+// The model must identify only food that is visibly present in the photo.
+// Keep this instruction on the server; never send provider keys to the app.
+const prompt = `
+You are a careful food and grocery ingredient recognition system.
+Inspect the supplied image and identify every distinct edible ingredient
+that is clearly visible. Include fresh produce, fruit, meat, seafood, eggs,
+dairy, grains, noodles, herbs, spices, sauces and packaged food when their
+contents or labels are visually identifiable.
+Do not guess hidden ingredients, kitchen tools, plates, packaging materials,
+or non-food objects. If an item is ambiguous, omit it rather than inventing
+a name. Use common English ingredient names, singular where appropriate.
+Merge duplicates. Return only a JSON object with:
+- "ingredients": an array of ingredient-name strings
+- "confidence": a number from 0 to 1 representing overall confidence
+If no food is clearly visible, return an empty ingredients array and
+confidence 0.
+`;
+
 function reply(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), { status, headers });
 }
@@ -114,7 +132,7 @@ Deno.serve(async (req) => {
     // failures once per model before moving to the next model.
     const preferredModel = Deno.env.get('GEMINI_VISION_MODEL') || 'gemini-3.8-flash';
     const configuredFallbacks = (Deno.env.get('GEMINI_VISION_FALLBACK_MODELS') ||
-      'gemini-3.7-flash,gemini-3.5-flash-lite')
+      'gemini-3.6-flash,gemini-3.5-flash-lite')
       .split(',')
       .map((value) => value.trim())
       .filter(Boolean);
@@ -127,17 +145,17 @@ Deno.serve(async (req) => {
 
     for (const candidate of models) {
       model = candidate;
-      for (let attempt = 0; attempt < 2; attempt++) {
+      for (let attempt = 0; attempt < 1; attempt++) {
         attemptedModels.push(candidate + (attempt ? ':retry' : ''));
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 12_000);
+        const timer = setTimeout(() => controller.abort(), 8_000);
         try {
           response = await fetch(
             'https://generativelanguage.googleapis.com/v1beta/models/' +
-              encodeURIComponent(candidate) + ':generateContent?key=' + encodeURIComponent(apiKey),
+              encodeURIComponent(candidate) + ':generateContent',
             {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
               signal: controller.signal,
               body: JSON.stringify({
                 contents: [{
