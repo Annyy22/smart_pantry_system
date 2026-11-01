@@ -8,89 +8,178 @@ const cors = {
   'Vary': 'Origin',
 };
 const headers = { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
-const MODEL = '@cf/moondream/moondream3.1-9B-A2B';
+const MAX_IMAGE_BASE64 = 12_000_000;
 
 function reply(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), { status, headers });
 }
-function parseObject(raw: string): Record<string, unknown> {
-  const clean = raw.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
-  try { return JSON.parse(clean); } catch {
-    const a = clean.indexOf('{'), b = clean.lastIndexOf('}');
-    if (a >= 0 && b > a) return JSON.parse(clean.slice(a, b + 1));
-    throw new Error('Vision model returned invalid JSON');
-  }
+
+function parseModelJson(raw: string): Record<string, unknown> {
+  const cleaned = raw.trim().replace(/^\`\`\`(?:json)?/i, '').replace(/\`\`\`$/, '').trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start < 0 || end <= start) throw new Error('Gemini returned invalid JSON');
+  return JSON.parse(cleaned.slice(start, end + 1));
+}
+
+function modelErrorMessage(status: number): string {
+  if (status === 400) return 'The image request was rejected. Try another JPG, PNG or WEBP photo.';
+  if (status === 401 || status === 403) return 'Gemini API authentication failed. Check the GEMINI_API_KEY secret.';
+  if (status === 429) return 'Gemini rate limit or free-tier quota reached. Wait and try again.';
+  if (status >= 500) return 'Gemini is temporarily unavailable. Please try again.';
+  return 'Gemini could not process this photo.';
 }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { status: 204, headers: cors });
   if (req.method !== 'POST') return reply({ error: 'Method not allowed' }, 405);
 
+  const startedAt = Date.now();
   try {
-    const account = Deno.env.get('CLOUDFLARE_ACCOUNT_ID');
-    const token = Deno.env.get('CLOUDFLARE_API_TOKEN');
-    if (!account || !token) return reply({
-      error: 'Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to Supabase Edge Function secrets.',
-      code: 'missing_cloudflare_credentials',
-    }, 503);
+    const apiKey = Deno.env.get('GEMINI_API_KEY');
+    if (!apiKey) {
+      return reply({
+        error: 'Add GEMINI_API_KEY to Supabase Edge Function Secrets.',
+        code: 'MISSING_GEMINI_API_KEY',
+        setup: 'Supabase Dashboard → Edge Functions → Secrets',
+      }, 503);
+    }
 
-    const body = await req.json();
-    const image = body?.imageBase64;
-    const mime = String(body?.mimeType ?? 'image/jpeg').split(';')[0].trim().toLowerCase();
-    if (typeof image !== 'string' || !image.trim()) return reply({ error: 'Image data is missing.', code: 'missing_image' }, 400);
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) return reply({ error: 'Use JPG, PNG or WEBP.', code: 'unsupported_image_type' }, 415);
-    if (image.length > 12000000) return reply({ error: 'Photo is too large. Choose a smaller image.', code: 'image_too_large' }, 413);
+    let body: Record<string, unknown>;
+    try {
+      body = await req.json();
+    } catch {
+      return reply({ error: 'Request body must be valid JSON.', code: 'INVALID_JSON' }, 400);
+    }
 
-    const question = 'Identify all clearly visible edible ingredients in this photo, including vegetables, fruit, meat, seafood, eggs, dairy, rice, grains, noodles, flour, herbs, spices and sauces. Ignore utensils, plates, hands and appliances. Do not guess unclear objects. Return ONLY JSON: {"ingredients":["Carrot","Egg"],"confidence":0.95}. Use common singular English food names. If no food is visible return {"ingredients":[],"confidence":0}.';
+    const image = body.imageBase64;
+    const mime = String(body.mimeType ?? 'image/jpeg').split(';')[0].trim().toLowerCase();
+    const supportedMime = new Set([
+      'image/jpeg', 'image/jpg', 'image/png', 'image/webp',
+      'image/heic', 'image/heif', 'image/gif', 'image/avif',
+    ]);
+
+    if (typeof image !== 'string' || !image.trim()) {
+      return reply({ error: 'Image data is missing.', code: 'MISSING_IMAGE' }, 400);
+    }
+    if (!supportedMime.has(mime)) {
+      return reply({ error: 'Use a JPG, PNG or WEBP photo.', code: 'UNSUPPORTED_IMAGE_TYPE' }, 415);
+    }
+    if (image.length > MAX_IMAGE_BASE64) {
+      return reply({ error: 'Photo is too large. Choose a smaller image.', code: 'IMAGE_TOO_LARGE' }, 413);
+    }
+
+    const model = Deno.env.get('GEMINI_VISION_MODEL') || 'gemini-3.5-flash';
+    const prompt = [
+      'You are the ingredient recognition component of a kitchen pantry application.',
+      'Identify only edible food ingredients clearly visible in the supplied photograph.',
+      'Recognise vegetables, fruit, meat, seafood, eggs, dairy, rice, grains, noodles, flour, herbs, spices, condiments and sauces.',
+      'Ignore hands, plates, packaging, utensils and appliances unless a readable package label makes the food identity certain.',
+      'Do not infer hidden ingredients. Do not guess when uncertain. Use common singular English ingredient names.',
+      'Return JSON only with this exact shape: {"ingredients":["Carrot","Egg"],"confidence":0.93}.',
+      'confidence must be a number from 0 to 1 representing confidence in the overall identification.',
+      'If no food is clearly identifiable, return {"ingredients":[],"confidence":0}.',
+      'Do not include quantities unless they are unmistakably countable; this endpoint only returns ingredient names.',
+    ].join(' ');
+
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
+    const timer = setTimeout(() => controller.abort(), 24_000);
     let response: Response;
     try {
-      response = await fetch('https://api.cloudflare.com/client/v4/accounts/' + account + '/ai/run/' + MODEL, {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          task: 'query',
-          image: 'data:' + mime + ';base64,' + image,
-          question,
-          reasoning: false,
-          temperature: 0.1,
-          max_tokens: 512,
-        }),
-      });
-    } finally { clearTimeout(timer); }
+      response = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/' +
+          encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey),
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{
+              role: 'user',
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: mime, data: image } },
+              ],
+            }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: 'application/json',
+              maxOutputTokens: 512,
+            },
+          }),
+        },
+      );
+    } finally {
+      clearTimeout(timer);
+    }
 
     if (!response.ok) {
-      const detail = (await response.text()).slice(0, 1000);
-      console.error('[recognize-ingredients] Cloudflare AI', response.status, detail);
-      const limited = response.status === 429;
+      const providerDetail = (await response.text()).slice(0, 1200);
+      console.error('[recognize-ingredients] Gemini HTTP', response.status, providerDetail);
       return reply({
-        error: limited ? 'The free AI allowance is exhausted. Try again after the daily reset.' : 'The vision provider rejected the image.',
-        code: limited ? 'provider_quota_exceeded' : 'provider_error',
-        retryable: limited || response.status >= 500,
+        error: modelErrorMessage(response.status),
+        code: response.status === 429 ? 'GEMINI_QUOTA_EXCEEDED' : 'GEMINI_PROVIDER_ERROR',
+        retryable: response.status === 429 || response.status >= 500,
         providerStatus: response.status,
-        providerDetail: detail,
-      }, limited ? 503 : 502);
+        providerDetail,
+      }, response.status === 429 ? 429 : 502);
     }
 
     const envelope = await response.json();
-    const answer = envelope?.result?.answer ?? envelope?.answer;
-    if (typeof answer !== 'string' || !answer.trim()) return reply({ error: 'The AI could not identify food. Try a clearer photo.', code: 'empty_model_response' }, 502);
-    const parsed = parseObject(answer);
-    const raw = Array.isArray(parsed.ingredients) ? parsed.ingredients : [];
-    const ingredients = [...new Set(raw.filter((x: unknown): x is string => typeof x === 'string').map((x: string) => x.trim()).filter(Boolean))].slice(0, 20);
+    const parts = envelope?.candidates?.[0]?.content?.parts;
+    const answer = Array.isArray(parts)
+      ? parts.map((part: Record<string, unknown>) => typeof part.text === 'string' ? part.text : '').join('\n').trim()
+      : '';
+    if (!answer) {
+      const finishReason = envelope?.candidates?.[0]?.finishReason ?? 'UNKNOWN';
+      return reply({
+        error: 'Gemini returned no ingredient result. Try a brighter photo with the food separated.',
+        code: 'EMPTY_GEMINI_RESPONSE',
+        finishReason,
+      }, 502);
+    }
+
+    const parsed = parseModelJson(answer);
+    const rawIngredients = Array.isArray(parsed.ingredients) ? parsed.ingredients : [];
+    const ingredients = [...new Set(
+      rawIngredients
+        .filter((item: unknown): item is string => typeof item === 'string')
+        .map((item: string) => item.trim().replace(/\s+/g, ' '))
+        .filter((item: string) => item.length > 1 && item.length <= 60),
+    )].slice(0, 25);
+    const rawConfidence = Number(parsed.confidence ?? 0);
+    const confidence = Number.isFinite(rawConfidence)
+      ? Math.max(0, Math.min(1, rawConfidence))
+      : 0;
+
+    console.log('[recognize-ingredients] success', {
+      elapsedMs: Date.now() - startedAt,
+      count: ingredients.length,
+      model,
+    });
+
     return reply({
       ingredients,
-      confidence: Math.max(0, Math.min(1, Number(parsed.confidence ?? 0))),
-      ...(ingredients.length ? {} : { reason: 'no_food_detected' }),
-      provider: 'cloudflare-workers-ai',
-      model: MODEL,
+      confidence,
+      ...(ingredients.length === 0 ? { reason: 'no_food_detected' } : {}),
+      provider: 'google-gemini',
+      model,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('[recognize-ingredients] failed:', message);
-    if (error instanceof DOMException && error.name === 'AbortError') return reply({ error: 'Recognition timed out. Please try again.', code: 'provider_timeout', retryable: true }, 504);
-    return reply({ error: 'The recognition request could not be processed.', code: 'invalid_recognition_request', detail: message.slice(0, 300) }, 400);
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      return reply({
+        error: 'Food recognition timed out. Try a smaller, clearer photo.',
+        code: 'GEMINI_TIMEOUT',
+        retryable: true,
+      }, 504);
+    }
+    return reply({
+      error: 'The recognition request could not be processed.',
+      code: 'RECOGNITION_REQUEST_FAILED',
+      detail: message.slice(0, 300),
+      retryable: true,
+    }, 502);
   }
 });
