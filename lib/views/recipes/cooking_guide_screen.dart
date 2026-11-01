@@ -393,7 +393,7 @@ class CookingActionPainter extends CustomPainter {
         _paintChoppedPieces(canvas, size, center, ingredientName ?? instruction);
         _paintKnifeAction(canvas, size, center);
       case CookingAction.pound:
-        _paintMortarPounding(canvas, size, center);
+        _paintMortarPounding(canvas, size, center, ingredientName ?? instruction);
       case CookingAction.crackEgg:
         _paintBowl(canvas, size, center);
         _paintEggAction(canvas, size, center);
@@ -588,7 +588,7 @@ class CookingActionPainter extends CustomPainter {
     }
   }
 
-  void _paintMortarPounding(Canvas canvas, Size size, Offset center) {
+  void _paintMortarPounding(Canvas canvas, Size size, Offset center, String rawIngredient) {
     final sx = size.width / 360;
     final sy = size.height / 320;
     Offset p(double x, double y) => Offset(x * sx, y * sy);
@@ -609,21 +609,63 @@ class CookingActionPainter extends CustomPainter {
     canvas.drawPath(bowl, _ink(color: const Color(0xFFE9DCC4), width: 2, style: PaintingStyle.fill));
     canvas.drawOval(Rect.fromCenter(center: p(173, 137), width: 84 * sx, height: 23 * sy), _ink(color: const Color(0xFFF9F0DE), width: 3, style: PaintingStyle.fill));
     canvas.drawOval(Rect.fromCenter(center: p(173, 140), width: 64 * sx, height: 12 * sy), _ink(color: const Color(0xFFC9B18E), width: 1.5, style: PaintingStyle.fill));
+    final ingredient = rawIngredient.toLowerCase();
+    final garlic = ingredient.contains('garlic');
+    final chilli = ingredient.contains('chilli') || ingredient.contains('chili');
+    final carrot = ingredient.contains('carrot');
+    final tomato = ingredient.contains('tomato');
+    final tofu = ingredient.contains('tofu');
+    final baseColour = garlic
+        ? const Color(0xFFFFF4D9)
+        : chilli || tomato
+            ? const Color(0xFFD94A36)
+            : carrot
+                ? const Color(0xFFE58B35)
+                : tofu
+                    ? const Color(0xFFFFE9BD)
+                    : const Color(0xFF8A9D58);
+    final ingredientPaint = _ink(
+      color: baseColour,
+      width: 1.8,
+      style: PaintingStyle.fill,
+    );
     canvas.save();
     canvas.translate(size.width * .47, size.height * .45);
     canvas.rotate(-.25);
-    canvas.drawOval(Rect.fromCenter(center: p(-13, 0), width: 21 * sx, height: 13 * sy), _ink(color: const Color(0xFFFFF4D9), width: 1.8, style: PaintingStyle.fill));
-    canvas.drawOval(Rect.fromCenter(center: p(7, 2), width: 18 * sx, height: 12 * sy), _ink(color: const Color(0xFFFFF4D9), width: 1.8, style: PaintingStyle.fill));
+    if (garlic) {
+      canvas.drawOval(Rect.fromCenter(center: p(-13, 0), width: 21 * sx, height: 13 * sy), ingredientPaint);
+      canvas.drawOval(Rect.fromCenter(center: p(7, 2), width: 18 * sx, height: 12 * sy), ingredientPaint);
+      canvas.drawLine(p(-18, -4), p(-18, -9), _ink(color: const Color(0xFFB79D70), width: 2));
+    } else if (chilli) {
+      final chilliPath = Path()
+        ..moveTo(-22 * sx, 0)
+        ..quadraticBezierTo(-5 * sx, -22 * sy, 15 * sx, -2 * sy);
+      canvas.drawPath(chilliPath, _ink(color: baseColour, width: 7 * sx));
+      canvas.drawLine(p(-22, 0), p(-29, -5), _ink(color: const Color(0xFF66894D), width: 3));
+      canvas.drawPath(
+        Path()..moveTo(-3 * sx, 7 * sy)..quadraticBezierTo(12 * sx, -13 * sy, 28 * sx, 5 * sy),
+        _ink(color: baseColour.withValues(alpha: .9), width: 6 * sx),
+      );
+    } else {
+      for (var i = 0; i < 3; i++) {
+        final x = (-18 + i * 17).toDouble() * sx;
+        final y = (i.isEven ? -2.0 : 5.0) * sy;
+        final piece = Rect.fromCenter(
+          center: p(x / sx, y / sy),
+          width: (tofu ? 15 : 18) * sx,
+          height: (tofu ? 13 : 9) * sy,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(piece, const Radius.circular(3)),
+          ingredientPaint,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(piece, const Radius.circular(3)),
+          _ink(width: 1.5),
+        );
+      }
+    }
     canvas.restore();
-    final chilliPath = Path()
-      ..moveTo(size.width * .43, size.height * .44)
-      ..quadraticBezierTo(size.width * .47, size.height * .38, size.width * .51, size.height * .45);
-    canvas.drawPath(chilliPath, _ink(color: const Color(0xFFD94A36), width: 7));
-    canvas.drawLine(p(157, 141), p(150, 135), _ink(color: const Color(0xFF66894D), width: 3));
-    final chilli2 = Path()
-      ..moveTo(size.width * .48, size.height * .46)
-      ..quadraticBezierTo(size.width * .53, size.height * .40, size.width * .56, size.height * .45);
-    canvas.drawPath(chilli2, _ink(color: const Color(0xFFCB3D30), width: 6));
     final down = math.sin(progress * math.pi * 2);
     final pestleStart = p(205 + down * 7, 72 + down * 5);
     final pestleEnd = p(179, 143 + down * 3);
@@ -1320,7 +1362,7 @@ class CookingActionPainter extends CustomPainter {
     for (var i = 0; i < 5; i++) {
       final column = i % 3;
       final row = i ~/ 3;
-      final stagger = (reveal * 1.35 - i * .10).clamp(0.0, 1.0);
+      final stagger = (reveal * 1.35 - i * .10).clamp(0.0, 1.0).toDouble();
       if (stagger <= 0) continue;
       final separation = stagger * size.width * .035;
       final center = Offset(
