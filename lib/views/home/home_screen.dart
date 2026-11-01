@@ -8,6 +8,7 @@ import '../../viewmodels/viewmodels.dart';
 import '../recipes/recipe_detail_screen.dart';
 import '../recipes/recipes_screen.dart';
 import '../shopping/shopping_screen.dart';
+import '../pantry/pantry_screen.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
 import '../widgets/recipe_image.dart';
@@ -84,7 +85,16 @@ class HomeScreen extends StatelessWidget {
                   icon: Icons.document_scanner_outlined,
                   label: 'Scan Pantry',
                   color: AppColors.peach,
-                  onTap: () => onNavigate(1),
+                  onTap: () {
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => const PantryScreen(
+                          autoStartScan: true,
+                          scanOnly: true,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: 8),
