@@ -13,21 +13,6 @@ const headers = {
 const MAX_PROMPT_LENGTH = 7000;
 const MAX_STEP_LENGTH = 900;
 const MAX_INGREDIENTS = 40;
-const CLOUDFLARE_REQUEST_TIMEOUT_MS = 55_000;
-
-async function callGemini(stage: string, url: string, init: RequestInit): Promise<Response> {
-  const startedAt = Date.now();
-  console.log(`[cooking-guide] ${stage}: started`);
-  try {
-    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(GEMINI_REQUEST_TIMEOUT_MS) });
-    console.log(`[cooking-guide] ${stage}: HTTP ${response.status} in ${Date.now() - startedAt}ms`);
-    return response;
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    console.error(`[cooking-guide] ${stage}: failed after ${Date.now() - startedAt}ms: ${reason}`);
-    throw new Error(`${stage} request failed: ${reason}`);
-  }
-}
 
 type IngredientInput = {
   name: string;
