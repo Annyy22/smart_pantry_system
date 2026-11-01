@@ -12,6 +12,7 @@ import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
 import '../widgets/recipe_image.dart';
 import 'cooking_guide_screen.dart';
+import 'illustrations/yangzhou_fried_rice_painter.dart';
 
 class EnhancedCookingGuideScreen extends StatefulWidget {
   const EnhancedCookingGuideScreen({required this.recipe, super.key});
@@ -325,20 +326,26 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                             ? null
                             : plan.ingredients.first;
                         return CustomPaint(
-                          painter: CookingActionPainter(
-                            progress: progress,
-                            action: plan.action,
-                            instruction: _instruction,
-                            ingredientName: plan.ingredients
-                                .map((item) => item.name)
-                                .join(', '),
-                            ingredientNames: plan.ingredients
-                                .map((item) => item.name)
-                                .toList(growable: false),
-                            ingredientQuantity: mainIngredient?.quantity,
-                            ingredientUnit: mainIngredient?.unit,
-                            foodState: plan.foodState,
-                          ),
+                          painter: _recipe.title.toLowerCase().contains('yangzhou') &&
+                                  _recipe.title.toLowerCase().contains('fried rice')
+                              ? YangzhouFriedRicePainter(
+                                  stepIndex: _step,
+                                  progress: progress,
+                                )
+                              : CookingActionPainter(
+                                  progress: progress,
+                                  action: plan.action,
+                                  instruction: _instruction,
+                                  ingredientName: plan.ingredients
+                                      .map((item) => item.name)
+                                      .join(', '),
+                                  ingredientNames: plan.ingredients
+                                      .map((item) => item.name)
+                                      .toList(growable: false),
+                                  ingredientQuantity: mainIngredient?.quantity,
+                                  ingredientUnit: mainIngredient?.unit,
+                                  foodState: plan.foodState,
+                                ),
                           child: const SizedBox.expand(),
                         );
                       },
