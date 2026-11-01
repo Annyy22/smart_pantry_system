@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/services/culinary_tutorial_director.dart';
-import '../../core/services/hybrid_cooking_illustration_service.dart';
 import '../../core/utils/unit_converter.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/smart_pantry_repository.dart';
@@ -28,13 +27,11 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   int _step = 0;
   late Recipe _recipe;
   bool _isRefreshing = false;
-  late Future<CookingIllustrationResult> _illustrationFuture;
 
   @override
   void initState() {
     super.initState();
     _recipe = widget.recipe;
-    _illustrationFuture = _requestIllustration();
   }
 
   @override
@@ -54,7 +51,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
               ? 0
               : _step.clamp(0, updated.instructions.length - 1).toInt();
           _isRefreshing = false;
-          _illustrationFuture = _requestIllustration();
         });
       }
     } catch (_) {
@@ -70,26 +66,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     if (_recipe.instructions.isEmpty) return;
     setState(() {
       _step = index.clamp(0, _recipe.instructions.length - 1).toInt();
-      _illustrationFuture = _requestIllustration();
     });
-  }
-
-  Future<CookingIllustrationResult> _requestIllustration() {
-    if (_recipe.instructions.isEmpty) {
-      return Future.error(StateError('This recipe has no cooking instructions.'));
-    }
-    final plan = CulinaryTutorialDirector.plan(
-      recipe: _recipe,
-      stepIndex: _step,
-      instruction: _instruction,
-      ingredients: _recipe.ingredients,
-    );
-    return HybridCookingIllustrationService.instance.generate(
-      recipe: _recipe,
-      stepIndex: _step,
-      instruction: _instruction,
-      plan: plan,
-    );
   }
 
   String _normaliseIngredient(String value) => value
@@ -379,97 +356,29 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                       const Icon(Icons.visibility_outlined, size: 18, color: AppColors.primary),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: FutureBuilder<CookingIllustrationResult?>(
-                          future: _illustrationFuture,
-                          builder: (context, snapshot) {
-                            final scene = snapshot.data;
-                            final focus = scene == null ||
-                                    scene.actionDescription.isEmpty
-                                ? plan.technique
-                                : scene.actionDescription.toUpperCase();
-                            return Text(
-                              'ILLUSTRATION FOCUS · $focus',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: .7,
-                              ),
-                            );
-                          },
-                        ),
+                        child: Text(
+                            'ILLUSTRATION FOCUS · ${plan.technique}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: .7,
+                            ),
+                          ),
                       ),
                     ]),
                   ),
-                  FutureBuilder<CookingIllustrationResult?>(
-                    future: _illustrationFuture,
-                    builder: (context, snapshot) {
-                      final scene = snapshot.data;
-                      if (scene == null) return const SizedBox.shrink();
-                      final states = scene.ingredientStateChanges;
-                      final before = scene.startingFoodState;
-                      final after = scene.endingFoodState;
-                      final cue = scene.completionCue;
-                      if (states.isEmpty && before.isEmpty && after.isEmpty && cue.isEmpty) {
-                        return const SizedBox.shrink();
-                      }
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.paper,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.ink.withValues(alpha: .14)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'FOOD STATE · BEFORE → AFTER',
-                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .7),
-                              ),
-                              if (before.isNotEmpty || after.isNotEmpty) ...[
-                                const SizedBox(height: 7),
-                                Text(
-                                  '${before.isEmpty ? 'Starting state not specified' : before}  →  ${after.isEmpty ? 'Final state not specified' : after}',
-                                  style: const TextStyle(fontSize: 12, height: 1.35, fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                              if (states.isNotEmpty) ...[
-                                const SizedBox(height: 9),
-                                for (final item in states)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 5),
-                                    child: Row(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        const Icon(Icons.restaurant_outlined, size: 14, color: AppColors.primary),
-                                        const SizedBox(width: 6),
-                                        Expanded(
-                                          child: Text(
-                                            '${item['name']}: ${item['state']}${item['quantity'] == null ? '' : ' · ${item['quantity']}'}',
-                                            style: const TextStyle(fontSize: 11, height: 1.3),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                              if (cue.isNotEmpty) ...[
-                                const SizedBox(height: 5),
-                                Text(
-                                  'READY WHEN · $cue',
-                                  style: const TextStyle(fontSize: 10, height: 1.3, fontWeight: FontWeight.w800, color: AppColors.primary),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      );
-                    },
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      'FOOD STATE · ${plan.foodState}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.muted,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 14),
                   const Text(
@@ -509,15 +418,13 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.ink.withValues(alpha: .14)),
                     ),
-                    child: FutureBuilder<CookingIllustrationResult>(
-                      future: _illustrationFuture,
-                      builder: (context, snapshot) {
-                        final geminiHowTo = snapshot.data?.howTo.trim() ?? '';
-                        return Text(
-                          geminiHowTo.isNotEmpty ? geminiHowTo : plan.howTo,
-                          style: const TextStyle(fontSize: 14, height: 1.5, fontWeight: FontWeight.w600),
-                        );
-                      },
+                    child: Text(
+                      plan.howTo,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   if (plan.completionCue.isNotEmpty) ...[
