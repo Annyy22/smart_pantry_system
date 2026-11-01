@@ -111,18 +111,33 @@ class YangzhouFriedRicePainter extends CustomPainter {
   // Step 3: prawns first, then diced ham, carrot and peas. Spring onion is
   // deliberately held back for the final garnish in the database instruction.
   void _fryPrawnsAndVegetables(Canvas c) {
-    _wok(c, 210, 218);
-    _prawns(c, 165, 184);
-    _carrots(c, 105, 208);
-    _ham(c, 235, 207);
-    _peas(c, 290, 191);
-    _spatula(c, 322, 102, 235, 194);
-    _flames(c); _steam(c, 120, 125);
-    // A small holding dish indicates that this filling is removed from wok.
-    oval(c, const Rect.fromLTWH(28, 66, 116, 58), const Color(0xFFE6E9E4), border: ink);
-    _prawns(c, 78, 91, scale: .34);
-    _carrots(c, 43, 92); _peas(c, 112, 88);
-    text(c, 'COOKED FILLING', const Offset(37, 132), size: 9);
+    // Four clearly separated ingredient callouts make each food recognizable
+    // before the user looks into the wok.
+    _ingredientTile(c, 8, 42, 'PRAWNS');
+    _prawns(c, 20, 72, scale: .43);
+    _ingredientTile(c, 111, 42, 'HAM');
+    _ham(c, 127, 75);
+    _ingredientTile(c, 212, 42, 'CARROT');
+    _carrots(c, 226, 73);
+    _ingredientTile(c, 313, 42, 'PEAS');
+    _peas(c, 329, 72);
+
+    // Main cooking scene: large black wok, visible food groups, spatula,
+    // steam and a separate flame directly beneath the rounded wok base.
+    _wok(c, 210, 220);
+    _prawns(c, 118, 177, scale: .83);
+    _carrots(c, 183, 188);
+    _ham(c, 239, 190);
+    _peas(c, 291, 178);
+    _steam(c, 143, 126);
+    _spatula(c, 354, 119, 263, 190);
+    _flames(c);
+    text(c, 'STIR-FRY THE FILLING', const Offset(139, 278), size: 10);
+  }
+
+  void _ingredientTile(Canvas c, double x, double y, String label) {
+    rr(c, Rect.fromLTWH(x, y, 96, 82), 12, const Color(0xFFFFFCF5), border: const Color(0xFFB99B7C));
+    text(c, label, Offset(x + 8, y + 7), size: 8);
   }
 
   // Step 4: only the rice is in the wok; vigorous high-heat tossing is the
@@ -168,18 +183,32 @@ class YangzhouFriedRicePainter extends CustomPainter {
     c.save();
     c.translate(x, y);
     c.scale(scale);
-    for (var i=0;i<4;i++) {
-      final dx=(i%2)*47.0, dy=(i~/2)*28.0;
-      final body=Path()
-        ..moveTo(dx,dy+12)..quadraticBezierTo(dx+8,dy-7,dx+28,dy+2)
-        ..quadraticBezierTo(dx+44,dy+17,dx+25,dy+27)
-        ..quadraticBezierTo(dx+8,dy+28,dx,dy+12)..close();
-      c.drawPath(body,p(const Color(0xFFE98C69)));
-      c.drawPath(body,p(const Color(0xFF9D5845),stroke:2,style:PaintingStyle.stroke));
-      for(var s=0;s<3;s++) line(c,Offset(dx+12+s*7.0,dy+3),Offset(dx+13+s*7.0,dy+21),const Color(0xFFFFC0A0),1.4);
-      final tail=Path()..moveTo(dx+3,dy+12)..lineTo(dx-8,dy+3)..lineTo(dx-6,dy+19)..close();
-      c.drawPath(tail,p(const Color(0xFFE98C69)));
-      oval(c,Rect.fromCircle(center:Offset(dx+31,dy+8),radius:1.8),ink);
+    for (var i = 0; i < 3; i++) {
+      final dx = (i % 2) * 52.0, dy = (i ~/ 2) * 32.0;
+      // Curved segmented shrimp body with a distinct fan tail and antennae.
+      final body = Path()
+        ..moveTo(dx + 3, dy + 17)
+        ..quadraticBezierTo(dx + 2, dy - 2, dx + 24, dy)
+        ..quadraticBezierTo(dx + 51, dy + 3, dx + 43, dy + 24)
+        ..quadraticBezierTo(dx + 30, dy + 39, dx + 12, dy + 29)
+        ..quadraticBezierTo(dx + 3, dy + 25, dx + 3, dy + 17)
+        ..close();
+      c.drawPath(body, p(const Color(0xFFF08B68)));
+      c.drawPath(body, p(const Color(0xFF914C3C), stroke: 2.5, style: PaintingStyle.stroke));
+      for (var s = 0; s < 4; s++) {
+        line(c, Offset(dx + 13 + s * 7.0, dy + 3 + s * 1.2),
+            Offset(dx + 10 + s * 7.0, dy + 27 - s * .5), const Color(0xFFFFD0B6), 2);
+      }
+      final tail = Path()
+        ..moveTo(dx + 5, dy + 17)
+        ..lineTo(dx - 8, dy + 7)
+        ..lineTo(dx - 5, dy + 18)
+        ..lineTo(dx - 9, dy + 29)
+        ..close();
+      c.drawPath(tail, p(const Color(0xFFE77759)));
+      c.drawPath(tail, p(const Color(0xFF914C3C), stroke: 1.8, style: PaintingStyle.stroke));
+      oval(c, Rect.fromCircle(center: Offset(dx + 37, dy + 9), radius: 2.2), ink);
+      line(c, Offset(dx + 39, dy + 5), Offset(dx + 52, dy - 5), const Color(0xFF914C3C), 1.2);
     }
     c.restore();
   }
@@ -253,15 +282,36 @@ class YangzhouFriedRicePainter extends CustomPainter {
     line(c,Offset(x+125,y-8),Offset(x+170,y-35),const Color(0xFF343B3E),12);
   }
   void _spatula(Canvas c,double x1,double y1,double x2,double y2) {
-    line(c,Offset(x1,y1),Offset(x2,y2),const Color(0xFF70482C),12);
-    line(c,Offset(x1,y1),Offset(x2,y2),const Color(0xFFD7A36B),6);
-    rr(c,Rect.fromCenter(center:Offset(x2,y2),width:46,height:19),6,const Color(0xFFB8B9AE),border:ink);
+    // Long wooden handle, with a broad flat metal turner blade at the food end.
+    line(c, Offset(x1, y1), Offset(x2 + 8, y2 - 8), const Color(0xFF49301F), 15);
+    line(c, Offset(x1, y1), Offset(x2 + 8, y2 - 8), const Color(0xFFD7A36B), 9);
+    final blade = Path()
+      ..moveTo(x2 - 17, y2 - 17)
+      ..lineTo(x2 + 17, y2 - 25)
+      ..lineTo(x2 + 28, y2 + 5)
+      ..quadraticBezierTo(x2 + 4, y2 + 18, x2 - 17, y2 + 5)
+      ..close();
+    c.drawPath(blade, p(const Color(0xFFDDE2DF)));
+    c.drawPath(blade, p(ink, stroke: 2.5, style: PaintingStyle.stroke));
+    line(c, Offset(x2 - 8, y2 - 8), Offset(x2 + 16, y2 - 14), const Color(0xFF9BA6A2), 1.5);
   }
   void _flames(Canvas c) {
-    for(var i=0;i<3;i++) {
-      final x=178+i*22.0;
-      final path=Path()..moveTo(x,276)..quadraticBezierTo(x-15,250,x,240)..quadraticBezierTo(x+16,258,x,276)..close();
-      c.drawPath(path,p(const Color(0xFFE98A35)));
+    // Separate orange outer flames and yellow inner tongues, visibly licking
+    // the underside of the wok rather than looking like decorative triangles.
+    for (var i = 0; i < 5; i++) {
+      final x = 160 + i * 25.0;
+      final outer = Path()
+        ..moveTo(x - 10, 292)
+        ..quadraticBezierTo(x - 19, 268, x, 250)
+        ..quadraticBezierTo(x + 18, 269, x + 10, 292)
+        ..close();
+      c.drawPath(outer, p(const Color(0xFFE97832)));
+      final inner = Path()
+        ..moveTo(x - 4, 290)
+        ..quadraticBezierTo(x - 8, 273, x + 1, 264)
+        ..quadraticBezierTo(x + 10, 277, x + 5, 290)
+        ..close();
+      c.drawPath(inner, p(const Color(0xFFFFD15C)));
     }
   }
   void _steam(Canvas c,double x,double y) {
@@ -300,10 +350,20 @@ class YangzhouFriedRicePainter extends CustomPainter {
     c.drawPath(path,p(const Color(0xFFF0B58E))); c.drawPath(path,p(ink,stroke:2,style:PaintingStyle.stroke));
   }
   void _carrots(Canvas c,double x,double y) {
-    for(var i=0;i<12;i++) rr(c,Rect.fromLTWH(x+(i%4)*13.0,y+(i~/4)*11.0,11,9),3,orange,border:const Color(0xFFB85D26));
+    // Bright orange diced carrot cubes, with a lighter cut face.
+    for (var i = 0; i < 12; i++) {
+      final r = Rect.fromLTWH(x + (i % 4) * 13.0, y + (i ~/ 4) * 11.0, 11, 9);
+      rr(c, r, 2, orange, border: const Color(0xFFB85D26));
+      line(c, Offset(r.left + 2, r.top + 2), Offset(r.right - 3, r.top + 2), const Color(0xFFFFC06D), 1.2);
+    }
   }
   void _ham(Canvas c,double x,double y) {
-    for(var i=0;i<10;i++) rr(c,Rect.fromLTWH(x+(i%4)*13.0,y+(i~/4)*11.0,11,9),2,ham,border:const Color(0xFFB96E68));
+    // Pink ham cubes are deliberately a different shape and tone from carrot.
+    for (var i = 0; i < 10; i++) {
+      final r = Rect.fromLTWH(x + (i % 4) * 13.0, y + (i ~/ 4) * 11.0, 11, 9);
+      rr(c, r, 1.5, ham, border: const Color(0xFF9F5754));
+      line(c, Offset(r.left + 2, r.top + 2), Offset(r.right - 2, r.top + 2), const Color(0xFFFFD0C7), 1);
+    }
   }
   void _peas(Canvas c,double x,double y) {
     for(var i=0;i<12;i++) oval(c,Rect.fromCenter(center:Offset(x+(i%4)*12.0,y+(i~/4)*11.0),width:10,height:10),green,border:const Color(0xFF527D43));
