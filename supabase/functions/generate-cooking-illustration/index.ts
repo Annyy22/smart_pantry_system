@@ -173,6 +173,107 @@ function buildImagePrompt(input: {
   ].filter(Boolean).join('\n').slice(0, MAX_PROMPT_LENGTH);
 }
 
+
+type ImagePayload = { imageBase64: string; mimeType: string };
+
+async function generateImage(apiKey: string, prompt: string): Promise<ImagePayload> {
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+      }),
+    },
+  );
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error('Gemini image generation failed:', response.status, detail.slice(0, 500));
+    throw new Error('Image generation provider failed');
+  }
+  const result = await response.json();
+  const parts = result?.candidates?.[0]?.content?.parts ?? [];
+  const imagePart = parts.find((part: any) => typeof part?.inlineData?.data === 'string');
+  const imageBase64 = imagePart?.inlineData?.data;
+  if (typeof imageBase64 !== 'string' || imageBase64.length === 0) {
+    throw new Error('Image provider returned no illustration');
+  }
+  return {
+    imageBase64,
+    mimeType: imagePart?.inlineData?.mimeType ?? 'image/png',
+  };
+}
+
+type ImageQuality = {
+  passed: boolean;
+  issues: string[];
+  correction: string;
+};
+
+async function inspectImage(
+  apiKey: string,
+  image: ImagePayload,
+  recipeTitle: string,
+  instruction: string,
+  scene: SceneSpecification,
+): Promise<ImageQuality> {
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        contents: [{
+          role: 'user',
+          parts: [
+            {
+              text: [
+                'You are a strict visual quality inspector for a beginner cooking tutorial.',
+                'Inspect the supplied illustration against the exact recipe step and scene specification.',
+                'PASS only if a beginner can identify the main ingredient(s), required utensil/vessel, and the exact physical action at a glance.',
+                'FAIL if the image is abstract, generic, visually ambiguous, shows the wrong food/tool/vessel/action, invents prominent ingredients, contradicts the food state, omits the main action, or contains text/UI.',
+                'Do not fail merely for harmless decorative differences or illustration style.',
+                `Recipe: ${recipeTitle}`,
+                `Exact step: ${instruction}`,
+                `Required action: ${scene.action}`,
+                `Required utensils: ${scene.utensils.join(', ') || 'only those essential to the action'}`,
+                `Required ingredients/states: ${scene.ingredients.map((item) => `${item.name}: ${item.state}`).join('; ') || 'only ingredients named in the step'}`,
+                `Starting state: ${scene.starting_state}`,
+                `Visible motion: ${scene.motion.join('; ')}`,
+                `Ending state: ${scene.ending_state}`,
+                'Return JSON only: {"passed": boolean, "issues": string[], "correction": "one concise corrective instruction for image regeneration"}.',
+                'Be conservative: if the core action or the main food cannot be confidently identified from the picture, passed must be false.',
+              ].join('\n'),
+            },
+            { inlineData: { mimeType: image.mimeType, data: image.imageBase64 } },
+          ],
+        }],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: 'application/json',
+        },
+      }),
+    },
+  );
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error('Gemini visual quality inspection failed:', response.status, detail.slice(0, 500));
+    throw new Error('Visual quality inspection failed');
+  }
+  const result = await response.json();
+  const rawText = result?.candidates?.[0]?.content?.parts
+    ?.map((part: any) => typeof part?.text === 'string' ? part.text : '')
+    .join('\n') ?? '';
+  const raw = parseJsonObject(rawText);
+  return {
+    passed: raw.passed === true,
+    issues: stringList(raw.issues, 6),
+    correction: text(raw.correction, 600),
+  };
+}
+
 async function planScene(apiKey: string, input: {
   recipeTitle: string;
   instruction: string;
@@ -325,35 +426,59 @@ Deno.serve(async (request) => {
       foodState,
     });
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
-        }),
-      },
-    );
-
-    if (!response.ok) {
-      const detail = await response.text();
-      console.error('Gemini image generation failed:', response.status, detail.slice(0, 500));
-      return new Response(JSON.stringify({ error: 'Image generation provider failed', sceneSpecification }), { status: 502, headers });
+    let image = await generateImage(apiKey, prompt);
+    let quality: ImageQuality;
+    try {
+      quality = await inspectImage(apiKey, image, recipeTitle, instruction, sceneSpecification);
+    } catch (error) {
+      console.error('Initial visual quality check failed:', error);
+      // A failed inspection is not proof of a bad image. Keep the generated
+      // scene, but mark it as unverified so the client can log the limitation.
+      quality = {
+        passed: false,
+        issues: ['Visual quality could not be verified'],
+        correction: '',
+      };
     }
 
-    const result = await response.json();
-    const parts = result?.candidates?.[0]?.content?.parts ?? [];
-    const imagePart = parts.find((part: any) => typeof part?.inlineData?.data === 'string');
-    const imageBase64 = imagePart?.inlineData?.data;
-    const mimeType = imagePart?.inlineData?.mimeType ?? 'image/png';
-
-    if (typeof imageBase64 !== 'string' || imageBase64.length === 0) {
-      return new Response(JSON.stringify({ error: 'The image provider returned no illustration', sceneSpecification }), { status: 502, headers });
+    let regenerationAttempted = false;
+    if (!quality.passed && quality.correction) {
+      regenerationAttempted = true;
+      const retryPrompt = [
+        prompt,
+        'QUALITY-CONTROL CORRECTION: The previous draft was rejected by a visual inspector.',
+        quality.correction,
+        `Specific issues: ${quality.issues.join('; ')}`,
+        'Regenerate the complete scene with the exact correct ingredient, utensil, vessel and physical action unmistakably visible.',
+      ].join('\n');
+      image = await generateImage(apiKey, retryPrompt);
+      try {
+        quality = await inspectImage(apiKey, image, recipeTitle, instruction, sceneSpecification);
+      } catch (error) {
+        console.error('Regenerated illustration quality check failed:', error);
+        quality = {
+          passed: false,
+          issues: ['Regenerated image could not be visually verified'],
+          correction: '',
+        };
+      }
     }
 
-    return new Response(JSON.stringify({ imageBase64, mimeType, sceneSpecification }), { headers });
+    if (!quality.passed) {
+      console.warn('Cooking illustration did not pass visual QA:', quality.issues);
+      return new Response(JSON.stringify({
+        error: 'Cooking illustration did not pass visual quality checks',
+        sceneSpecification,
+        qualityCheck: { ...quality, regenerationAttempted },
+      }), { status: 422, headers });
+    }
+
+    return new Response(JSON.stringify({
+      imageBase64: image.imageBase64,
+      mimeType: image.mimeType,
+      sceneSpecification,
+      qualityCheck: { ...quality, regenerationAttempted },
+    }), { headers });
   } catch (error) {
     console.error('generate-cooking-illustration failed:', error);
     return new Response(JSON.stringify({ error: 'Cooking scene generation failed' }), { status: 502, headers });
