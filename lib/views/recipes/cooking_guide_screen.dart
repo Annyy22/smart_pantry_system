@@ -556,6 +556,119 @@ class CookingActionPainter extends CustomPainter {
             pulse, _ink(color: const Color(0xFF7B9565), width: 2));
         break;
     }
+    _paintIngredientMotionCue(canvas, size, c, t);
+  }
+
+  /// Adds tiny, ingredient-coloured movement cues to AI scenes. The generated
+  /// image remains the source of truth; these accents only reinforce the
+  /// current action without covering the main ingredient or utensil.
+  void _paintIngredientMotionCue(
+    Canvas canvas,
+    Size size,
+    Offset center,
+    double t,
+  ) {
+    if (action != CookingAction.chop &&
+        action != CookingAction.pound &&
+        action != CookingAction.fry &&
+        action != CookingAction.mix) {
+      return;
+    }
+
+    final names = (ingredientName ?? instruction)
+        .toLowerCase()
+        .split(',')
+        .map((name) => name.trim())
+        .where((name) => name.isNotEmpty)
+        .take(3)
+        .toList(growable: false);
+    if (names.isEmpty) return;
+
+    Color ingredientColor(String name) {
+      if (name.contains('carrot') || name.contains('pumpkin')) {
+        return const Color(0xFFE58B35);
+      }
+      if (name.contains('tomato') || name.contains('chilli') ||
+          name.contains('chili') || name.contains('pepper') ||
+          name.contains('capsicum')) {
+        return const Color(0xFFD94D3F);
+      }
+      if (name.contains('onion') || name.contains('garlic')) {
+        return const Color(0xFFE9D8C5);
+      }
+      if (name.contains('tofu') || name.contains('egg')) {
+        return const Color(0xFFFFEBC2);
+      }
+      if (name.contains('cucumber') || name.contains('zucchini') ||
+          name.contains('spinach') || name.contains('cabbage') ||
+          name.contains('bok choy') || name.contains('broccoli')) {
+        return const Color(0xFF78A65E);
+      }
+      if (name.contains('potato')) return const Color(0xFFC7A16A);
+      if (name.contains('chicken') || name.contains('beef') ||
+          name.contains('pork') || name.contains('fish') ||
+          name.contains('prawn') || name.contains('shrimp')) {
+        return const Color(0xFFC98269);
+      }
+      return const Color(0xFFD9B987);
+    }
+
+    for (var i = 0; i < names.length; i++) {
+      final phase = (t + i * .23) % 1.0;
+      final dx = (i - (names.length - 1) / 2) * size.width * .045;
+      Offset particle;
+      switch (action) {
+        case CookingAction.chop:
+          particle = Offset(
+            center.dx + dx + (phase - .5) * size.width * .045,
+            center.dy + size.height * (.075 + i * .018) -
+                math.sin(phase * math.pi) * size.height * .018,
+          );
+          break;
+        case CookingAction.pound:
+          particle = Offset(
+            center.dx + dx + math.sin(phase * math.pi * 2) * size.width * .018,
+            center.dy + size.height * .045 -
+                math.sin(phase * math.pi) * size.height * .025,
+          );
+          break;
+        case CookingAction.fry:
+        case CookingAction.mix:
+          final angle = phase * math.pi * 2 + i * 1.4;
+          particle = Offset(
+            center.dx + math.cos(angle) * size.width * .105,
+            center.dy + size.height * .045 +
+                math.sin(angle) * size.height * .035,
+          );
+          break;
+        default:
+          continue;
+      }
+      final color = ingredientColor(names[i]);
+      final paint = _ink(
+        color: color,
+        width: 1,
+        style: PaintingStyle.fill,
+      );
+      final outline = _ink(color: const Color(0xFF4A3328), width: 1.3);
+      final radius = size.width * .009;
+      if (names[i].contains('tofu') || names[i].contains('carrot') ||
+          names[i].contains('potato')) {
+        final piece = RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: particle,
+            width: radius * 2.2,
+            height: radius * 1.8,
+          ),
+          const Radius.circular(2),
+        );
+        canvas.drawRRect(piece, paint);
+        canvas.drawRRect(piece, outline);
+      } else {
+        canvas.drawCircle(particle, radius, paint);
+        canvas.drawCircle(particle, radius, outline);
+      }
+    }
   }
 
   void _paintFoodStateCue(Canvas canvas, Size size, Offset center) {
