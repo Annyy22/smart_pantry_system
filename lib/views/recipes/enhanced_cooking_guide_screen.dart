@@ -355,6 +355,9 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                             ingredientName: plan.ingredients
                                 .map((item) => item.name)
                                 .join(', '),
+                            ingredientNames: plan.ingredients
+                                .map((item) => item.name)
+                                .toList(growable: false),
                             ingredientQuantity: mainIngredient?.quantity,
                             ingredientUnit: mainIngredient?.unit,
                             foodState: plan.foodState,
