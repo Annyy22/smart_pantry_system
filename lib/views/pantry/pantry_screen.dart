@@ -10,7 +10,14 @@ import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
 
 class PantryScreen extends StatefulWidget {
-  const PantryScreen({super.key});
+  const PantryScreen({
+    super.key,
+    this.autoStartScan = false,
+    this.scanOnly = false,
+  });
+
+  final bool autoStartScan;
+  final bool scanOnly;
 
   @override
   State<PantryScreen> createState() => _PantryScreenState();
@@ -30,6 +37,7 @@ class _PantryScreenState extends State<PantryScreen> {
       pantry.load(forceRefresh: true);
       final profile = context.read<ProfileViewModel>();
       if (profile.profile == null && !profile.isLoading) profile.load();
+      if (widget.autoStartScan) _scan(context, directCamera: true);
     });
   }
 
@@ -240,8 +248,16 @@ class _PantryScreenState extends State<PantryScreen> {
     );
   }
 
-  Future<void> _scan(BuildContext context) async {
-    final source = await showModalBottomSheet<ImageSource>(
+  void _closeScanOnly(BuildContext context) {
+    if (widget.scanOnly && context.mounted && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _scan(BuildContext context, {bool directCamera = false}) async {
+    final source = directCamera
+        ? ImageSource.camera
+        : await showModalBottomSheet<ImageSource>(
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
@@ -270,11 +286,17 @@ class _PantryScreenState extends State<PantryScreen> {
         ),
       ),
     );
-    if (source == null) return;
+    if (source == null) {
+      _closeScanOnly(context);
+      return;
+    }
 
     final image =
         await ImagePicker().pickImage(source: source, imageQuality: 80);
-    if (image == null || !context.mounted) return;
+    if (image == null || !context.mounted) {
+      _closeScanOnly(context);
+      return;
+    }
 
     final vm = context.read<PantryViewModel>();
     final recognized = await vm.recognize(
@@ -292,6 +314,7 @@ class _PantryScreenState extends State<PantryScreen> {
           ),
         ),
       );
+      _closeScanOnly(context);
       return;
     }
 
@@ -300,7 +323,10 @@ class _PantryScreenState extends State<PantryScreen> {
       recognized,
       image.name,
     );
-    if (!context.mounted || selected == null || selected.isEmpty) return;
+    if (!context.mounted || selected == null || selected.isEmpty) {
+      _closeScanOnly(context);
+      return;
+    }
 
     var savedCount = 0;
     for (final name in selected) {
@@ -534,6 +560,12 @@ class _PantryScreenState extends State<PantryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.scanOnly) {
+      return const Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
     final vm = context.watch<PantryViewModel>();
     return SizedBox.expand(
       child: Column(
