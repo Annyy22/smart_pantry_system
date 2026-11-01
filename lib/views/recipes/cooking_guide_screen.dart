@@ -1577,6 +1577,7 @@ class CookingActionPainter extends CustomPainter {
       oldDelegate.action != action ||
       oldDelegate.instruction != instruction ||
       oldDelegate.ingredientName != ingredientName ||
+      oldDelegate.ingredientNames.join('|') != ingredientNames.join('|') ||
       oldDelegate.ingredientQuantity != ingredientQuantity ||
       oldDelegate.ingredientUnit != ingredientUnit ||
       oldDelegate.timerSeconds != timerSeconds ||
