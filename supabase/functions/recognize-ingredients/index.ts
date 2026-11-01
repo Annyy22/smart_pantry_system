@@ -129,7 +129,7 @@ Deno.serve(async (req) => {
     }
 
     // Use currently supported Flash vision models. Retry transient overload/network
-    // failures once per model before moving to the next model.
+    // failures immediately move to the next model to avoid long serial retries.
     const preferredModel = Deno.env.get('GEMINI_VISION_MODEL') || 'gemini-3.8-flash';
     const configuredFallbacks = (Deno.env.get('GEMINI_VISION_FALLBACK_MODELS') ||
       'gemini-3.6-flash,gemini-3.5-flash-lite')
