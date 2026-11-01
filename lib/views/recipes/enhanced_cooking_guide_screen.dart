@@ -468,6 +468,75 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                       ),
                     ]),
                   ),
+                  FutureBuilder<CookingIllustrationResult?>(
+                    future: _illustrationFuture,
+                    builder: (context, snapshot) {
+                      final scene = snapshot.data;
+                      if (scene == null) return const SizedBox.shrink();
+                      final states = scene.ingredientStateChanges;
+                      final before = scene.startingFoodState;
+                      final after = scene.endingFoodState;
+                      final cue = scene.completionCue;
+                      if (states.isEmpty && before.isEmpty && after.isEmpty && cue.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.paper,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppColors.ink.withValues(alpha: .14)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'FOOD STATE · BEFORE → AFTER',
+                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .7),
+                              ),
+                              if (before.isNotEmpty || after.isNotEmpty) ...[
+                                const SizedBox(height: 7),
+                                Text(
+                                  '${before.isEmpty ? 'Starting state not specified' : before}  →  ${after.isEmpty ? 'Final state not specified' : after}',
+                                  style: const TextStyle(fontSize: 12, height: 1.35, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                              if (states.isNotEmpty) ...[
+                                const SizedBox(height: 9),
+                                for (final item in states)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 5),
+                                    child: Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Icon(Icons.restaurant_outlined, size: 14, color: AppColors.primary),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            '${item['name']}: ${item['state']}${item['quantity'] == null ? '' : ' · ${item['quantity']}'}',
+                                            style: const TextStyle(fontSize: 11, height: 1.3),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                              if (cue.isNotEmpty) ...[
+                                const SizedBox(height: 5),
+                                Text(
+                                  'READY WHEN · $cue',
+                                  style: const TextStyle(fontSize: 10, height: 1.3, fontWeight: FontWeight.w800, color: AppColors.primary),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                   const SizedBox(height: 14),
                   const Text(
                     'WHAT YOU ARE DOING',
