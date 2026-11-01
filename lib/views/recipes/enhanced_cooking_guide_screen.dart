@@ -71,8 +71,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     if (_recipe.instructions.isEmpty) return;
     setState(() {
       _step = index.clamp(0, _recipe.instructions.length - 1).toInt();
+      _illustrationFuture = _requestIllustration();
     });
-    _illustrationFuture = _requestIllustration();
   }
 
   Future<CookingIllustrationResult> _requestIllustration() {
@@ -519,6 +519,46 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                       height: 1.35,
                     ),
                   ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'HOW TO DO IT',
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.paper,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.ink.withValues(alpha: .14)),
+                    ),
+                    child: Text(
+                      plan.howTo,
+                      style: const TextStyle(fontSize: 14, height: 1.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  if (plan.completionCue.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.check_circle_outline, size: 17, color: AppColors.green),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            'READY WHEN · ${plan.completionCue}',
+                            style: const TextStyle(fontSize: 12, height: 1.4, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   if (plan.safetyNote != null) ...[
                     const SizedBox(height: 10),
                     Container(
