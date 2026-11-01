@@ -49,23 +49,139 @@ class YangzhouFriedRicePainter extends CustomPainter {
     for (var y = 35; y <= 155; y += 38) line(canvas, Offset(0, y.toDouble()), Offset(420, y.toDouble()), const Color(0xFFEADCCB), 1);
     rr(canvas, const Rect.fromLTWH(0, 155, 420, 145), 0, wood);
     line(canvas, const Offset(0, 155), const Offset(420, 155), const Color(0xFFAD8058), 3);
-    switch (stepIndex.clamp(0, 7)) {
-      case 0: _wash(canvas); break;
-      case 1: _beat(canvas); break;
-      case 2: _chop(canvas); break;
-      case 3: _scramble(canvas); break;
-      case 4: _stirFilling(canvas); break;
-      case 5: _addRice(canvas); break;
-      case 6: _season(canvas); break;
-      case 7: _serve(canvas); break;
+    switch (stepIndex.clamp(0, 4)) {
+      case 0: _coatRiceAndBeatEggs(canvas); break;
+      case 1: _scrambleEggsAndSetAside(canvas); break;
+      case 2: _fryPrawnsAndVegetables(canvas); break;
+      case 3: _fryRice(canvas); break;
+      case 4: _combineSeasonAndFinish(canvas); break;
     }
-    text(canvas, const ['WASH THE RICE','BEAT THE EGGS','PREPARE THE INGREDIENTS','SCRAMBLE THE EGGS','STIR-FRY THE FILLING','ADD THE RICE','SEASON AND COMBINE','SERVE THE FRIED RICE'][stepIndex.clamp(0, 7).toInt()], const Offset(14, 12), size: 11);
+    text(canvas, const [
+      'COAT COLD RICE WITH YOLK + BEAT EGGS',
+      'SCRAMBLE EGGS AND SET ASIDE',
+      'FRY PRAWNS, HAM, CARROT AND PEAS',
+      'TOSS RICE OVER HIGH HEAT',
+      'RETURN FILLING, SEASON AND FINISH',
+    ][stepIndex.clamp(0, 4).toInt()], const Offset(14, 12), size: 10);
     // Subtle paper speckles.
     for (var i = 0; i < 35; i++) {
       final x = (i * 73 % 410).toDouble(), y = (i * 47 % 290).toDouble();
       canvas.drawCircle(Offset(x, y), 0.7, p(const Color(0x1F9A795A)));
     }
     canvas.restore();
+  }
+
+  // Step 1 follows the database instruction: yolks coat every grain;
+  // remaining eggs are beaten separately.
+  void _coatRiceAndBeatEggs(Canvas c) {
+    rr(c, const Rect.fromLTWH(28, 80, 185, 176), 22, const Color(0xFFD5A36E), border: ink);
+    text(c, 'COLD COOKED RICE', const Offset(47, 91), size: 9);
+    _rice(c, 118, 183);
+    // Two yolks being rubbed through the rice, shown as distinct golden streaks.
+    for (var i = 0; i < 2; i++) {
+      oval(c, Rect.fromCenter(center: Offset(87 + i * 58.0, 157 + i * 7.0), width: 22, height: 16), egg, border: const Color(0xFFD99A2E));
+    }
+    for (var i = 0; i < 8; i++) {
+      line(c, Offset(62 + i * 12.0, 205), Offset(70 + i * 12.0, 218), const Color(0xFFE8B94E), 2);
+    }
+    _hand(c, 46, 158, 1);
+    // Separate bowl: the remaining eggs are beaten, not mixed into the rice yet.
+    oval(c, const Rect.fromLTWH(244, 143, 148, 82), const Color(0xFFB9D0D0), border: ink, width: 3);
+    oval(c, const Rect.fromLTWH(255, 147, 126, 35), const Color(0xFFFFE5A0), border: const Color(0xFFD6A14B));
+    _egg(c, 280, 116); _egg(c, 326, 116);
+    line(c, const Offset(304, 112), const Offset(350, 188), const Color(0xFF805333), 4);
+    line(c, const Offset(314, 108), const Offset(360, 184), const Color(0xFF805333), 4);
+    text(c, 'BEAT SEPARATELY', const Offset(260, 237), size: 9);
+  }
+
+  // Step 2: eggs are cooked until just set, broken into pieces, then moved
+  // to a separate holding plate.
+  void _scrambleEggsAndSetAside(Canvas c) {
+    _wok(c, 190, 208);
+    oval(c, const Rect.fromLTWH(105, 160, 170, 47), const Color(0xFFFFD15B), border: const Color(0xFFD99B32));
+    _eggCurds(c, 188, 183);
+    _spatula(c, 305, 100, 222, 188);
+    _flames(c); _steam(c, 130, 125);
+    // Holding plate with cooked egg curds.
+    oval(c, const Rect.fromLTWH(286, 56, 112, 58), const Color(0xFFE6E9E4), border: ink);
+    for (var i=0;i<7;i++) oval(c,Rect.fromCenter(center:Offset(310+(i%3)*20.0,76+(i~/3)*12.0),width:17,height:10),egg,border:const Color(0xFFD99B32));
+    text(c, 'SET ASIDE', const Offset(307, 123), size: 9);
+  }
+
+  // Step 3: prawns first, then diced ham, carrot and peas. Spring onion is
+  // deliberately held back for the final garnish in the database instruction.
+  void _fryPrawnsAndVegetables(Canvas c) {
+    _wok(c, 210, 218);
+    _prawns(c, 165, 184);
+    _carrots(c, 105, 208);
+    _ham(c, 235, 207);
+    _peas(c, 290, 191);
+    _spatula(c, 322, 102, 235, 194);
+    _flames(c); _steam(c, 120, 125);
+    // A small holding dish indicates that this filling is removed from wok.
+    oval(c, const Rect.fromLTWH(28, 66, 116, 58), const Color(0xFFE6E9E4), border: ink);
+    _prawns(c, 78, 91, scale: .34);
+    _carrots(c, 43, 92); _peas(c, 112, 88);
+    text(c, 'COOKED FILLING', const Offset(37, 132), size: 9);
+  }
+
+  // Step 4: only the rice is in the wok; vigorous high-heat tossing is the
+  // key action described by the recipe.
+  void _fryRice(Canvas c) {
+    _wok(c, 210, 218);
+    _rice(c, 205, 194);
+    _spatula(c, 312, 100, 230, 190);
+    // Motion arcs and a few airborne grains make the tossing action legible.
+    for (var i=0;i<3;i++) {
+      final path=Path()..moveTo(110+i*20.0,150-i*5.0)..quadraticBezierTo(195+i*10.0,90-i*8.0,270+i*12.0,150-i*3.0);
+      c.drawPath(path,p(const Color(0xFFD7A36B),stroke:2,style:PaintingStyle.stroke));
+    }
+    for(var i=0;i<9;i++) oval(c,Rect.fromCenter(center:Offset(128+i*18.0,130-math.sin(i*.8)*18),width:7,height:4),const Color(0xFFFFF4D7));
+    _flames(c); _steam(c, 145, 125);
+    text(c, 'HIGH HEAT · 3 MIN', const Offset(155, 274), size: 10);
+  }
+
+  // Step 5: return egg and prawn/vegetable filling, add Shaoxing wine and
+  // light soy, season, toss briefly, then scatter spring onion.
+  void _combineSeasonAndFinish(Canvas c) {
+    _wok(c, 210, 218);
+    _friedRice(c, 205, 194);
+    _prawns(c, 145, 184, scale: .58);
+    _eggCurds(c, 205, 184);
+    _carrots(c, 158, 205); _ham(c, 225, 203); _peas(c, 285, 190);
+    // Shaoxing wine and light soy bottles with separate pouring streams.
+    rr(c, const Rect.fromLTWH(28, 65, 35, 83), 7, const Color(0xFFC98D4F), border: ink);
+    rr(c, const Rect.fromLTWH(39, 53, 13, 17), 3, const Color(0xFF8A5A32), border: ink);
+    text(c, 'WINE', const Offset(25, 154), size: 8);
+    rr(c, const Rect.fromLTWH(78, 72, 35, 76), 7, const Color(0xFF684027), border: ink);
+    rr(c, const Rect.fromLTWH(89, 59, 13, 17), 3, const Color(0xFF9A7046), border: ink);
+    text(c, 'SOY', const Offset(83, 154), size: 8);
+    line(c, const Offset(62, 140), const Offset(166, 184), const Color(0xFFC58A43), 3);
+    line(c, const Offset(112, 140), const Offset(181, 185), const Color(0xFF704126), 3);
+    _scallions(c, 295, 117);
+    _spatula(c, 330, 98, 235, 192);
+    _flames(c); _steam(c, 130, 120);
+    text(c, 'SPRING ONION LAST', const Offset(274, 153), size: 8);
+  }
+
+  void _prawns(Canvas c, double x, double y, {double scale = 1}) {
+    c.save();
+    c.translate(x, y);
+    c.scale(scale);
+    for (var i=0;i<4;i++) {
+      final dx=(i%2)*47.0, dy=(i~/2)*28.0;
+      final body=Path()
+        ..moveTo(dx,dy+12)..quadraticBezierTo(dx+8,dy-7,dx+28,dy+2)
+        ..quadraticBezierTo(dx+44,dy+17,dx+25,dy+27)
+        ..quadraticBezierTo(dx+8,dy+28,dx,dy+12)..close();
+      c.drawPath(body,p(const Color(0xFFE98C69)));
+      c.drawPath(body,p(const Color(0xFF9D5845),stroke:2,style:PaintingStyle.stroke));
+      for(var s=0;s<3;s++) line(c,Offset(dx+12+s*7.0,dy+3),Offset(dx+13+s*7.0,dy+21),const Color(0xFFFFC0A0),1.4);
+      final tail=Path()..moveTo(dx+3,dy+12)..lineTo(dx-8,dy+3)..lineTo(dx-6,dy+19)..close();
+      c.drawPath(tail,p(const Color(0xFFE98C69)));
+      oval(c,Rect.fromCircle(center:Offset(dx+31,dy+8),radius:1.8),ink);
+    }
+    c.restore();
   }
 
   void _wash(Canvas c) {
