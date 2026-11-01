@@ -1,0 +1,205 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+
+/// A complete, recipe-specific picture-book illustration for Yangzhou Fried Rice.
+/// All artwork is drawn locally: it does not depend on network image generation.
+class YangzhouFriedRicePainter extends CustomPainter {
+  const YangzhouFriedRicePainter({required this.stepIndex, this.progress = 1});
+  final int stepIndex;
+  final double progress;
+
+  static const ink = Color(0xFF49382D);
+  static const wood = Color(0xFFE8C99F);
+  static const cream = Color(0xFFFFF8ED);
+  static const orange = Color(0xFFE98232);
+  static const green = Color(0xFF76A85B);
+  static const ham = Color(0xFFE99B91);
+  static const egg = Color(0xFFFFC94F);
+
+  Paint p(Color color, {double stroke = 0, PaintingStyle style = PaintingStyle.fill}) =>
+      Paint()..color = color..style = style..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round;
+  void line(Canvas c, Offset a, Offset b, Color color, [double width = 3]) =>
+      c.drawLine(a, b, p(color, stroke: width));
+  void oval(Canvas c, Rect r, Color color, {Color? border, double width = 2}) {
+    c.drawOval(r, p(color));
+    if (border != null) c.drawOval(r, p(border, stroke: width, style: PaintingStyle.stroke));
+  }
+  void rr(Canvas c, Rect r, double radius, Color color, {Color? border}) {
+    final shape = RRect.fromRectAndRadius(r, Radius.circular(radius));
+    c.drawRRect(shape, p(color));
+    if (border != null) c.drawRRect(shape, p(border, stroke: 2, style: PaintingStyle.stroke));
+  }
+  void text(Canvas c, String value, Offset at, {double size = 12}) {
+    final tp = TextPainter(
+      text: TextSpan(text: value, style: TextStyle(color: ink, fontSize: size,
+        fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(c, at);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 420, size.height / 300);
+    canvas.drawRect(const Rect.fromLTWH(0, 0, 420, 300), p(cream));
+    // Soft tiled wall and warm countertop.
+    for (var x = 0; x <= 420; x += 70) line(canvas, Offset(x.toDouble(), 0), Offset(x.toDouble(), 155), const Color(0xFFEADCCB), 1);
+    for (var y = 35; y <= 155; y += 38) line(canvas, Offset(0, y.toDouble()), Offset(420, y.toDouble()), const Color(0xFFEADCCB), 1);
+    rr(canvas, const Rect.fromLTWH(0, 155, 420, 145), 0, wood);
+    line(canvas, const Offset(0, 155), const Offset(420, 155), const Color(0xFFAD8058), 3);
+    switch (stepIndex.clamp(0, 7)) {
+      case 0: _wash(canvas); break;
+      case 1: _beat(canvas); break;
+      case 2: _chop(canvas); break;
+      case 3: _scramble(canvas); break;
+      case 4: _stirFilling(canvas); break;
+      case 5: _addRice(canvas); break;
+      case 6: _season(canvas); break;
+      case 7: _serve(canvas); break;
+    }
+    text(canvas, const ['WASH THE RICE','BEAT THE EGGS','PREPARE THE INGREDIENTS','SCRAMBLE THE EGGS','STIR-FRY THE FILLING','ADD THE RICE','SEASON AND COMBINE','SERVE THE FRIED RICE'][stepIndex.clamp(0, 7)], const Offset(14, 12), size: 11);
+    // Subtle paper speckles.
+    for (var i = 0; i < 35; i++) {
+      final x = (i * 73 % 410).toDouble(), y = (i * 47 % 290).toDouble();
+      canvas.drawCircle(Offset(x, y), 0.7, p(const Color(0x1F9A795A)));
+    }
+    canvas.restore();
+  }
+
+  void _wash(Canvas c) {
+    rr(c, const Rect.fromLTWH(55, 155, 300, 112), 25, const Color(0xFFB9C7C6), border: ink);
+    rr(c, const Rect.fromLTWH(72, 165, 266, 88), 22, const Color(0xFFE7EEEE), border: const Color(0xFF829492));
+    // Faucet.
+    line(c, const Offset(278, 150), const Offset(278, 65), const Color(0xFF75817F), 14);
+    line(c, const Offset(278, 65), const Offset(335, 65), const Color(0xFF75817F), 14);
+    line(c, const Offset(278, 150), const Offset(278, 65), const Color(0xFFD9E0DC), 7);
+    for (var i=0;i<5;i++) line(c, Offset(280+i*5.0, 83), Offset(260+i*5.0, 185), const Color(0xFF76BBD4), 2.5);
+    _colander(c, 190, 198, true);
+    _hand(c, 85, 180, 1); _hand(c, 276, 195, -1);
+    for (var i=0;i<6;i++) oval(c, Rect.fromCenter(center: Offset(250+i*10.0, 225+(i%2)*8), width: 5, height: 8), const Color(0xFF79C2D8));
+  }
+  void _beat(Canvas c) {
+    _egg(c, 78, 210); _egg(c, 116, 216);
+    oval(c, const Rect.fromLTWH(138, 158, 170, 95), const Color(0xFFB9D0D0), border: ink, width: 3);
+    oval(c, const Rect.fromLTWH(150, 160, 146, 40), egg, border: const Color(0xFFD89B37));
+    for(var i=0;i<4;i++) {
+      final a = i * .55;
+      line(c, Offset(220+math.cos(a)*8, 168+math.sin(a)*6), Offset(250+math.cos(a)*25, 210+math.sin(a)*12), const Color(0xFF8A603D), 3);
+    }
+    _hand(c, 285, 105, -1);
+    for(var i=0;i<3;i++) oval(c, Rect.fromCenter(center: Offset(210+i*14.0, 192), width: 28, height: 7), const Color(0xFFFFE38A));
+  }
+  void _chop(Canvas c) {
+    rr(c, const Rect.fromLTWH(35, 130, 350, 140), 20, const Color(0xFFD5A36E), border: ink);
+    rr(c, const Rect.fromLTWH(46, 140, 328, 120), 14, const Color(0xFFF0D5AA), border: const Color(0xFFB78250));
+    _carrots(c, 105, 190); _ham(c, 215, 185); _peas(c, 315, 190); _scallions(c, 110, 150);
+    // Knife with visible blade and handle.
+    final blade=Path()..moveTo(240,145)..lineTo(333,115)..lineTo(347,129)..lineTo(258,164)..close();
+    c.drawPath(blade,p(const Color(0xFFDDE3E1))); c.drawPath(blade,p(ink,stroke:2,style:PaintingStyle.stroke));
+    line(c,const Offset(337,123),const Offset(376,110),const Color(0xFF62432E),12);
+  }
+  void _scramble(Canvas c) {
+    _wok(c, 205, 213); _eggCurds(c, 205, 195); _spatula(c, 295, 105, 220, 190); _flames(c);
+    _steam(c, 150, 130);
+  }
+  void _stirFilling(Canvas c) {
+    _wok(c, 205, 213); _carrots(c, 150, 190); _ham(c, 215, 190); _peas(c, 265, 185);
+    _scallions(c, 175, 174); _spatula(c, 300, 100, 225, 190); _flames(c); _steam(c, 145, 126);
+  }
+  void _addRice(Canvas c) {
+    _wok(c, 205, 215); _carrots(c, 155, 210); _ham(c, 220, 210); _peas(c, 270, 205);
+    _riceBowl(c, 83, 90); 
+    for(var i=0;i<15;i++) {
+      final t=i/14;
+      oval(c,Rect.fromCenter(center:Offset(125+t*65,120+t*67+math.sin(i*2.0)*6),width:7,height:5),const Color(0xFFFFF4D7));
+    }
+    _rice(c, 205, 192); _spatula(c, 300, 105, 225, 198); _flames(c);
+  }
+  void _season(Canvas c) {
+    _wok(c, 205, 215); _friedRice(c, 205, 193);
+    rr(c,const Rect.fromLTWH(85,65,36,70),8,const Color(0xFF704326),border:ink);
+    rr(c,const Rect.fromLTWH(96,50,14,20),3,const Color(0xFFB88A55),border:ink);
+    line(c,const Offset(117,130),const Offset(194,185),const Color(0xFF60371F),5);
+    _spatula(c, 310, 100, 225, 198); _flames(c);
+  }
+  void _serve(Canvas c) {
+    oval(c,const Rect.fromLTWH(65,145,290,120),const Color(0xFFD8DFDB),border:ink,width:3);
+    oval(c,const Rect.fromLTWH(83,151,254,96),const Color(0xFFFFFEF8),border:const Color(0xFFB8B1A5),width:2);
+    _friedRice(c,210,190); _scallions(c,310,105);
+  }
+
+  void _wok(Canvas c,double x,double y) {
+    oval(c,Rect.fromCenter(center:Offset(x,y),width:300,height:105),const Color(0xFF343B3E),border:ink,width:4);
+    oval(c,Rect.fromCenter(center:Offset(x,y-12),width:248,height:68),const Color(0xFF626B6A),border:const Color(0xFF22292B),width:3);
+    line(c,Offset(x-125,y-8),Offset(x-170,y-35),const Color(0xFF343B3E),12);
+    line(c,Offset(x+125,y-8),Offset(x+170,y-35),const Color(0xFF343B3E),12);
+  }
+  void _spatula(Canvas c,double x1,double y1,double x2,double y2) {
+    line(c,Offset(x1,y1),Offset(x2,y2),const Color(0xFF70482C),12);
+    line(c,Offset(x1,y1),Offset(x2,y2),const Color(0xFFD7A36B),6);
+    rr(c,Rect.fromCenter(center:Offset(x2,y2),width:46,height:19),6,const Color(0xFFB8B9AE),border:ink);
+  }
+  void _flames(Canvas c) {
+    for(var i=0;i<3;i++) {
+      final x=178+i*22.0;
+      final path=Path()..moveTo(x,276)..quadraticBezierTo(x-15,250,x,240)..quadraticBezierTo(x+16,258,x,276)..close();
+      c.drawPath(path,p(const Color(0xFFE98A35)));
+    }
+  }
+  void _steam(Canvas c,double x,double y) {
+    for(var i=0;i<3;i++) {
+      final path=Path()..moveTo(x+i*25.0,y+30)..cubicTo(x-12+i*25.0,y+10,x+18+i*25.0,y+3,x+i*25.0,y-17);
+      c.drawPath(path,p(const Color(0xFFB4A89D, ),stroke:3,style:PaintingStyle.stroke));
+    }
+  }
+  void _eggCurds(Canvas c,double x,double y) {
+    for(var i=0;i<16;i++) oval(c,Rect.fromCenter(center:Offset(x+(i%4)*25-38,y+(i~/4)*12.0),width:23,height:14),egg,border:const Color(0xFFD99D32),width:1);
+  }
+  void _friedRice(Canvas c,double x,double y) {
+    _rice(c,x,y); _eggCurds(c,x-25,y-7); _carrots(c,x-50,y-10); _ham(c,x+5,y+2); _peas(c,x+42,y-8);
+  }
+  void _rice(Canvas c,double x,double y) {
+    oval(c,Rect.fromCenter(center:Offset(x,y),width:142,height:54),const Color(0xFFFFF3D4),border:const Color(0xFFD7C49A));
+    for(var i=0;i<32;i++) oval(c,Rect.fromCenter(center:Offset(x+((i*37)%125)-62.0,y+((i*17)%38)-19.0),width:8,height:4),const Color(0xFFFFFEF0));
+  }
+  void _riceBowl(Canvas c,double x,double y) {
+    oval(c,Rect.fromCenter(center:Offset(x,y),width:104,height:32),const Color(0xFFE4E8E4),border:ink);
+    oval(c,Rect.fromCenter(center:Offset(x,y-7),width:82,height:24),const Color(0xFFFFF3D4),border:const Color(0xFFD7C49A));
+    for(var i=0;i<12;i++) oval(c,Rect.fromCenter(center:Offset(x-30+(i%5)*14.0,y-9+(i~/5)*5.0),width:8,height:4),Colors.white);
+  }
+  void _colander(Canvas c,double x,double y,bool rice) {
+    final path=Path()..moveTo(x-65,y-25)..quadraticBezierTo(x,y+12,x+65,y-25)..lineTo(x+48,y+35)..quadraticBezierTo(x,y+55,x-48,y+35)..close();
+    c.drawPath(path,p(const Color(0xFFC7D0CE))); c.drawPath(path,p(ink,stroke:3,style:PaintingStyle.stroke));
+    for(var i=0;i<8;i++) c.drawCircle(Offset(x-35+i*10.0,y+18),2,p(const Color(0xFF71817F)));
+    if(rice) _rice(c,x,y-25);
+  }
+  void _egg(Canvas c,double x,double y) {
+    oval(c,Rect.fromCenter(center:Offset(x,y),width:27,height:37),const Color(0xFFFFEBC2),border:ink);
+    oval(c,Rect.fromCenter(center:Offset(x,y+3),width:11,height:11),egg);
+  }
+  void _hand(Canvas c,double x,double y,int dir) {
+    final path=Path()..moveTo(x,y)..quadraticBezierTo(x+25*dir,y-22,x+42*dir,y)..lineTo(x+56*dir,y+24)..quadraticBezierTo(x+55*dir,y+43,x+35*dir,y+37)..lineTo(x+8*dir,y+22)..close();
+    c.drawPath(path,p(const Color(0xFFF0B58E))); c.drawPath(path,p(ink,stroke:2,style:PaintingStyle.stroke));
+  }
+  void _carrots(Canvas c,double x,double y) {
+    for(var i=0;i<12;i++) rr(c,Rect.fromLTWH(x+(i%4)*13.0,y+(i~/4)*11.0,11,9),3,orange,border:const Color(0xFFB85D26));
+  }
+  void _ham(Canvas c,double x,double y) {
+    for(var i=0;i<10;i++) rr(c,Rect.fromLTWH(x+(i%4)*13.0,y+(i~/4)*11.0,11,9),2,ham,border:const Color(0xFFB96E68));
+  }
+  void _peas(Canvas c,double x,double y) {
+    for(var i=0;i<12;i++) oval(c,Rect.fromCenter(center:Offset(x+(i%4)*12.0,y+(i~/4)*11.0),width:10,height:10),green,border:const Color(0xFF527D43));
+  }
+  void _scallions(Canvas c,double x,double y) {
+    for(var i=0;i<4;i++) {
+      line(c,Offset(x+i*7.0,y+34),Offset(x+35+i*6.0,y-10),const Color(0xFF548743),5);
+      line(c,Offset(x+i*7.0,y+34),Offset(x+35+i*6.0,y-10),const Color(0xFFB8D17C),2);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant YangzhouFriedRicePainter old) =>
+      old.stepIndex != stepIndex || old.progress != progress;
+}
