@@ -444,24 +444,30 @@ Deno.serve(async (request) => {
       return new Response(JSON.stringify({ error: 'No verified ingredients were assigned to this cooking step.' }), { status: 422, headers });
     }
 
-    // First understand the recipe and current action. Only then ask the image
-    // model to draw the concrete scene returned by the planner.
-    console.log('[cooking-guide] validating request complete; planning scene');
-    const sceneSpecification = await planScene(apiKey, {
-      recipeTitle,
-      instruction,
-      method,
-      stepIndex,
-      stepCount,
-      ingredients,
-      allInstructions,
-      previousStep,
-      nextStep,
-      visualDirection,
-      tools,
-      stage,
-      foodState,
-    });
+    // CulinaryTutorialDirector already provides the recipe-specific action plan.
+    // Reuse that trusted plan directly instead of waiting for a redundant LLM call.
+    console.log('[cooking-guide] validating request complete; using trusted step plan');
+    const sceneSpecification: SceneSpecification = {
+      action: visualDirection,
+      utensils: tools,
+      ingredients: ingredients.map((item) => ({
+        name: item.name,
+        state: item.preparation || foodState || 'prepared for this exact step',
+        ...(typeof item.quantity === 'number'
+          ? { quantity: [String(item.quantity), item.unit || ''].filter(Boolean).join(' ') }
+          : {}),
+      })),
+      cooking_method: method || 'as described by the recipe instruction',
+      heat_level: 'only as stated in the recipe instruction',
+      environment: ['clean practical cooking workspace', 'correct cooking vessel visible'],
+      camera_angle: 'close 3/4 bird-eye view focused on the food and utensil contact point',
+      starting_state: foodState || 'Show the ingredients immediately before this exact action.',
+      motion: [instruction],
+      ending_state: foodState || 'Show only the result explicitly reached by this step.',
+      completion_cue: 'The visible food state must match the exact recipe instruction.',
+      motion_anchor: { x: 0.5, y: 0.52 },
+      visual_prompt: visualDirection,
+    };
 
     const prompt = buildImagePrompt({
       recipeTitle,
@@ -492,28 +498,9 @@ Deno.serve(async (request) => {
       };
     }
 
-    let regenerationAttempted = false;
-    if (!quality.passed && quality.correction) {
-      regenerationAttempted = true;
-      const retryPrompt = [
-        prompt,
-        'QUALITY-CONTROL CORRECTION: The previous draft was rejected by a visual inspector.',
-        quality.correction,
-        `Specific issues: ${quality.issues.join('; ')}`,
-        'Regenerate the complete scene with the exact correct ingredient, utensil, vessel and physical action unmistakably visible.',
-      ].join('\n');
-      image = await generateImage(apiKey, retryPrompt);
-      try {
-        quality = await inspectImage(apiKey, image, recipeTitle, instruction, sceneSpecification);
-      } catch (error) {
-        console.error('Regenerated illustration quality check failed:', error);
-        quality = {
-          passed: false,
-          issues: ['Regenerated image could not be visually verified'],
-          correction: '',
-        };
-      }
-    }
+    // Keep one generation + one verification pass per request. A rejected
+    // draft is returned as a clear retryable error instead of doubling latency.
+    const regenerationAttempted = false;
 
     if (!quality.passed) {
       console.warn('Cooking illustration did not pass visual QA:', quality.issues);
