@@ -158,38 +158,28 @@ function buildImagePrompt(input: {
   foodState: string;
 }): string {
   const scene = input.scene;
-  const ingredientText = scene.ingredients.length
-    ? scene.ingredients.map((item) => `- ${item.name}: ${item.state}${item.quantity ? ` (${item.quantity})` : ''}`).join('\n')
-    : 'Only show ingredients explicitly named in the exact step; do not invent food items.';
+  const ingredientText = scene.ingredients
+    .map((item) => item.name + ': ' + item.state + (item.quantity ? ' (' + item.quantity + ')' : ''))
+    .join('; ')
+    .slice(0, 420);
+  const utensilText = scene.utensils.join(', ').slice(0, 140);
+  const visualText = (scene.visual_prompt + ' ' + input.visualDirection).slice(0, 420);
   return [
-    'Create ONE clear instructional cooking illustration for a mobile cooking guide.',
-    'The image must teach a beginner what to physically do at a glance.',
-    'Create one coherent overhead cooking workspace. When the exact instruction contains multiple distinct actions, show each action clearly in its own physical vessel within that same workspace; this is not a decorative collage.',
-    `Recipe: ${input.recipeTitle}.`,
-    `Step: ${input.stepIndex + 1} of ${input.stepCount}.`,
-    `Whole-recipe cooking method: ${input.method || 'follow the exact step'}.`,
-    `Recipe stage: ${input.stage || 'not specified'}.`,
-    `Expected food state: ${input.foodState || 'only what the instruction states'}.`,
-    `Exact instruction: ${input.instruction}`,
-    `Main physical action: ${scene.action}`,
-    `Specific utensils: ${scene.utensils.join(', ') || 'only the utensil required by the exact action'}`,
-    `Ingredients and physical states:\n${ingredientText}`,
-    `Cooking method: ${scene.cooking_method}. Heat: ${scene.heat_level}.`,
-    `Environment: ${scene.environment.join('; ')}`,
-    `Starting state: ${scene.starting_state}`,
-    `Visible action: ${scene.motion.join('; ')}`,
-    `Animation focal point (normalized x,y from top-left): ${scene.motion_anchor.x.toFixed(2)}, ${scene.motion_anchor.y.toFixed(2)}.`,
-    `Ending state: ${scene.ending_state}`,
-    `Camera: ${scene.camera_angle}`,
-    scene.visual_prompt,
-    input.visualDirection,
-    'Composition rules: use a close-up or first-person operation view; keep the actual food, utensil and contact point large and unmistakable; show the correct vessel (for example, a deep soup pot for simmering, a frying pan for pan-frying, a mortar for pounding).',
-    'Never use abstract geometric shapes, generic food icons, empty placeholder bowls, vague oval food shapes, decorative unrelated backgrounds, unexplained props, invented garnish, labels, captions, lettering, numbers, watermarks, borders or UI controls.',
-    'Every named ingredient must be recognisable as real food: cooked rice shows separate grains; egg yolks look like yellow yolks; beaten eggs are visible as a separate liquid mixture. Hands and utensils visibly contact the food while performing the described action.',
-    'Art direction: Japanese light-retro picture-book illustration, hand-drawn bold imperfect black outlines, warm softly saturated colours, subtle paper grain, flat shadow blocks, clean white or very pale cream background, consistent 3/4 bird-eye view.',
-  ].filter(Boolean).join('\n').slice(0, 2048);
+    'Japanese light-retro picture-book cooking illustration; bold imperfect black hand-drawn outlines, warm softly saturated colours, subtle paper grain, flat shadows, clean white or pale cream background, consistent 3/4 bird-eye close-up.',
+    'Teach a beginner the exact physical action at a glance. One coherent real cooking workspace; show the food, hand, utensil and contact point large and unmistakable.',
+    'Recipe: ' + input.recipeTitle + '. Step ' + (input.stepIndex + 1) + '/' + input.stepCount + '. Method: ' + input.method + '. Stage: ' + input.stage + '.',
+    'Exact instruction: ' + input.instruction,
+    'Main action: ' + scene.action,
+    'Ingredients and visible states: ' + ingredientText,
+    'Correct utensils and vessel: ' + utensilText,
+    'Food state: ' + input.foodState + '. Start: ' + scene.starting_state.slice(0, 160) + '. End: ' + scene.ending_state.slice(0, 160),
+    'Action detail: ' + scene.motion.join('; ').slice(0, 220),
+    'Visual specifics: ' + visualText,
+    'If multiple actions are explicitly in this step, show each in its own correct vessel within this one workspace.',
+    'Never use abstract shapes, generic food icons, empty bowls, vague blobs, invented ingredients or garnish, unrelated props, labels, text, numbers, watermarks, borders or UI.',
+    'Keep every named food recognisable and correctly coloured. Cooked rice must show separate grains; egg yolks must look like yolks; beaten eggs must be a distinct liquid. Show the utensil physically contacting the food.',
+  ].join('\n').slice(0, 2048);
 }
-
 
 type ImagePayload = { imageBase64: string; mimeType: string };
 
