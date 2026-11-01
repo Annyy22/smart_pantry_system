@@ -390,7 +390,7 @@ class CookingActionPainter extends CustomPainter {
       case CookingAction.chop:
         _paintIsometricBoard(canvas, size);
         _paintRecognisableIngredient(canvas, size, surfaceCenter);
-        _paintChoppedPieces(canvas, size, center);
+        _paintChoppedPieces(canvas, size, center, ingredientName ?? instruction);
         _paintKnifeAction(canvas, size, center);
       case CookingAction.pound:
         _paintMortarPounding(canvas, size, center);
@@ -1276,19 +1276,108 @@ class CookingActionPainter extends CustomPainter {
     );
   }
 
-  void _paintChoppedPieces(Canvas canvas, Size size, Offset c) {
-    final piecePaint = _ink(color: const Color(0xFFD94D3F), width: 1, style: PaintingStyle.fill);
-    for (var i = 0; i < 4; i++) {
-      final separation = progress * size.width * .025;
-      final rect = Rect.fromCenter(
-        center: Offset(c.dx - size.width * .22 + i * size.width * .045 +
-            (i - 1.5) * separation,
-          c.dy + size.height * (.09 + (i.isEven ? .015 : -.01))),
-        width: size.width * .045,
-        height: size.height * .04,
+  /// Draws cut pieces that match the ingredient instead of using the same
+  /// tomato-red cubes for every chopping instruction. The pieces separate
+  /// gradually so the user can see the whole-to-cut transition.
+  void _paintChoppedPieces(
+    Canvas canvas,
+    Size size,
+    Offset c,
+    String rawIngredient,
+  ) {
+    final name = rawIngredient.toLowerCase();
+    final isCarrot = name.contains('carrot');
+    final isTomato = name.contains('tomato');
+    final isOnion = name.contains('onion');
+    final isGarlic = name.contains('garlic');
+    final isTofu = name.contains('tofu');
+    final isPotato = name.contains('potato');
+    final isCucumber = name.contains('cucumber') ||
+        name.contains('zucchini') || name.contains('courgette');
+    final isPepper = name.contains('pepper') || name.contains('capsicum');
+    final fill = isCarrot
+        ? const Color(0xFFE58B35)
+        : isTomato
+            ? const Color(0xFFD94D3F)
+            : isOnion
+                ? const Color(0xFFE9D8C5)
+                : isGarlic
+                    ? const Color(0xFFF3E7C9)
+                    : isTofu
+                        ? const Color(0xFFFFF0D1)
+                        : isPotato
+                            ? const Color(0xFFC7A16A)
+                            : isCucumber
+                                ? const Color(0xFF78A65E)
+                                : isPepper
+                                    ? const Color(0xFFD94D3F)
+                                    : const Color(0xFFD9B987);
+    final fillPaint = _ink(color: fill, width: 1, style: PaintingStyle.fill);
+    final outline = _ink(width: 2.1);
+    final reveal = Curves.easeOutCubic.transform(
+      progress.clamp(0.0, 1.0).toDouble(),
+    );
+    for (var i = 0; i < 5; i++) {
+      final column = i % 3;
+      final row = i ~/ 3;
+      final stagger = (reveal * 1.35 - i * .10).clamp(0.0, 1.0);
+      if (stagger <= 0) continue;
+      final separation = stagger * size.width * .035;
+      final center = Offset(
+        c.dx - size.width * .20 + column * size.width * .075 +
+            (column - 1) * separation,
+        c.dy + size.height * (.10 + row * .055 + (i.isEven ? .008 : -.006)),
       );
-      canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(4)), piecePaint);
-      canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(4)), _ink(width: 2));
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate((i - 2) * .10);
+      if (isCarrot || isPotato || isTofu || isPepper) {
+        final rect = Rect.fromCenter(
+          center: Offset.zero,
+          width: size.width * (isTofu ? .052 : .045),
+          height: size.height * (isTofu ? .050 : .038),
+        );
+        final piece = RRect.fromRectAndRadius(
+          rect,
+          Radius.circular(isTofu ? 3.5 : 2.5),
+        );
+        canvas.drawRRect(piece, fillPaint);
+        canvas.drawRRect(piece, outline);
+        if (isPepper) {
+          canvas.drawLine(
+            Offset(-rect.width * .22, -rect.height * .18),
+            Offset(rect.width * .20, rect.height * .18),
+            _ink(color: const Color(0xFFFFD18A), width: 1.3),
+          );
+        }
+      } else if (isOnion || isCucumber || isTomato) {
+        final oval = Rect.fromCenter(
+          center: Offset.zero,
+          width: size.width * .052,
+          height: size.height * .032,
+        );
+        canvas.drawOval(oval, fillPaint);
+        canvas.drawOval(oval, outline);
+        final inner = isCucumber
+            ? const Color(0xFFD9E9B4)
+            : isTomato
+                ? const Color(0xFFFFB18C)
+                : const Color(0xFFF8EBDD);
+        canvas.drawOval(
+          oval.deflate(3),
+          _ink(color: inner, width: 1.4),
+        );
+      } else {
+        final radius = size.width * .018;
+        canvas.drawCircle(Offset.zero, radius, fillPaint);
+        canvas.drawCircle(Offset.zero, radius, outline);
+        canvas.drawLine(
+          Offset(-radius * .35, 0),
+          Offset(radius * .35, 0),
+          _ink(color: const Color(0xFFC8B48F), width: 1),
+        );
+      }
+      canvas.restore();
     }
   }
 
