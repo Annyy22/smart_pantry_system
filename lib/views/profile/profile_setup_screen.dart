@@ -551,21 +551,27 @@ class _GoalsAndCookingStep extends StatelessWidget {
                 .toList(),
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: healthGoal,
-            decoration: const InputDecoration(labelText: 'Primary health goal'),
-            items: const [
-              DropdownMenuItem(
-                  value: 'maintenance', child: Text('Maintain health')),
-              DropdownMenuItem(
-                  value: 'weight_loss', child: Text('Eat healthier')),
-              DropdownMenuItem(
-                  value: 'muscle_gain', child: Text('Gain muscle')),
-              DropdownMenuItem(
-                  value: 'low_fat', child: Text('Lower fat intake')),
-            ],
-            onChanged: (value) =>
-                onHealthGoalChanged(value ?? 'maintenance'),
+          const Text('Primary health goal', style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: const {
+              'maintenance': 'Maintain health',
+              'weight_loss': 'Eat healthier',
+              'muscle_gain': 'Gain muscle',
+              'low_fat': 'Lower fat intake',
+            }.entries.map((entry) => ChoiceChip(
+              label: Text(entry.value),
+              selected: healthGoal == entry.key,
+              onSelected: (_) => onHealthGoalChanged(entry.key),
+              selectedColor: const Color(0xFFDDF2E3),
+              backgroundColor: const Color(0xFFF3F4F1),
+              checkmarkColor: const Color(0xFF176B3A),
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
+              labelStyle: TextStyle(color: healthGoal == entry.key ? const Color(0xFF176B3A) : const Color(0xFF525B53)),
+            )).toList(),
           ),
           const SizedBox(height: 20),
           const Text('Cooking Preferences',
@@ -605,18 +611,28 @@ class _GoalsAndCookingStep extends StatelessWidget {
             onChanged: onSaltChanged,
           ),
           const SizedBox(height: 10),
-          DropdownButtonFormField<int>(
-            initialValue: maxPrepTime,
-            decoration:
-                const InputDecoration(labelText: 'Maximum cooking time'),
-            items: const [
-              DropdownMenuItem(value: 20, child: Text('Up to 20 minutes')),
-              DropdownMenuItem(value: 30, child: Text('Up to 30 minutes')),
-              DropdownMenuItem(value: 45, child: Text('Up to 45 minutes')),
-              DropdownMenuItem(value: 60, child: Text('Up to 60 minutes')),
-              DropdownMenuItem(value: 90, child: Text('Up to 90 minutes')),
-            ],
-            onChanged: (value) => onPrepTimeChanged(value ?? 60),
+          const Text('Maximum cooking time', style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: const {
+              20: '20 min',
+              30: '30 min',
+              45: '45 min',
+              60: '60 min',
+              90: '90 min',
+            }.entries.map((entry) => ChoiceChip(
+              label: Text(entry.value),
+              selected: maxPrepTime == entry.key,
+              onSelected: (_) => onPrepTimeChanged(entry.key),
+              selectedColor: const Color(0xFFDDF2E3),
+              backgroundColor: const Color(0xFFF3F4F1),
+              checkmarkColor: const Color(0xFF176B3A),
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
+              labelStyle: TextStyle(color: maxPrepTime == entry.key ? const Color(0xFF176B3A) : const Color(0xFF525B53)),
+            )).toList(),
           ),
           const SizedBox(height: 20),
           const Text('Preferred cuisines',
