@@ -400,6 +400,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                           ? null
                                           : mentioned.first.name,
                                       foodState: plan.foodState,
+                                      motionAnchorX: illustration.motionAnchorX,
+                                      motionAnchorY: illustration.motionAnchorY,
                                       overlayOnly: true,
                                     ),
                                   ),
