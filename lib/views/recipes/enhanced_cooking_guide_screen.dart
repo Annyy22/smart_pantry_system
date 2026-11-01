@@ -339,72 +339,27 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                   SizedBox(
                     width: double.infinity,
                     height: 330,
-                    child: FutureBuilder<CookingIllustrationResult>(
-                      future: _illustrationFuture,
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState != ConnectionState.done) {
-                          return const Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                CircularProgressIndicator(),
-                                SizedBox(height: 12),
-                                Text('Creating the step illustration…'),
-                              ],
-                            ),
-                          );
-                        }
-                        if (snapshot.hasError || !snapshot.hasData) {
-                          return Container(
-                            alignment: Alignment.center,
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: AppColors.paper,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: AppColors.ink.withValues(alpha: .18)),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.image_not_supported_outlined, size: 38),
-                                const SizedBox(height: 10),
-                                const Text(
-                                  'This step illustration could not be verified. Your recipe instruction is still available below.',
-                                  textAlign: TextAlign.center,
-                                ),
-                                if (snapshot.error != null) ...[
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    snapshot.error.toString().replaceFirst('Exception: ', ''),
-                                    maxLines: 5,
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: AppColors.muted,
-                                      fontSize: 11,
-                                      height: 1.35,
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: 12),
-                                OutlinedButton.icon(
-                                  onPressed: () => setState(() {
-                                    _illustrationFuture = _requestIllustration();
-                                  }),
-                                  icon: const Icon(Icons.refresh),
-                                  label: const Text('Try illustration again'),
-                                ),
-                              ],
-                            ),
-                          );
-                        }
-                        return Image.memory(
-                          snapshot.data!.imageBytes,
-                          fit: BoxFit.contain,
-                          gaplessPlayback: true,
-                          errorBuilder: (_, __, ___) => const Center(
-                            child: Text('The generated illustration could not be displayed. Please retry.'),
+                    child: TweenAnimationBuilder<double>(
+                      key: ValueKey('cooking-scene-${_recipe.id}-$_step'),
+                      tween: Tween<double>(begin: 0, end: 1),
+                      duration: const Duration(milliseconds: 2600),
+                      builder: (context, progress, _) {
+                        final mainIngredient = plan.ingredients.isEmpty
+                            ? null
+                            : plan.ingredients.first;
+                        return CustomPaint(
+                          painter: CookingActionPainter(
+                            progress: progress,
+                            action: plan.action,
+                            instruction: _instruction,
+                            ingredientName: plan.ingredients
+                                .map((item) => item.name)
+                                .join(', '),
+                            ingredientQuantity: mainIngredient?.quantity,
+                            ingredientUnit: mainIngredient?.unit,
+                            foodState: plan.foodState,
                           ),
+                          child: const SizedBox.expand(),
                         );
                       },
                     ),
