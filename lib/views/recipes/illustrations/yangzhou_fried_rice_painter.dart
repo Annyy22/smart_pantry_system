@@ -124,8 +124,8 @@ class YangzhouFriedRicePainter extends CustomPainter {
 
     // Main cooking scene: show the burner flame first, then the deep wok,
     // so the flame reads as heat beneath the pan rather than decoration.
-    _flames(c);
     _wok(c, 210, 211);
+    _flames(c);
     _prawns(c, 118, 177, scale: .83);
     _carrots(c, 183, 188);
     _ham(c, 239, 190);
@@ -280,9 +280,9 @@ class YangzhouFriedRicePainter extends CustomPainter {
     // makes it immediately read as a pan viewed from a slightly raised angle.
     final body = Path()
       ..moveTo(x - 150, y - 18)
-      ..quadraticBezierTo(x - 139, y + 66, x - 82, y + 82)
-      ..quadraticBezierTo(x, y + 105, x + 82, y + 82)
-      ..quadraticBezierTo(x + 139, y + 66, x + 150, y - 18)
+      ..quadraticBezierTo(x - 139, y + 36, x - 82, y + 48)
+      ..quadraticBezierTo(x, y + 61, x + 82, y + 48)
+      ..quadraticBezierTo(x + 139, y + 36, x + 150, y - 18)
       ..close();
     c.drawPath(body, p(const Color(0xFF343B3E)));
     c.drawPath(body, p(ink, stroke: 4, style: PaintingStyle.stroke));
