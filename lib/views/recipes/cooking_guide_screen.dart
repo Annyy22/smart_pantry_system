@@ -632,20 +632,25 @@ class CookingActionPainter extends CustomPainter {
     canvas.save();
     canvas.translate(size.width * .47, size.height * .45);
     canvas.rotate(-.25);
-    if (garlic) {
-      canvas.drawOval(Rect.fromCenter(center: p(-13, 0), width: 21 * sx, height: 13 * sy), ingredientPaint);
-      canvas.drawOval(Rect.fromCenter(center: p(7, 2), width: 18 * sx, height: 12 * sy), ingredientPaint);
-      canvas.drawLine(p(-18, -4), p(-18, -9), _ink(color: const Color(0xFFB79D70), width: 2));
-    } else if (chilli) {
-      final chilliPath = Path()
-        ..moveTo(-22 * sx, 0)
-        ..quadraticBezierTo(-5 * sx, -22 * sy, 15 * sx, -2 * sy);
-      canvas.drawPath(chilliPath, _ink(color: baseColour, width: 7 * sx));
-      canvas.drawLine(p(-22, 0), p(-29, -5), _ink(color: const Color(0xFF66894D), width: 3));
-      canvas.drawPath(
-        Path()..moveTo(-3 * sx, 7 * sy)..quadraticBezierTo(12 * sx, -13 * sy, 28 * sx, 5 * sy),
-        _ink(color: baseColour.withValues(alpha: .9), width: 6 * sx),
-      );
+    if (garlic || chilli) {
+      if (garlic) {
+        canvas.drawOval(Rect.fromCenter(center: p(-18, 1), width: 21 * sx, height: 13 * sy), ingredientPaint);
+        canvas.drawOval(Rect.fromCenter(center: p(-2, 4), width: 18 * sx, height: 12 * sy), ingredientPaint);
+        canvas.drawLine(p(-24, -3), p(-24, -8), _ink(color: const Color(0xFFB79D70), width: 2));
+      }
+      if (chilli) {
+        final chilliPaint = _ink(color: const Color(0xFFD94A36), width: 7 * sx);
+        final chilliPath = Path()
+          ..moveTo((garlic ? 8 : -22) * sx, 0)
+          ..quadraticBezierTo((garlic ? 23 : -5) * sx, -22 * sy,
+              (garlic ? 42 : 15) * sx, -2 * sy);
+        canvas.drawPath(chilliPath, chilliPaint);
+        canvas.drawLine(
+          p(garlic ? 8 : -22, 0),
+          p(garlic ? 2 : -29, -5),
+          _ink(color: const Color(0xFF66894D), width: 3),
+        );
+      }
     } else {
       for (var i = 0; i < 3; i++) {
         final x = (-18 + i * 17).toDouble() * sx;
