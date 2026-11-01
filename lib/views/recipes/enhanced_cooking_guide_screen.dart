@@ -506,9 +506,15 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.ink.withValues(alpha: .14)),
                     ),
-                    child: Text(
-                      plan.howTo,
-                      style: const TextStyle(fontSize: 14, height: 1.5, fontWeight: FontWeight.w600),
+                    child: FutureBuilder<CookingIllustrationResult>(
+                      future: _illustrationFuture,
+                      builder: (context, snapshot) {
+                        final geminiHowTo = snapshot.data?.howTo.trim() ?? '';
+                        return Text(
+                          geminiHowTo.isNotEmpty ? geminiHowTo : plan.howTo,
+                          style: const TextStyle(fontSize: 14, height: 1.5, fontWeight: FontWeight.w600),
+                        );
+                      },
                     ),
                   ),
                   if (plan.completionCue.isNotEmpty) ...[
