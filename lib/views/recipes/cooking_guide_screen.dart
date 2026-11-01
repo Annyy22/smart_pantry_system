@@ -643,7 +643,7 @@ class CookingActionPainter extends CustomPainter {
         .map((value) => value.trim())
         .where((value) => value.isNotEmpty)
         .toList(growable: false);
-    if (names.length < 2) return;
+    if (names.isEmpty) return;
 
     final visible = names.take(5).toList(growable: false);
     final gap = size.width / (visible.length + 1);
@@ -1456,6 +1456,10 @@ class CookingActionPainter extends CustomPainter {
 
   void _paintPan(Canvas canvas, Size size, Offset c, CookingAction sceneAction) {
     final panCenter = Offset(c.dx, c.dy + size.height * .08);
+    // Flames sit behind the pan so they read as heat from the burner below it.
+    if (sceneAction == CookingAction.fry) {
+      _paintBurnerFlames(canvas, size, panCenter);
+    }
     final panRect = Rect.fromCenter(
       center: panCenter,
       width: size.width * .60,
@@ -1471,7 +1475,6 @@ class CookingActionPainter extends CustomPainter {
     canvas.drawOval(panRect, _ink(width: 4));
     canvas.drawOval(panRect.deflate(9), _ink(color: const Color(0xFFB8B7AA), width: 2, style: PaintingStyle.fill));
     if (sceneAction == CookingAction.fry) {
-      _paintBurnerFlames(canvas, size, panCenter);
       _paintSpatula(canvas, size, panCenter);
     }
     if (sceneAction == CookingAction.boil || sceneAction == CookingAction.steam) {
