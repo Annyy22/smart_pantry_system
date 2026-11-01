@@ -87,11 +87,9 @@ class CookingIllustrationResult {
 }
 
 /// Hybrid illustration provider:
-/// 1. Request a recipe/step-specific illustration from the Supabase Edge
-///    Function (Gemini image generation).
-/// 2. Return the AI scene image while the Cooking Guide overlays its
-///    deterministic, action-specific CustomPainter motion cues. If AI is
-///    unavailable, the complete local painter remains the fallback.
+/// Requests a recipe/step-specific illustration from the Supabase Edge
+/// Function. No local painter fallback is used: an unverified illustration
+/// is reported to the screen instead of being represented as a valid guide.
 class HybridCookingIllustrationService {
   HybridCookingIllustrationService._();
 
@@ -101,7 +99,7 @@ class HybridCookingIllustrationService {
   final Map<String, CookingIllustrationResult> _memoryCache =
       <String, CookingIllustrationResult>{};
 
-  Future<CookingIllustrationResult?> generate({
+  Future<CookingIllustrationResult> generate({
     required Recipe recipe,
     required int stepIndex,
     required String instruction,
@@ -125,7 +123,7 @@ class HybridCookingIllustrationService {
               'foodState': plan.foodState,
               'visualDirection': plan.visualDirection,
               'tools': plan.tools,
-              'ingredients': recipe.ingredients.map((item) => {
+              'ingredients': plan.ingredients.map((item) => {
                 'name': item.name,
                 'quantity': item.quantity,
                 'unit': item.unit,
@@ -144,28 +142,29 @@ class HybridCookingIllustrationService {
 
       if (response.status < 200 || response.status >= 300 ||
           response.data is! Map) {
-        debugPrint(
+        throw StateError(
           'Cooking illustration Edge Function returned HTTP ${response.status}: ${response.data}',
         );
-        return null;
       }
 
       final data = Map<String, dynamic>.from(response.data as Map);
       final encoded = data['imageBase64'];
       if (encoded is! String || encoded.isEmpty) {
-        debugPrint(
+        throw StateError(
           'Cooking illustration response did not contain imageBase64. '
           'Response keys: ${data.keys.join(', ')}',
         );
-        return null;
       }
 
       final bytes = base64Decode(encoded);
       if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
-        debugPrint(
+        throw StateError(
           'Cooking illustration image has an invalid size: ${bytes.length} bytes.',
         );
-        return null;
+      }
+      final quality = data['qualityCheck'];
+      if (quality is! Map || quality['passed'] != true) {
+        throw StateError('The generated illustration did not pass visual quality checks: $quality');
       }
       final rawScene = data['sceneSpecification'];
       final scene = rawScene is Map
@@ -189,11 +188,10 @@ class HybridCookingIllustrationService {
       _memoryCache[cacheKey] = result;
       return result;
     } catch (error, stackTrace) {
-      // Keep the offline painter fallback, but never hide why AI generation
-      // failed. This is especially important for CORS, JWT and provider errors.
+      // Do not disguise AI failure as a valid local animation.
       debugPrint('Cooking illustration request failed: $error');
       debugPrintStack(stackTrace: stackTrace);
-      return null;
+      rethrow;
     }
   }
 
