@@ -433,23 +433,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(
-              value: 'omnivore',
-              icon: Icon(Icons.restaurant),
-              label: Text('Omnivore'),
-            ),
-            ButtonSegment(
-              value: 'vegetarian',
-              icon: Icon(Icons.eco_outlined),
-              label: Text('Vegetarian'),
-            ),
-          ],
-          selected: {_dietaryLifestyle},
-          onSelectionChanged: (values) =>
-              setState(() => _dietaryLifestyle = values.first),
-        ),
+        Wrap(spacing: 8, children: [
+          _pill('Omnivore', _dietaryLifestyle == 'omnivore', () => setState(() => _dietaryLifestyle = 'omnivore')),
+          _pill('Vegetarian', _dietaryLifestyle == 'vegetarian', () => setState(() => _dietaryLifestyle = 'vegetarian')),
+        ]),
         const SizedBox(height: 12),
         TextField(
           controller: _favoriteFoods,
@@ -517,25 +504,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 20),
         const SectionTitle('Health goal'),
         const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
-          initialValue: _goal,
-          decoration: const InputDecoration(labelText: 'Primary goal'),
-          items:
-              const {
-                    'weight_loss': 'Eat healthier',
-                    'muscle_gain': 'Gain muscle',
-                    'maintenance': 'Maintain health',
-                    'low_fat': 'Lower fat intake',
-                  }.entries
-                  .map(
-                    (entry) => DropdownMenuItem(
-                      value: entry.key,
-                      child: Text(entry.value),
-                    ),
-                  )
-                  .toList(),
-          onChanged: (value) => setState(() => _goal = value ?? 'maintenance'),
-        ),
+        const Text('Primary health goal', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: const {
+          'weight_loss': 'Eat healthier', 'muscle_gain': 'Gain muscle',
+          'maintenance': 'Maintain health', 'low_fat': 'Lower fat',
+        }.entries.map((entry) => _pill(entry.value, _goal == entry.key,
+          () => setState(() => _goal = entry.key))).toList()),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -565,64 +540,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 20),
         const SectionTitle('Cooking preferences'),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: DropdownButtonFormField<String>(
-                initialValue: _spiceLevel,
-                decoration: const InputDecoration(labelText: 'Spice'),
-                items: const [
-                  DropdownMenuItem(value: 'mild', child: Text('Mild')),
-                  DropdownMenuItem(value: 'medium', child: Text('Medium')),
-                  DropdownMenuItem(value: 'hot', child: Text('Hot')),
-                ],
-                onChanged: (value) =>
-                    setState(() => _spiceLevel = value ?? 'medium'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: DropdownButtonFormField<String>(
-                initialValue: _oilLevel,
-                decoration: const InputDecoration(labelText: 'Oil'),
-                items: const [
-                  DropdownMenuItem(value: 'low', child: Text('Low')),
-                  DropdownMenuItem(value: 'medium', child: Text('Medium')),
-                  DropdownMenuItem(value: 'high', child: Text('High')),
-                ],
-                onChanged: (value) =>
-                    setState(() => _oilLevel = value ?? 'medium'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: DropdownButtonFormField<String>(
-                initialValue: _saltLevel,
-                decoration: const InputDecoration(labelText: 'Salt'),
-                items: const [
-                  DropdownMenuItem(value: 'low', child: Text('Low')),
-                  DropdownMenuItem(value: 'medium', child: Text('Medium')),
-                  DropdownMenuItem(value: 'high', child: Text('High')),
-                ],
-                onChanged: (value) =>
-                    setState(() => _saltLevel = value ?? 'medium'),
-              ),
-            ),
-          ],
-        ),
+        const Text('Spice level', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 7),
+        Wrap(spacing: 8, children: [
+          for (final entry in const {'mild':'Mild','medium':'Medium','hot':'Hot'}.entries)
+            _pill(entry.value, _spiceLevel == entry.key, () => setState(() => _spiceLevel = entry.key)),
+        ]),
         const SizedBox(height: 12),
-        DropdownButtonFormField<int>(
-          initialValue: _maxPrepTime,
-          decoration: const InputDecoration(labelText: 'Maximum total time'),
-          items: const [
-            DropdownMenuItem(value: 20, child: Text('Up to 20 minutes')),
-            DropdownMenuItem(value: 30, child: Text('Up to 30 minutes')),
-            DropdownMenuItem(value: 45, child: Text('Up to 45 minutes')),
-            DropdownMenuItem(value: 60, child: Text('Up to 60 minutes')),
-            DropdownMenuItem(value: 90, child: Text('Up to 90 minutes')),
-          ],
-          onChanged: (value) => setState(() => _maxPrepTime = value ?? 60),
-        ),
+        const Text('Oil preference', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 7),
+        Wrap(spacing: 8, children: [
+          for (final entry in const {'low':'Low','medium':'Medium','high':'High'}.entries)
+            _pill(entry.value, _oilLevel == entry.key, () => setState(() => _oilLevel = entry.key)),
+        ]),
+        const SizedBox(height: 12),
+        const Text('Salt preference', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 7),
+        Wrap(spacing: 8, children: [
+          for (final entry in const {'low':'Low','medium':'Medium','high':'High'}.entries)
+            _pill(entry.value, _saltLevel == entry.key, () => setState(() => _saltLevel = entry.key)),
+        ]),
+        const SizedBox(height: 12),
+        const Text('Maximum cooking time', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: const {
+          20:'20 min',30:'30 min',45:'45 min',60:'60 min',90:'90 min',
+        }.entries.map((entry) => _pill(entry.value, _maxPrepTime == entry.key,
+          () => setState(() => _maxPrepTime = entry.key))).toList()),
         const SizedBox(height: 14),
         Text(
           _servingPreference == 6
@@ -710,6 +654,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
+
+Widget _pill(String label, bool selected, VoidCallback onTap) => ChoiceChip(
+  label: Text(label), selected: selected, onSelected: (_) => onTap(),
+  selectedColor: const Color(0xFFDDF2E3), backgroundColor: const Color(0xFFF3F4F1),
+  checkmarkColor: const Color(0xFF176B3A), side: BorderSide.none,
+  shape: const StadiumBorder(),
+  labelStyle: TextStyle(color: selected ? const Color(0xFF176B3A) : const Color(0xFF525B53), fontWeight: FontWeight.w600),
+);
 
 class _IdentitySummary extends StatelessWidget {
   const _IdentitySummary({
