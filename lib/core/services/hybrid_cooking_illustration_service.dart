@@ -107,7 +107,7 @@ class HybridCookingIllustrationService {
     required String instruction,
     required CulinaryStepPlan plan,
   }) async {
-    final key = '${recipe.id}:$stepIndex:${Object.hash(plan.visualDirection, instruction)}';
+    final key = '${recipe.id}:$stepIndex:${Object.hash(plan.visualDirection, instruction, recipe.ingredients.map((item) => '${item.name}:${item.quantity}:${item.unit}').join('|'))}';
     final cached = _memoryCache[key];
     if (cached != null) return cached;
     final pending = _pendingRequests[key];
