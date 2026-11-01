@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/services/cooking_action.dart';
 import '../../core/services/culinary_tutorial_director.dart';
-import '../../core/services/hybrid_cooking_illustration_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 
@@ -21,7 +20,6 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   int _step = 0;
-  late Future<CookingIllustrationResult?> _illustrationFuture;
 
   CulinaryStepPlan _planForStep(int index) => CulinaryTutorialDirector.plan(
     recipe: widget.recipe,
@@ -30,19 +28,6 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
     ingredients: widget.recipe.ingredients,
   );
 
-  Future<CookingIllustrationResult?> _requestIllustration() {
-    final instructions = widget.recipe.instructions;
-    if (instructions.isEmpty) return Future.value(null);
-    final instruction = instructions[_step];
-    final plan = _planForStep(_step);
-    return HybridCookingIllustrationService.instance.generate(
-      recipe: widget.recipe,
-      stepIndex: _step,
-      instruction: instruction,
-      plan: plan,
-    );
-  }
-
   @override
   void initState() {
     super.initState();
@@ -50,7 +35,6 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
       vsync: this,
       duration: const Duration(milliseconds: 2400),
     )..repeat();
-    _illustrationFuture = _requestIllustration();
   }
 
   @override
@@ -67,7 +51,6 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
     _controller
       ..reset()
       ..repeat();
-    _illustrationFuture = _requestIllustration();
   }
 
   Widget _fallbackIllustration(
