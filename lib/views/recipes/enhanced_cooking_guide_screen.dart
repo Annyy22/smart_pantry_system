@@ -35,7 +35,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     super.initState();
     _recipe = widget.recipe;
     _illustrationFuture = _requestIllustration();
-    _refreshRecipeFromSupabase();
   }
 
   @override
