@@ -13,7 +13,7 @@ const headers = {
 const MAX_PROMPT_LENGTH = 7000;
 const MAX_STEP_LENGTH = 900;
 const MAX_INGREDIENTS = 40;
-const GEMINI_REQUEST_TIMEOUT_MS = 25_000;
+const GEMINI_REQUEST_TIMEOUT_MS = 55_000;
 
 async function callGemini(stage: string, url: string, init: RequestInit): Promise<Response> {
   const startedAt = Date.now();
@@ -347,7 +347,7 @@ async function planScene(apiKey: string, input: {
     recipe: input.recipeTitle,
     whole_recipe_method: input.method,
     all_ingredients: input.ingredients,
-    complete_ordered_instructions: input.allInstructions,
+    // Keep planner context focused: the current exact instruction plus its\n    // immediate neighbours is enough for continuity and reduces latency.\n    neighbouring_instructions: [input.previousStep, input.instruction, input.nextStep].filter(Boolean),
     previous_step: input.previousStep || null,
     current_step_number: input.stepIndex + 1,
     total_steps: input.stepCount,
