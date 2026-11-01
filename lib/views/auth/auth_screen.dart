@@ -138,114 +138,69 @@ class _AuthScreenState extends State<AuthScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 430),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      children: [
-                        const BrandMark(),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Nourishing home, one ingredient at a time.',
-                          style: TextStyle(color: AppColors.muted),
-                        ),
-                        const SizedBox(height: 28),
-                        SegmentedButton<bool>(
-                          showSelectedIcon: false,
-                          segments: const [
-                            ButtonSegment(value: false, label: Text('Login')),
-                            ButtonSegment(value: true, label: Text('Sign Up')),
-                          ],
-                          selected: {_isSignUp},
-                          onSelectionChanged: (value) =>
-                              setState(() => _isSignUp = value.first),
-                        ),
-                        const SizedBox(height: 22),
-                        if (_isSignUp) ...[
-                          TextFormField(
-                            controller: _name,
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'Full name',
-                            ),
-                            validator: (value) =>
-                                (value?.trim().length ?? 0) < 2
-                                ? 'Enter your name'
-                                : null,
-                          ),
-                          const SizedBox(height: 14),
-                        ],
-                        TextFormField(
-                          controller: _email,
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            labelText: 'Email address',
-                          ),
-                          validator: (value) => (value?.contains('@') ?? false)
-                              ? null
-                              : 'Enter a valid email',
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          controller: _password,
-                          obscureText: _obscure,
-                          onFieldSubmitted: (_) => _submit(),
-                          decoration: InputDecoration(
-                            labelText: 'Password',
-                            suffixIcon: IconButton(
-                              onPressed: () =>
-                                  setState(() => _obscure = !_obscure),
-                              icon: Icon(
-                                _obscure
-                                    ? Icons.visibility_off
-                                    : Icons.visibility,
-                              ),
-                            ),
-                          ),
-                          validator: (value) => (value?.length ?? 0) < 8
-                              ? 'Use at least 8 characters'
-                              : null,
-                        ),
-                        if (!_isSignUp)
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: vm.isLoading ? null : _forgotPassword,
-                              child: const Text('Forgot Password?'),
-                            ),
-                          )
-                        else
-                          const SizedBox(height: 18),
-                        FilledButton(
-                          onPressed: vm.isLoading ? null : _submit,
-                          child: vm.isLoading
-                              ? const SizedBox.square(
-                                  dimension: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Text(_isSignUp ? 'Create Account' : 'Sign In'),
-                        ),
-                        if (!_isSignUp && _canResendConfirmation) ...[
-                          const SizedBox(height: 8),
-                          TextButton.icon(
-                            onPressed: vm.isLoading
-                                ? null
-                                : _resendConfirmation,
-                            icon: const Icon(Icons.mark_email_unread_outlined),
-                            label: const Text('Resend confirmation email'),
-                          ),
-                        ],
-                      ],
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(child: BrandMark()),
+                    const SizedBox(height: 14),
+                    Text(_isSignUp ? 'Create your pantry' : 'Welcome back',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.ink)),
+                    const SizedBox(height: 7),
+                    Text(_isSignUp ? 'A little more personal. A lot more delicious.' : 'Your kitchen is ready when you are.',
+                      textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+                    const SizedBox(height: 28),
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(color: const Color(0xFFF0F1ED), borderRadius: BorderRadius.circular(30)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          _authTab('Login', !_isSignUp, () => setState(() { _isSignUp = false; _canResendConfirmation = false; })),
+                          _authTab('Sign Up', _isSignUp, () => setState(() { _isSignUp = true; _canResendConfirmation = false; })),
+                        ]),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 26),
+                    if (_isSignUp) ...[
+                      TextFormField(controller: _name, textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(labelText: 'Full name', prefixIcon: Icon(Icons.person_outline)),
+                        validator: (value) => (value?.trim().length ?? 0) < 2 ? 'Enter your name' : null),
+                      const SizedBox(height: 14),
+                    ],
+                    TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(labelText: 'Email address', prefixIcon: Icon(Icons.mail_outline)),
+                      validator: (value) => (value?.contains('@') ?? false) ? null : 'Enter a valid email'),
+                    const SizedBox(height: 14),
+                    TextFormField(controller: _password, obscureText: _obscure, onFieldSubmitted: (_) => _submit(),
+                      decoration: InputDecoration(labelText: 'Password', prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(onPressed: () => setState(() => _obscure = !_obscure),
+                          icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility))),
+                      validator: (value) => (value?.length ?? 0) < 8 ? 'Use at least 8 characters' : null),
+                    if (!_isSignUp)
+                      Align(alignment: Alignment.centerRight,
+                        child: TextButton(onPressed: vm.isLoading ? null : _forgotPassword, child: const Text('Forgot Password?')))
+                    else
+                      const SizedBox(height: 18),
+                    const SizedBox(height: 6),
+                    FilledButton(
+                      onPressed: vm.isLoading ? null : _submit,
+                      child: vm.isLoading
+                        ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                        : Text(_isSignUp ? 'Create Account' : 'Sign In')),
+                    if (!_isSignUp && _canResendConfirmation) ...[
+                      const SizedBox(height: 8),
+                      TextButton.icon(onPressed: vm.isLoading ? null : _resendConfirmation,
+                        icon: const Icon(Icons.mark_email_unread_outlined), label: const Text('Resend confirmation email')),
+                    ],
+                    const SizedBox(height: 18),
+                    const Text('Your food preferences can be personalized after creating your account.',
+                      textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                  ],
                 ),
               ),
             ),
@@ -254,6 +209,15 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
     );
   }
+
+  Widget _authTab(String label, bool selected, VoidCallback onTap) => InkWell(
+    borderRadius: BorderRadius.circular(24), onTap: onTap,
+    child: AnimatedContainer(duration: const Duration(milliseconds: 160),
+      padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 11),
+      decoration: BoxDecoration(color: selected ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(24)),
+      child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: selected ? AppColors.green : AppColors.muted))),
+  );
+
 }
 
 class PasswordRecoveryScreen extends StatefulWidget {
