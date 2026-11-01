@@ -83,6 +83,9 @@ class CookingIllustrationResult {
 
   String get completionCue =>
       (sceneSpecification['completion_cue'] ?? '').toString().trim();
+
+  String get howTo =>
+      (sceneSpecification['how_to'] ?? '').toString().trim();
 }
 
 /// Hybrid scene planner. Gemini Text enriches the recipe-specific scene when
@@ -146,6 +149,7 @@ class HybridCookingIllustrationService {
               'method': plan.recipeProfile.methodLabel,
               'stage': plan.stageLabel,
               'foodState': plan.foodState,
+              'howTo': plan.howTo,
               'visualDirection': plan.visualDirection,
               'tools': plan.tools,
               'ingredients': plan.ingredients.map((item) => {
@@ -196,6 +200,7 @@ class HybridCookingIllustrationService {
   Map<String, dynamic> _localScene(CulinaryStepPlan plan, String instruction) {
     return {
       'action': plan.technique,
+      'how_to': plan.howTo,
       'utensils': plan.tools,
       'ingredients': plan.ingredients.map((item) => {
         'name': item.name,
