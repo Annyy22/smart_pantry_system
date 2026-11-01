@@ -59,7 +59,7 @@ class YangzhouFriedRicePainter extends CustomPainter {
       case 6: _season(canvas); break;
       case 7: _serve(canvas); break;
     }
-    text(canvas, const ['WASH THE RICE','BEAT THE EGGS','PREPARE THE INGREDIENTS','SCRAMBLE THE EGGS','STIR-FRY THE FILLING','ADD THE RICE','SEASON AND COMBINE','SERVE THE FRIED RICE'][stepIndex.clamp(0, 7)], const Offset(14, 12), size: 11);
+    text(canvas, const ['WASH THE RICE','BEAT THE EGGS','PREPARE THE INGREDIENTS','SCRAMBLE THE EGGS','STIR-FRY THE FILLING','ADD THE RICE','SEASON AND COMBINE','SERVE THE FRIED RICE'][stepIndex.clamp(0, 7).toInt()], const Offset(14, 12), size: 11);
     // Subtle paper speckles.
     for (var i = 0; i < 35; i++) {
       final x = (i * 73 % 410).toDouble(), y = (i * 47 % 290).toDouble();
@@ -151,7 +151,7 @@ class YangzhouFriedRicePainter extends CustomPainter {
   void _steam(Canvas c,double x,double y) {
     for(var i=0;i<3;i++) {
       final path=Path()..moveTo(x+i*25.0,y+30)..cubicTo(x-12+i*25.0,y+10,x+18+i*25.0,y+3,x+i*25.0,y-17);
-      c.drawPath(path,p(const Color(0xFFB4A89D, ),stroke:3,style:PaintingStyle.stroke));
+      c.drawPath(path,p(const Color(0xFFB4A89D),stroke:3,style:PaintingStyle.stroke));
     }
   }
   void _eggCurds(Canvas c,double x,double y) {
