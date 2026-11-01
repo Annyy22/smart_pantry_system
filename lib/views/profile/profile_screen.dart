@@ -417,11 +417,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 20),
         const SectionTitle('Food allergies & preferences'),
         const SizedBox(height: 10),
+        const Text('Common allergies', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: const [
+          'Dairy', 'Peanuts', 'Gluten', 'Shellfish', 'Eggs', 'None',
+        ].map((value) {
+          final selected = _list(_allergies.text).any((item) => item.toLowerCase() == value.toLowerCase());
+          return _pill(value, selected, () {
+            final current = _list(_allergies.text).toSet();
+            if (value == 'None') {
+              current.clear();
+              current.add('None');
+            } else {
+              current.removeWhere((item) => item.toLowerCase() == 'none');
+              selected
+                  ? current.removeWhere((item) => item.toLowerCase() == value.toLowerCase())
+                  : current.add(value);
+            }
+            setState(() => _allergies.text = current.join(', '));
+          });
+        }).toList()),
+        const SizedBox(height: 8),
         TextField(
           controller: _allergies,
           decoration: const InputDecoration(
-            labelText: 'Allergies',
-            helperText: 'Separate values with commas',
+            labelText: 'Allergies (including other items)',
+            helperText: 'You can also type allergies separated by commas',
           ),
         ),
         const SizedBox(height: 12),
