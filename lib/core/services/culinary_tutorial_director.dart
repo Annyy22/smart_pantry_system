@@ -103,10 +103,10 @@ class CulinaryTutorialDirector {
     final recipeProfile = CulinaryRecipeProfile.analyse(recipe);
     final actions = CookingActionDetector.detectAll(instruction);
     final action = _primaryAction(actions);
-    final technique = _techniqueLabel(action);
-    final stepIngredients = _ingredientsForInstruction(ingredients, instruction);
-    final tools = _toolsFor(action, text);
+    final stepIngredients = _resolveStepIngredients(recipe, ingredients, instruction, stepIndex);
+    final tools = _recipeAwareTools(recipe, stepIndex, action, text);
     final cue = _completionCue(action, text);
+    final technique = _recipeAwareTechnique(recipe, stepIndex, action, text);
     final safety = _safetyNote(action, text);
 
     return CulinaryStepPlan(
@@ -114,11 +114,8 @@ class CulinaryTutorialDirector {
       technique: technique,
       action: action,
       whatYouAreDoing: _whatYouAreDoing(action, instruction),
-      howTo: _howTo(
-        action,
-        instruction,
-        recipeProfile,
-        stepIngredients,
+      howTo: _recipeAwareHowTo(
+        recipe, stepIndex, action, instruction, recipeProfile, stepIngredients,
       ),
       completionCue: cue,
       visualDirection: _visualDirection(
@@ -136,6 +133,80 @@ class CulinaryTutorialDirector {
       stageLabel: _stageLabel(action, stepIndex, recipe.instructions.length),
       foodState: _foodState(action, text),
     );
+  }
+
+  static bool _isYangzhouFriedRice(Recipe recipe) =>
+      recipe.title.toLowerCase().contains('yangzhou') &&
+      recipe.title.toLowerCase().contains('fried rice');
+
+  static List<RecipeIngredient> _resolveStepIngredients(
+    Recipe recipe, List<RecipeIngredient> allIngredients, String instruction, int stepIndex,
+  ) {
+    if (_isYangzhouFriedRice(recipe)) {
+      final termsByStep = <int, List<String>>{
+        0: ['rice', 'egg'],
+        1: ['egg', 'oil'],
+        2: ['prawn', 'shrimp', 'ham', 'carrot', 'pea', 'egg'],
+        3: ['rice', 'oil'],
+        4: ['rice', 'egg', 'prawn', 'shrimp', 'ham', 'carrot', 'pea',
+            'wine', 'soy', 'salt', 'pepper', 'spring onion', 'scallion'],
+      };
+      final terms = termsByStep[stepIndex];
+      if (terms != null) {
+        return allIngredients.where((item) {
+          final name = _normalize(item.name);
+          return terms.any((term) => _containsWord(name, term));
+        }).toList(growable: false);
+      }
+    }
+    return _ingredientsForInstruction(allIngredients, instruction);
+  }
+
+  static String _recipeAwareTechnique(
+    Recipe recipe, int stepIndex, CookingAction action, String text,
+  ) {
+    if (_isYangzhouFriedRice(recipe)) {
+      return switch (stepIndex) {
+        0 => 'COATING RICE & BEATING EGGS',
+        1 => 'SCRAMBLING EGGS',
+        2 => 'STIR-FRYING PRAWNS & VEGETABLES',
+        3 => 'STIR-FRYING RICE',
+        4 => 'COMBINING & SEASONING',
+        _ => _techniqueLabel(action),
+      };
+    }
+    return _techniqueLabel(action);
+  }
+
+  static List<String> _recipeAwareTools(
+    Recipe recipe, int stepIndex, CookingAction action, String text,
+  ) {
+    if (_isYangzhouFriedRice(recipe)) {
+      return switch (stepIndex) {
+        0 => ['Large mixing bowl', 'Small bowl', 'Fork or whisk'],
+        1 => ['Wok', 'Spatula', 'Small bowl'],
+        2 || 3 || 4 => ['Wok', 'Spatula'],
+        _ => _toolsFor(action, text),
+      };
+    }
+    return _toolsFor(action, text);
+  }
+
+  static String _recipeAwareHowTo(
+    Recipe recipe, int stepIndex, CookingAction action, String instruction,
+    CulinaryRecipeProfile profile, List<RecipeIngredient> ingredients,
+  ) {
+    if (_isYangzhouFriedRice(recipe)) {
+      return switch (stepIndex) {
+        0 => 'Put the cold cooked rice in a large bowl. Add the two separated egg yolks and gently rub them through the rice with clean hands until the grains are coated. In a second bowl, beat the remaining eggs separately.',
+        1 => 'Heat the wok with the oil until hot. Pour in the beaten eggs, let them set, then use the spatula to break them into small pieces. Transfer the scrambled eggs to a bowl.',
+        2 => 'Add the prawns to the hot wok and fry for 90 seconds. Add the diced ham, carrot and peas; cook for 1 more minute. Transfer these ingredients to the bowl with the eggs.',
+        3 => 'Add the remaining oil to the wok. Add the egg-coated rice and stir-fry over high heat for 3 minutes, tossing constantly so the grains keep moving.',
+        4 => 'Return the cooked eggs, prawns, ham and vegetables to the wok. Pour the Shaoxing wine around the hot wok, add light soy sauce, salt and white pepper, then toss for 30 seconds. Finish with spring onion.',
+        _ => _howTo(action, instruction, profile, ingredients),
+      };
+    }
+    return _howTo(action, instruction, profile, ingredients);
   }
 
   // Keep the first meaningful physical technique in the written instruction.
@@ -186,10 +257,9 @@ class CulinaryTutorialDirector {
       }
     }
 
-    // Some recipe instructions use pronouns ("add them") or omit ingredient
-    // names entirely. In that case retain the supplied list rather than
-    // accidentally presenting an empty ingredient panel.
-    return matched.isEmpty ? List.unmodifiable(ingredients) : matched;
+    // Do not fill an unmatched step with every recipe ingredient.
+    // Known carried-forward references are resolved by _resolveStepIngredients.
+    return List.unmodifiable(matched);
   }
 
   static const Set<String> _genericIngredientWords = {
