@@ -138,7 +138,7 @@ class HybridCookingIllustrationService {
               'allInstructions': recipe.instructions,
             },
           )
-          .timeout(const Duration(seconds: 75));
+          .timeout(const Duration(seconds: 140));
 
       if (response.status < 200 || response.status >= 300 ||
           response.data is! Map) {
