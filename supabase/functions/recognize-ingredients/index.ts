@@ -178,7 +178,7 @@ Deno.serve(async (req) => {
                     required: ['ingredients', 'confidence'],
                     propertyOrdering: ['ingredients', 'confidence'],
                   },
-                  maxOutputTokens: 512,
+                  maxOutputTokens: 1024,
                 },
               }),
             },
@@ -253,7 +253,32 @@ Deno.serve(async (req) => {
       }, 502);
     }
 
-    const parsed = parseModelJson(answer);
+    const candidate = envelope?.candidates?.[0];
+    const finishReason = String(candidate?.finishReason ?? 'UNKNOWN');
+    const usage = envelope?.usageMetadata ?? {};
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = parseModelJson(answer);
+    } catch (parseError) {
+      // Recover only fully quoted names when Gemini explicitly hit its token cap.
+      const arrayStart = answer.indexOf('"ingredients"');
+      const arrayOpen = arrayStart >= 0 ? answer.indexOf('[', arrayStart) : -1;
+      if (arrayOpen >= 0 && finishReason === 'MAX_TOKENS') {
+        const arrayText = answer.slice(arrayOpen + 1);
+        const recovered = [...arrayText.matchAll(/"((?:\\\\.|[^"\\\\])*)"/g)]
+          .map((match) => { try { return JSON.parse('"' + match[1] + '"'); } catch { return ''; } })
+          .filter((value) => typeof value === 'string' && value.trim().length > 1);
+        if (recovered.length > 0) {
+          parsed = { ingredients: recovered, confidence: 0.5 };
+          console.warn('[recognize-ingredients] recovered complete names from truncated JSON', { finishReason, recoveredCount: recovered.length });
+        } else {
+          return reply({ error: 'Gemini stopped before completing the ingredient list. Please try again.', code: 'GEMINI_OUTPUT_TRUNCATED', retryable: true, finishReason, usage }, 502);
+        }
+      } else {
+        console.error('[recognize-ingredients] invalid model JSON', { finishReason, detail: parseError instanceof Error ? parseError.message : String(parseError), answerPreview: answer.slice(0, 300) });
+        return reply({ error: 'Gemini returned an incomplete ingredient result. Please try again.', code: 'GEMINI_INVALID_JSON', retryable: true, finishReason, usage }, 502);
+      }
+    }
     if (!Array.isArray(parsed.ingredients)) {
       console.error('[recognize-ingredients] invalid schema', Object.keys(parsed));
       return reply({
