@@ -122,16 +122,16 @@ class YangzhouFriedRicePainter extends CustomPainter {
     _ingredientTile(c, 313, 42, 'PEAS');
     _peas(c, 329, 72);
 
-    // Main cooking scene: large black wok, visible food groups, spatula,
-    // steam and a separate flame directly beneath the rounded wok base.
-    _wok(c, 210, 220);
+    // Main cooking scene: show the burner flame first, then the deep wok,
+    // so the flame reads as heat beneath the pan rather than decoration.
+    _flames(c);
+    _wok(c, 210, 211);
     _prawns(c, 118, 177, scale: .83);
     _carrots(c, 183, 188);
     _ham(c, 239, 190);
     _peas(c, 291, 178);
     _steam(c, 143, 126);
     _spatula(c, 354, 119, 263, 190);
-    _flames(c);
     text(c, 'STIR-FRY THE FILLING', const Offset(139, 278), size: 10);
   }
 
@@ -276,10 +276,25 @@ class YangzhouFriedRicePainter extends CustomPainter {
   }
 
   void _wok(Canvas c,double x,double y) {
-    oval(c,Rect.fromCenter(center:Offset(x,y),width:300,height:105),const Color(0xFF343B3E),border:ink,width:4);
+    // A deep curved wok bowl, not just a flat oval: the lower silhouette
+    // makes it immediately read as a pan viewed from a slightly raised angle.
+    final body = Path()
+      ..moveTo(x - 150, y - 18)
+      ..quadraticBezierTo(x - 139, y + 66, x - 82, y + 82)
+      ..quadraticBezierTo(x, y + 105, x + 82, y + 82)
+      ..quadraticBezierTo(x + 139, y + 66, x + 150, y - 18)
+      ..close();
+    c.drawPath(body, p(const Color(0xFF343B3E)));
+    c.drawPath(body, p(ink, stroke: 4, style: PaintingStyle.stroke));
+    // Inner cooking surface and thick rolled rim.
     oval(c,Rect.fromCenter(center:Offset(x,y-12),width:248,height:68),const Color(0xFF626B6A),border:const Color(0xFF22292B),width:3);
-    line(c,Offset(x-125,y-8),Offset(x-170,y-35),const Color(0xFF343B3E),12);
-    line(c,Offset(x+125,y-8),Offset(x+170,y-35),const Color(0xFF343B3E),12);
+    oval(c,Rect.fromCenter(center:Offset(x,y-18),width:300,height:58),const Color(0xFF343B3E),border:ink,width:4);
+    oval(c,Rect.fromCenter(center:Offset(x,y-20),width:270,height:43),const Color(0xFF626B6A),border:const Color(0xFF22292B),width:2);
+    // Two short side handles make the cookware unmistakable.
+    line(c,Offset(x-130,y-12),Offset(x-169,y-32),const Color(0xFF343B3E),13);
+    line(c,Offset(x+130,y-12),Offset(x+169,y-32),const Color(0xFF343B3E),13);
+    line(c,Offset(x-130,y-12),Offset(x-169,y-32),const Color(0xFF777F7D),3);
+    line(c,Offset(x+130,y-12),Offset(x+169,y-32),const Color(0xFF777F7D),3);
   }
   void _spatula(Canvas c,double x1,double y1,double x2,double y2) {
     // Long wooden handle, with a broad flat metal turner blade at the food end.
@@ -296,23 +311,29 @@ class YangzhouFriedRicePainter extends CustomPainter {
     line(c, Offset(x2 - 8, y2 - 8), Offset(x2 + 16, y2 - 14), const Color(0xFF9BA6A2), 1.5);
   }
   void _flames(Canvas c) {
-    // Separate orange outer flames and yellow inner tongues, visibly licking
-    // the underside of the wok rather than looking like decorative triangles.
-    for (var i = 0; i < 5; i++) {
-      final x = 160 + i * 25.0;
+    // Draw a continuous burner glow with individual flame tongues. The tips
+    // rise toward the wok base; yellow cores distinguish fire from food.
+    rr(c, const Rect.fromLTWH(132, 273, 156, 23), 8, const Color(0xFF55504A), border: ink);
+    for (var i = 0; i < 6; i++) {
+      final x = 151 + i * 25.0;
       final outer = Path()
-        ..moveTo(x - 10, 292)
-        ..quadraticBezierTo(x - 19, 268, x, 250)
-        ..quadraticBezierTo(x + 18, 269, x + 10, 292)
+        ..moveTo(x - 11, 298)
+        ..quadraticBezierTo(x - 23, 277, x - 1, 258)
+        ..quadraticBezierTo(x + 19, 276, x + 10, 298)
         ..close();
       c.drawPath(outer, p(const Color(0xFFE97832)));
       final inner = Path()
-        ..moveTo(x - 4, 290)
-        ..quadraticBezierTo(x - 8, 273, x + 1, 264)
-        ..quadraticBezierTo(x + 10, 277, x + 5, 290)
+        ..moveTo(x - 5, 297)
+        ..quadraticBezierTo(x - 10, 280, x + 1, 270)
+        ..quadraticBezierTo(x + 11, 282, x + 5, 297)
         ..close();
       c.drawPath(inner, p(const Color(0xFFFFD15C)));
     }
+    // Small blue gas flame at the burner edge.
+    final blue = Path()
+      ..moveTo(137, 294)..quadraticBezierTo(151, 278, 164, 294)
+      ..moveTo(274, 294)..quadraticBezierTo(287, 278, 301, 294);
+    c.drawPath(blue, p(const Color(0xFF75A9C8), stroke: 4, style: PaintingStyle.stroke));
   }
   void _steam(Canvas c,double x,double y) {
     for(var i=0;i<3;i++) {
