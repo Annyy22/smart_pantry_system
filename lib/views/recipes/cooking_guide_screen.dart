@@ -920,6 +920,14 @@ class CookingActionPainter extends CustomPainter {
       _paintCitrus(canvas);
     } else if (name.contains('shrimp') || name.contains('prawn')) {
       _paintShrimp(canvas);
+    } else if (name.contains('pea')) {
+      _paintPeas(canvas);
+    } else if (name.contains('ham') || name.contains('bacon') || name.contains('sausage')) {
+      _paintHam(canvas);
+    } else if (name.contains('corn') || name.contains('sweetcorn')) {
+      _paintCorn(canvas);
+    } else if (name.contains('fish') || name.contains('salmon')) {
+      _paintFish(canvas);
     } else if (name.contains('flour') || name.contains('starch')) {
       _paintIngredientBowl(canvas, const Color(0xFFF3E8D1));
     } else if (name.contains('milk') || name.contains('cream') ||
@@ -935,9 +943,7 @@ class CookingActionPainter extends CustomPainter {
         name.contains('green')) {
       _paintLeafyGreens(canvas);
     } else if (name.contains('chicken') || name.contains('beef') ||
-        name.contains('pork') || name.contains('fish') ||
-        name.contains('salmon') || name.contains('prawn') ||
-        name.contains('shrimp') || name.contains('meat')) {
+        name.contains('pork') || name.contains('meat')) {
       _paintProtein(canvas);
     } else if (name.contains('flour') || name.contains('powder') ||
         name.contains('salt') || name.contains('sugar')) {
@@ -991,20 +997,73 @@ class CookingActionPainter extends CustomPainter {
   }
 
   void _paintShrimp(Canvas canvas) {
-    final shrimp = Path()
+    // Curved segmented body, pointed head, fan tail and eye: recognisable as prawn.
+    final body = Path()
       ..moveTo(-35, 8)
-      ..cubicTo(-43, -14, -19, -35, 5, -28)
-      ..cubicTo(30, -20, 30, 3, 11, 16)
-      ..cubicTo(0, 25, -16, 24, -22, 14)
-      ..lineTo(-35, 8)
+      ..quadraticBezierTo(-44, -20, -15, -34)
+      ..quadraticBezierTo(20, -43, 35, -12)
+      ..quadraticBezierTo(45, 15, 13, 29)
+      ..quadraticBezierTo(-12, 37, -27, 17)
       ..close();
-    canvas.drawPath(shrimp, _ink(color: const Color(0xFFE98B73), width: 1, style: PaintingStyle.fill));
-    canvas.drawPath(shrimp, _ink(width: 4));
-    for (var i = 0; i < 3; i++) {
-      canvas.drawLine(Offset(-13 + i * 12, -16 + i * 4),
-        Offset(-10 + i * 12, -7 + i * 4), _ink(color: const Color(0xFFB95E4D), width: 2));
+    canvas.drawPath(body, _ink(color: const Color(0xFFF08B68), width: 1, style: PaintingStyle.fill));
+    canvas.drawPath(body, _ink(width: 4));
+    for (var i = 0; i < 4; i++) {
+      canvas.drawLine(Offset(-20 + i * 12.0, -24 + i * 5.0),
+        Offset(-24 + i * 12.0, 13 + i * 2.0),
+        _ink(color: const Color(0xFFFFD1B6), width: 2.2));
     }
-    canvas.drawCircle(const Offset(18, -12), 3, _ink(color: const Color(0xFF292A27), style: PaintingStyle.fill));
+    final tail = Path()..moveTo(-30, 12)..lineTo(-48, 1)..lineTo(-43, 15)..lineTo(-49, 28)..close();
+    canvas.drawPath(tail, _ink(color: const Color(0xFFE77759), width: 1, style: PaintingStyle.fill));
+    canvas.drawPath(tail, _ink(width: 2.5));
+    canvas.drawCircle(const Offset(27, -19), 3.2, _ink(color: const Color(0xFF292A27), style: PaintingStyle.fill));
+    canvas.drawLine(const Offset(31, -23), const Offset(48, -39), _ink(color: const Color(0xFF914C3C), width: 1.8));
+    canvas.drawLine(const Offset(29, -21), const Offset(50, -29), _ink(color: const Color(0xFF914C3C), width: 1.5));
+  }
+
+  void _paintPeas(Canvas canvas) {
+    const green = Color(0xFF78A85B);
+    for (var i = 0; i < 9; i++) {
+      final center = Offset(-31 + (i % 3) * 31.0, -22 + (i ~/ 3) * 25.0);
+      canvas.drawCircle(center, 12, _ink(color: green, width: 1, style: PaintingStyle.fill));
+      canvas.drawCircle(center, 12, _ink(color: const Color(0xFF527D43), width: 2.5));
+      canvas.drawCircle(center.translate(-3, -4), 2.5, _ink(color: const Color(0xFFC5E49B), style: PaintingStyle.fill));
+    }
+  }
+
+  void _paintHam(Canvas canvas) {
+    // Pink diced ham with visible cut faces, distinct from orange vegetables.
+    for (var i = 0; i < 6; i++) {
+      final x = -31 + (i % 3) * 30.0;
+      final y = -20 + (i ~/ 3) * 28.0;
+      final cube = RRect.fromRectAndRadius(
+        Rect.fromLTWH(x, y, 24, 21), const Radius.circular(3));
+      canvas.drawRRect(cube, _ink(color: const Color(0xFFE99B91), width: 1, style: PaintingStyle.fill));
+      canvas.drawRRect(cube, _ink(color: const Color(0xFF9F5754), width: 2));
+      canvas.drawLine(Offset(x + 4, y + 4), Offset(x + 17, y + 4),
+        _ink(color: const Color(0xFFFFD0C7), width: 2));
+    }
+  }
+
+  void _paintCorn(Canvas canvas) {
+    for (var i = 0; i < 7; i++) {
+      final center = Offset(-28 + (i % 4) * 19.0, -15 + (i ~/ 4) * 22.0);
+      canvas.drawCircle(center, 8, _ink(color: const Color(0xFFFFD15C), width: 1, style: PaintingStyle.fill));
+      canvas.drawCircle(center, 8, _ink(color: const Color(0xFFB9852C), width: 1.5));
+    }
+  }
+
+  void _paintFish(Canvas canvas) {
+    final fish = Path()
+      ..moveTo(-39, 0)
+      ..quadraticBezierTo(-12, -30, 25, -13)
+      ..lineTo(43, -28)..lineTo(39, 0)..lineTo(43, 28)
+      ..lineTo(23, 13)
+      ..quadraticBezierTo(-13, 31, -39, 0)..close();
+    canvas.drawPath(fish, _ink(color: const Color(0xFFE7A47D), width: 1, style: PaintingStyle.fill));
+    canvas.drawPath(fish, _ink(width: 4));
+    canvas.drawCircle(const Offset(23, -3), 2.8, _ink(color: const Color(0xFF292A27), style: PaintingStyle.fill));
+    canvas.drawArc(const Rect.fromLTWH(-12, -13, 25, 27), 4.4, 2.2, false,
+      _ink(color: const Color(0xFFFFD7B5), width: 2));
   }
 
   void _paintIngredientBowl(Canvas canvas, Color fill) {
@@ -1282,6 +1341,52 @@ class CookingActionPainter extends CustomPainter {
       3, _ink(color: const Color(0xFFE6A13A), style: PaintingStyle.fill));
   }
 
+  void _paintBurnerFlames(Canvas canvas, Size size, Offset panCenter) {
+    final baseY = panCenter.dy + size.height * .19;
+    final base = Rect.fromCenter(
+      center: Offset(panCenter.dx, baseY),
+      width: size.width * .38,
+      height: size.height * .055,
+    );
+    canvas.drawRRect(RRect.fromRectAndRadius(base, const Radius.circular(9)),
+      _ink(color: const Color(0xFF57504A), width: 1, style: PaintingStyle.fill));
+    for (var i = 0; i < 5; i++) {
+      final x = panCenter.dx - size.width * .15 + i * size.width * .075;
+      final flame = Path()
+        ..moveTo(x - size.width * .018, baseY + size.height * .025)
+        ..quadraticBezierTo(x - size.width * .045, baseY - size.height * .035,
+          x, baseY - size.height * .105)
+        ..quadraticBezierTo(x + size.width * .045, baseY - size.height * .035,
+          x + size.width * .018, baseY + size.height * .025)
+        ..close();
+      canvas.drawPath(flame, _ink(color: const Color(0xFFE97832), width: 1, style: PaintingStyle.fill));
+      final core = Path()
+        ..moveTo(x - size.width * .008, baseY + size.height * .02)
+        ..quadraticBezierTo(x - size.width * .02, baseY - size.height * .02,
+          x + size.width * .003, baseY - size.height * .065)
+        ..quadraticBezierTo(x + size.width * .025, baseY - size.height * .02,
+          x + size.width * .008, baseY + size.height * .02)
+        ..close();
+      canvas.drawPath(core, _ink(color: const Color(0xFFFFD15C), width: 1, style: PaintingStyle.fill));
+    }
+  }
+
+  void _paintSpatula(Canvas canvas, Size size, Offset panCenter) {
+    final start = Offset(panCenter.dx + size.width * .31, panCenter.dy - size.height * .27);
+    final end = Offset(panCenter.dx + size.width * .04, panCenter.dy + size.height * .02);
+    canvas.drawLine(start, end, _ink(color: const Color(0xFF5C3D29), width: 13));
+    canvas.drawLine(start, end, _ink(color: const Color(0xFFD7A36B), width: 8));
+    final blade = Path()
+      ..moveTo(end.dx - size.width * .055, end.dy - size.height * .025)
+      ..lineTo(end.dx + size.width * .055, end.dy - size.height * .045)
+      ..lineTo(end.dx + size.width * .075, end.dy + size.height * .005)
+      ..quadraticBezierTo(end.dx + size.width * .015, end.dy + size.height * .045,
+        end.dx - size.width * .055, end.dy + size.height * .005)
+      ..close();
+    canvas.drawPath(blade, _ink(color: const Color(0xFFDDE2DF), width: 1, style: PaintingStyle.fill));
+    canvas.drawPath(blade, _ink(width: 2.5));
+  }
+
   void _paintHeatAction(Canvas canvas, Size size, Offset c) {
     final steam = _ink(color: const Color(0xFFB8A69A), width: 3);
     for (var i = 0; i < 3; i++) {
@@ -1365,6 +1470,10 @@ class CookingActionPainter extends CustomPainter {
     canvas.drawOval(panRect, _ink(color: const Color(0xFF5B6263), width: 1, style: PaintingStyle.fill));
     canvas.drawOval(panRect, _ink(width: 4));
     canvas.drawOval(panRect.deflate(9), _ink(color: const Color(0xFFB8B7AA), width: 2, style: PaintingStyle.fill));
+    if (sceneAction == CookingAction.fry) {
+      _paintBurnerFlames(canvas, size, panCenter);
+      _paintSpatula(canvas, size, panCenter);
+    }
     if (sceneAction == CookingAction.boil || sceneAction == CookingAction.steam) {
       final steam = _ink(color: const Color(0xFF9BA7A3), width: 3);
       for (var i = 0; i < 3; i++) {
