@@ -624,20 +624,21 @@ class _PantryScreenState extends State<PantryScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () => _autoDetectMissingExpiry(context),
+                          onPressed: () async {
+                            final shouldDetect = !_showAutoDetectHelp;
+                            setState(() => _showAutoDetectHelp = shouldDetect);
+                            // The single open/close control also runs detection
+                            // when opening, so users do not need a second button.
+                            if (shouldDetect) {
+                              await _autoDetectMissingExpiry(context);
+                            }
+                          },
                           icon: const Icon(Icons.event_available_outlined),
-                          label: const Text('Auto-detect missing dates'),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Show or hide expiry detection information',
-                        onPressed: () => setState(
-                          () => _showAutoDetectHelp = !_showAutoDetectHelp,
-                        ),
-                        icon: Icon(
-                          _showAutoDetectHelp
-                              ? Icons.keyboard_arrow_up
-                              : Icons.keyboard_arrow_down,
+                          label: Text(
+                            _showAutoDetectHelp
+                                ? 'Close expiry detection'
+                                : 'Auto-detect missing dates',
+                          ),
                         ),
                       ),
                       IconButton(
@@ -647,7 +648,7 @@ class _PantryScreenState extends State<PantryScreen> {
                           builder: (dialogContext) => AlertDialog(
                             title: const Text('About auto-detected dates'),
                             content: const Text(
-                              'Expiry dates are rough storage-life estimates, not manufacturer dates or a food-safety guarantee. If a purchase date is missing, today is used as the estimate starting point. Always check the package label and storage conditions; edit the date manually whenever you know the correct date.',
+                              'Expiry dates are rough storage-life estimates, not manufacturer dates or a food-safety guarantee. Estimates use the recorded purchase date when available. If the purchase or package date is unknown, enter it manually. Always check the package label and storage conditions.',
                             ),
                             actions: [
                               TextButton(
@@ -1013,46 +1014,67 @@ class _PantryTile extends StatelessWidget {
 DateTime? _pantryEstimatedExpiry(String name, DateTime? purchaseDate) {
   if (purchaseDate == null) return null;
   final lower = name.trim().toLowerCase();
-  final days = lower.contains('bread')
-      ? 5
-      : (lower.contains('chicken') ||
-              lower.contains('beef') ||
-              lower.contains('pork') ||
-              lower.contains('fish') ||
-              lower.contains('prawn') ||
-              lower.contains('shrimp') ||
-              lower.contains('meat'))
-          ? 2
-           : (lower.contains('tomato') ||
-                  lower.contains('cucumber') ||
-                  lower.contains('pepper') ||
-                  lower.contains('berry') ||
-                  lower.contains('strawberry') ||
-                  lower.contains('spinach') ||
-                  lower.contains('lettuce') ||
-                  lower.contains('mushroom'))
-              ? 3
-              : (lower.contains('milk') ||
-                      lower.contains('yogurt') ||
-                      lower.contains('tofu'))
-                  ? 5
-                  : lower.contains('egg')
-                      ? 21
-                      : (lower.contains('carrot') ||
-                              lower.contains('potato') ||
-                              lower.contains('garlic') ||
-                              lower.contains('onion') ||
-                              lower.contains('apple') ||
-                              lower.contains('orange'))
-                          ? 14
-                          : (lower.contains('rice') ||
-                                  lower.contains('flour') ||
-                                  lower.contains('pasta') ||
-                                  lower.contains('noodle') ||
-                                  lower.contains('salt') ||
-                                  lower.contains('spice'))
-                              ? 90
-                              : null;
+  // Conservative planning windows for common pantry items. For sauces and
+  // spreads these assume the container has been opened and refrigerated where
+  // appropriate; they are not substitutes for the manufacturer's label.
+  final days = lower.contains('mayonnaise') || lower == 'mayo'
+      ? 60
+      : lower.contains('hot sauce')
+          ? 180
+          : lower.contains('mustard')
+              ? 180
+              : lower.contains('soy sauce')
+                  ? 180
+                  : lower.contains('peanut butter')
+                      ? 90
+                      : (lower.contains('mixed vegetable') ||
+                              lower.contains('mixed vegetables'))
+                          ? 3
+                          : lower.contains('parsley')
+                              ? 5
+                              : lower.contains('scallion') ||
+                                      lower.contains('spring onion')
+                                  ? 7
+                                  : lower.contains('bread')
+                                      ? 5
+                                      : (lower.contains('chicken') ||
+                                              lower.contains('beef') ||
+                                              lower.contains('pork') ||
+                                              lower.contains('fish') ||
+                                              lower.contains('prawn') ||
+                                              lower.contains('shrimp') ||
+                                              lower.contains('meat'))
+                                          ? 2
+                                          : (lower.contains('tomato') ||
+                                                  lower.contains('cucumber') ||
+                                                  lower.contains('pepper') ||
+                                                  lower.contains('berry') ||
+                                                  lower.contains('strawberry') ||
+                                                  lower.contains('spinach') ||
+                                                  lower.contains('lettuce') ||
+                                                  lower.contains('mushroom'))
+                                              ? 3
+                                              : (lower.contains('milk') ||
+                                                      lower.contains('yogurt') ||
+                                                      lower.contains('tofu'))
+                                                  ? 5
+                                                  : lower.contains('egg')
+                                                      ? 21
+                                                      : (lower.contains('carrot') ||
+                                                              lower.contains('potato') ||
+                                                              lower.contains('garlic') ||
+                                                              lower.contains('onion') ||
+                                                              lower.contains('apple') ||
+                                                              lower.contains('orange'))
+                                                          ? 14
+                                                          : (lower.contains('rice') ||
+                                                                  lower.contains('flour') ||
+                                                                  lower.contains('pasta') ||
+                                                                  lower.contains('noodle') ||
+                                                                  lower.contains('salt') ||
+                                                                  lower.contains('spice'))
+                                                              ? 90
+                                                              : null;
   if (days == null) return null;
   return purchaseDate.add(Duration(days: days));
 }
