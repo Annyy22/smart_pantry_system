@@ -148,9 +148,11 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                             // the painter. The active-step list alone can omit
                             // liquids, seasonings and ingredients carried forward
                             // from an earlier preparation step.
-                            ingredientName: widget.recipe.ingredients
-                                .map((item) => item.name)
-                                .join(', '),
+                            ingredientName: plan.ingredients.isNotEmpty
+                                ? plan.ingredients.first.name
+                                : (widget.recipe.ingredients.isNotEmpty
+                                    ? widget.recipe.ingredients.first.name
+                                    : null),
                             ingredientNames: widget.recipe.ingredients
                                 .map((item) => item.name)
                                 .toList(growable: false),
@@ -635,7 +637,9 @@ class CookingActionPainter extends CustomPainter {
         .toList(growable: false);
     if (names.isEmpty) return;
 
-    final visible = names.take(5).toList(growable: false);
+    // Show a wider ingredient spread so supporting aromatics, liquids and
+    // seasonings are not silently omitted from recipes with longer lists.
+    final visible = names.take(7).toList(growable: false);
     final gap = size.width / (visible.length + 1);
     final y = size.height * .135;
     for (var i = 0; i < visible.length; i++) {
@@ -925,8 +929,15 @@ class CookingActionPainter extends CustomPainter {
         name.contains('broth')) {
       _paintIngredientJug(canvas, const Color(0xFFD8EAF0));
     } else if (name.contains('soy sauce') || name.contains('vinegar') ||
+        name.contains('shaoxing') || name.contains('wine') ||
         name.contains('oil') || name.contains('sauce')) {
       _paintSauceBottle(canvas);
+    } else if (name.contains('chilli flake') || name.contains('chili flake') ||
+        name.contains('chilli powder') || name.contains('chili powder') ||
+        name.contains('chilli') || name.contains('chili')) {
+      // Chilli flakes and dry spices are shown as a visible spice bowl,
+      // not as an unidentified generic ingredient.
+      _paintIngredientBowl(canvas, const Color(0xFFD95B43));
     } else if (name.contains('cabbage') || name.contains('spinach') ||
         name.contains('lettuce') || name.contains('bok choy') ||
         name.contains('broccoli') || name.contains('vegetable') ||
