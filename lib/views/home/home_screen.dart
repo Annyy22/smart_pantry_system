@@ -206,7 +206,7 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           SizedBox(
-            height: 180,
+            height: 190,
             child: expiring.isEmpty
                 ? const Card(
                     child: Center(
@@ -218,81 +218,9 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                   )
-                : ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: expiring.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 10),
-                    itemBuilder: (context, index) {
-                      final item = expiring[index];
-                      final expiry = item.expiryDate?.toLocal();
-                      return SizedBox(
-                        width: 175,
-                        child: Card(
-                          clipBehavior: Clip.antiAlias,
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    IngredientThumbnail(
-                                      name: item.name,
-                                      size: 58,
-                                      borderRadius: 16,
-                                    ),
-                                    const Spacer(),
-                                    const Icon(
-                                      Icons.schedule,
-                                      color: AppColors.amber,
-                                    ),
-                                  ],
-                                ),
-                                const Spacer(),
-                                Text(
-                                  item.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  expiry == null
-                                      ? 'Expiry date unavailable'
-                                      : 'Expires ${DateFormat('d MMM yyyy, h:mm a').format(expiry)}',
-                                  maxLines: 2,
-                                  style: const TextStyle(
-                                    color: AppColors.muted,
-                                    fontSize: 10,
-                                  ),
-                                ),
-                                Text(
-                                  'Qty: ${item.quantity} ${item.unit}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.muted,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                if (expiry != null)
-                                  Text(
-                                    _remaining(expiry),
-                                    style: const TextStyle(
-                                      color: AppColors.red,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+                : _ExpiringSoonCarousel(
+                    items: expiring,
+                    remainingLabel: _remaining,
                   ),
           ),
           const SizedBox(height: 22),
@@ -340,6 +268,204 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+}
+
+
+class _ExpiringSoonCarousel extends StatefulWidget {
+  const _ExpiringSoonCarousel({
+    required this.items,
+    required this.remainingLabel,
+  });
+
+  final List<PantryItem> items;
+  final String Function(DateTime expiry) remainingLabel;
+
+  @override
+  State<_ExpiringSoonCarousel> createState() => _ExpiringSoonCarouselState();
+}
+
+class _ExpiringSoonCarouselState extends State<_ExpiringSoonCarousel> {
+  final ScrollController _scrollController = ScrollController();
+  bool _canScrollLeft = false;
+  bool _canScrollRight = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_updateScrollArrows);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateScrollArrows());
+  }
+
+  @override
+  void didUpdateWidget(covariant _ExpiringSoonCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateScrollArrows());
+  }
+
+  void _updateScrollArrows() {
+    if (!mounted || !_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    final canLeft = position.pixels > 2;
+    final canRight = position.pixels < position.maxScrollExtent - 2;
+    if (canLeft != _canScrollLeft || canRight != _canScrollRight) {
+      setState(() {
+        _canScrollLeft = canLeft;
+        _canScrollRight = canRight;
+      });
+    }
+  }
+
+  void _scrollBy(double direction) {
+    if (!_scrollController.hasClients) return;
+    final target = (_scrollController.offset +
+            direction * MediaQuery.sizeOf(context).width * 0.68)
+        .clamp(0.0, _scrollController.position.maxScrollExtent);
+    _scrollController.animateTo(
+      target,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_updateScrollArrows)
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_canScrollLeft)
+          _ExpiryScrollArrow(
+            icon: Icons.chevron_left,
+            tooltip: 'Scroll left',
+            onPressed: () => _scrollBy(-1),
+          ),
+        Expanded(
+          child: ListView.separated(
+            controller: _scrollController,
+            scrollDirection: Axis.horizontal,
+            itemCount: widget.items.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final item = widget.items[index];
+              final expiry = item.expiryDate?.toLocal();
+              return SizedBox(
+                width: 175,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.paper,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: AppColors.ink.withValues(alpha: .28),
+                      width: 1.2,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            IngredientThumbnail(
+                              name: item.name,
+                              size: 58,
+                              borderRadius: 14,
+                            ),
+                            const Spacer(),
+                            const Icon(
+                              Icons.schedule,
+                              color: AppColors.amber,
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        Text(
+                          item.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          expiry == null
+                              ? 'Expiry date unavailable'
+                              : 'Expires ${DateFormat('d MMM yyyy, h:mm a').format(expiry)}',
+                          maxLines: 2,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 10,
+                          ),
+                        ),
+                        Text(
+                          'Qty: ${item.quantity} ${item.unit}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (expiry != null)
+                          Text(
+                            widget.remainingLabel(expiry),
+                            style: const TextStyle(
+                              color: AppColors.red,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        if (_canScrollRight)
+          _ExpiryScrollArrow(
+            icon: Icons.chevron_right,
+            tooltip: 'Scroll right',
+            onPressed: () => _scrollBy(1),
+          ),
+      ],
+    );
+  }
+}
+
+class _ExpiryScrollArrow extends StatelessWidget {
+  const _ExpiryScrollArrow({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: IconButton(
+          tooltip: tooltip,
+          onPressed: onPressed,
+          visualDensity: VisualDensity.compact,
+          style: IconButton.styleFrom(
+            backgroundColor: AppColors.paper,
+            foregroundColor: AppColors.primary,
+            side: BorderSide(color: AppColors.ink.withValues(alpha: .2)),
+          ),
+          icon: Icon(icon, size: 26),
+        ),
+      );
 }
 
 class _MetricCard extends StatelessWidget {
