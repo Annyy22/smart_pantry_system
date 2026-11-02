@@ -26,6 +26,10 @@ class IngredientThumbnail extends StatelessWidget {
     // Match the most specific phrases first so e.g. "red onion rings" does
     // not accidentally resolve to a generic onion image.
     const aliases = <String, String>{
+      'breadcrumb': 'Breadcrumbs',
+      'breadcrumbs': 'Breadcrumbs',
+      'bread crumb': 'Breadcrumbs',
+      'bread crumbs': 'Breadcrumbs',
       'crab meat': 'Crabmeat',
       'crabmeat': 'Crabmeat',
       'mixed vegetable': 'Mixed Vegetables',
@@ -96,6 +100,7 @@ class IngredientThumbnail extends StatelessWidget {
 
   String get _fallbackEmoji {
     final value = name.toLowerCase();
+    if (value.contains('breadcrumb') || value.contains('bread crumb')) return '🍞';
     if (value.contains('crab') || value.contains('seafood')) return '🦀';
     if (value.contains('mixed vegetable')) return '🥗';
     if (value.contains('tomato')) return '🍅';
@@ -120,7 +125,8 @@ class IngredientThumbnail extends StatelessWidget {
     if (value.contains('lemon')) return '🍋';
     if (value.contains('apple')) return '🍎';
     if (value.contains('banana')) return '🍌';
-    return '🥬';
+    // Unknown ingredients should not be mislabeled as leafy vegetables.
+    return '🍽️';
   }
 
   String get _url =>
