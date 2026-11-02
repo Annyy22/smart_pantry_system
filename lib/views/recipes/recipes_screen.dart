@@ -1414,19 +1414,19 @@ class _IngredientTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: AppColors.cream,
+        color: selected ? const Color(0xFFDDF2E3) : AppColors.cream,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           side: BorderSide(
-            color: AppColors.ink,
+            color: selected ? const Color(0xFF23864B) : AppColors.ink,
             width: selected ? 1.8 : 1.2,
           ),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(18),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1439,12 +1439,20 @@ class _IngredientTag extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: AppColors.ink,
+                      color: selected ? const Color(0xFF176B3A) : AppColors.ink,
                       fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
                       fontSize: 13,
                     ),
                   ),
                 ),
+                if (selected) ...[
+                  const SizedBox(width: 5),
+                  const Icon(
+                    Icons.check_circle,
+                    size: 16,
+                    color: Color(0xFF176B3A),
+                  ),
+                ],
               ],
             ),
           ),
