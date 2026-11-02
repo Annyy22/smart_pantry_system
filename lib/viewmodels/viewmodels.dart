@@ -368,6 +368,7 @@ class RecipeViewModel extends LoadableViewModel {
   bool isRefreshingRecommendations = false;
   DateTime? lastRecommendationRefresh;
   List<String> _preferredMealTypes = const [];
+  bool get hasPreferredMealTypes => _preferredMealTypes.isNotEmpty;
 
   String _normaliseMealType(String value) => value
       .trim()
