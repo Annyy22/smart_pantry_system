@@ -49,7 +49,6 @@ class IngredientThumbnail extends StatelessWidget {
       'breadcrumbs': 'Breadcrumbs',
       'bread crumb': 'Breadcrumbs',
       'bread crumbs': 'Breadcrumbs',
-      'crab meat': 'Crabmeat',
       'crabmeat': 'Crabmeat',
       'mixed vegetable': 'Mixed Vegetables',
       'mixed vegetables': 'Mixed Vegetables',
@@ -75,10 +74,7 @@ class IngredientThumbnail extends StatelessWidget {
       'chili flakes': 'Chili Flakes',
       'red chilli flakes': 'Chili Flakes',
       'red chili flakes': 'Chili Flakes',
-      'warm water': 'Water',
       'water': 'Water',
-      'red wine vinegar': 'Red Wine Vinegar',
-      'white wine vinegar': 'White Wine Vinegar',
       'rice vinegar': 'Rice Vinegar',
       'vinegar': 'Vinegar',
       'ripe tomatoes': 'Tomatoes',
@@ -119,7 +115,6 @@ class IngredientThumbnail extends StatelessWidget {
       'lemon': 'Lemon',
       'lime': 'Lime',
       // Common recipe-dataset wording and preparation variants.
-      'flat leaf parsley finely chopped': 'Parsley',
       'fresh flat leaf parsley': 'Parsley',
       'dried parsley': 'Parsley',
       'fresh oregano': 'Oregano',
@@ -213,8 +208,14 @@ class IngredientThumbnail extends StatelessWidget {
       'penne': 'Penne',
     };
 
-    for (final entry in aliases.entries) {
-      if (value == entry.key || value.contains(entry.key)) return entry.value;
+    // Exact aliases win first. For descriptive names such as "cream cheese"
+    // or "red pepper flakes", test the longest phrase before broad matches.
+    final exact = aliases[value];
+    if (exact != null) return exact;
+    final candidates = aliases.entries.toList()
+      ..sort((a, b) => b.key.length.compareTo(a.key.length));
+    for (final entry in candidates) {
+      if (value.contains(entry.key)) return entry.value;
     }
 
     if (value.isEmpty) return 'Mixed Spice';
@@ -229,7 +230,7 @@ class IngredientThumbnail extends StatelessWidget {
     final value = name
         .toLowerCase()
         .replaceAll(RegExp(r'[_-]+'), ' ')
-        .replaceAll(RegExp(r'\\s+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     if (value.contains('frozen berries') || value.contains('berries')) return '🫐';
     if (value.contains('parsley') || value.contains('oregano') ||
