@@ -602,10 +602,22 @@ class Recipe {
 
     final known = result.map((item) => item.name.trim().toLowerCase()).toSet();
 
-    for (final raw in (json['ingredients'] ?? const []) as List) {
-      final name = RecipeSanitizer.sanitizeIngredientName(raw.toString().trim());
-      if (name.isEmpty || !known.add(name.toLowerCase())) continue;
-      result.add(RecipeIngredient(name: name, quantity: 1, unit: ''));
+    final rawIngredients = json['ingredients'];
+    if (rawIngredients is List) {
+      for (final raw in rawIngredients) {
+        final rawName = raw is Map
+            ? (raw['name'] ?? raw['ingredient_name'] ?? raw['title'])
+            : raw;
+        if (rawName == null) continue;
+        final name =
+            RecipeSanitizer.sanitizeIngredientName(rawName.toString().trim());
+        if (name.isEmpty ||
+            name == 'Ingredient' ||
+            !known.add(name.toLowerCase())) {
+          continue;
+        }
+        result.add(RecipeIngredient(name: name, quantity: 1, unit: ''));
+      }
     }
     return result;
   }
