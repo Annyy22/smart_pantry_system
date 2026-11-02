@@ -26,7 +26,6 @@ class PantryScreen extends StatefulWidget {
 class _PantryScreenState extends State<PantryScreen> {
   bool _autoTrackExpiry = true;
   bool _expiryPreferenceLoaded = false;
-  bool _showAutoDetectHelp = false;
 
   @override
   void initState() {
@@ -586,19 +585,51 @@ class _PantryScreenState extends State<PantryScreen> {
                       ),
                     ],
                   ),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    value: _autoTrackExpiry,
-                    title: const Text(
-                      'Auto-track expiry',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    subtitle: const Text(
-                      'Estimate expiry for new items without a date. You can override any item.',
-                      style: TextStyle(fontSize: 11, color: AppColors.muted),
-                    ),
-                    onChanged: (val) => _setAutoTrackExpiry(val),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          value: _autoTrackExpiry,
+                          title: const Text(
+                            'Auto-track expiry',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          subtitle: const Text(
+                            'Automatically estimate missing dates for new and existing pantry items.',
+                            style: TextStyle(fontSize: 11, color: AppColors.muted),
+                          ),
+                          onChanged: (enabled) async {
+                            await _setAutoTrackExpiry(enabled);
+                            if (enabled && mounted && _autoTrackExpiry) {
+                              await _autoDetectMissingExpiry(context);
+                            }
+                          },
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'About auto-track expiry',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: const Text('About auto-track expiry'),
+                            content: const Text(
+                              'When enabled, Smart Pantry estimates missing expiry dates for existing items and automatically tracks dates for newly added items. Estimates use the recorded purchase date when available; if it is missing, today is used as a rough starting point. For sauces and spreads, the estimate assumes opening on the purchase date. Enter the purchase or package date manually for a more accurate estimate. Estimates are not a food-safety guarantee; always check the package label and storage conditions.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(dialogContext),
+                                child: const Text('Got it'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        icon: const Icon(Icons.help_outline, size: 20),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -620,64 +651,6 @@ class _PantryScreenState extends State<PantryScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () async {
-                            final shouldDetect = !_showAutoDetectHelp;
-                            setState(() => _showAutoDetectHelp = shouldDetect);
-                            // The single open/close control also runs detection
-                            // when opening, so users do not need a second button.
-                            if (shouldDetect) {
-                              await _autoDetectMissingExpiry(context);
-                            }
-                          },
-                          icon: const Icon(Icons.event_available_outlined),
-                          label: Text(
-                            _showAutoDetectHelp
-                                ? 'Close expiry detection'
-                                : 'Auto-detect missing dates',
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'About expiry estimates',
-                        onPressed: () => showDialog<void>(
-                          context: context,
-                          builder: (dialogContext) => AlertDialog(
-                            title: const Text('About auto-detected dates'),
-                            content: const Text(
-                              'Expiry dates are rough storage-life estimates, not manufacturer dates or a food-safety guarantee. Estimates use the recorded purchase date when available; if it is missing, today is used as a rough starting point. Enter the purchase or package date manually for a more accurate estimate. Always check the package label and storage conditions.',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(dialogContext),
-                                child: const Text('Got it'),
-                              ),
-                            ],
-                          ),
-                        ),
-                        icon: const Icon(Icons.help_outline, size: 20),
-                      ),
-                    ],
-                  ),
-                  if (_showAutoDetectHelp)
-                    Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.only(top: 2, bottom: 8),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.paper,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.ink.withValues(alpha: .16)),
-                      ),
-                      child: const Text(
-                        'Tap Auto-detect to fill missing dates automatically. Check package labels and edit any estimate that is not correct.',
-                        style: TextStyle(color: AppColors.muted, fontSize: 12),
-                      ),
-                    ),
                   const SizedBox(height: 10),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
