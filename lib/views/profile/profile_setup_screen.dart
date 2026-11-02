@@ -606,18 +606,23 @@ class _GoalsAndCookingStep extends StatelessWidget {
             onChanged: onSaltChanged,
           ),
           const SizedBox(height: 10),
-          DropdownButtonFormField<int>(
-            initialValue: maxPrepTime,
-            decoration:
-                const InputDecoration(labelText: 'Maximum cooking time'),
-            items: const [
-              DropdownMenuItem(value: 20, child: Text('Up to 20 minutes')),
-              DropdownMenuItem(value: 30, child: Text('Up to 30 minutes')),
-              DropdownMenuItem(value: 45, child: Text('Up to 45 minutes')),
-              DropdownMenuItem(value: 60, child: Text('Up to 60 minutes')),
-              DropdownMenuItem(value: 90, child: Text('Up to 90 minutes')),
-            ],
-            onChanged: (value) => onPrepTimeChanged(value ?? 60),
+          const Text('Maximum cooking time',
+              style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: const {
+              20: '20 min',
+              30: '30 min',
+              45: '45 min',
+              60: '60 min',
+              90: '90 min',
+            }.entries.map((entry) => _setupPill(
+              entry.value,
+              maxPrepTime == entry.key,
+              () => onPrepTimeChanged(entry.key),
+            )).toList(),
           ),
           const SizedBox(height: 20),
           const Text('Preferred cuisines',
@@ -627,11 +632,13 @@ class _GoalsAndCookingStep extends StatelessWidget {
             spacing: 7,
             runSpacing: 7,
             children: _ProfileSetupScreenState._cuisineOptions.map((value) {
-              return FilterChip(
-                label: Text(value),
-                selected: cuisines.contains(value),
-                onSelected: (selected) {
-                  selected ? cuisines.add(value) : cuisines.remove(value);
+              return _setupPill(
+                value,
+                cuisines.contains(value),
+                () {
+                  cuisines.contains(value)
+                      ? cuisines.remove(value)
+                      : cuisines.add(value);
                   onChanged();
                 },
               );
@@ -645,11 +652,11 @@ class _GoalsAndCookingStep extends StatelessWidget {
             spacing: 7,
             runSpacing: 7,
             children: _ProfileSetupScreenState._mealOptions.map((value) {
-              return FilterChip(
-                label: Text(value[0].toUpperCase() + value.substring(1)),
-                selected: meals.contains(value),
-                onSelected: (selected) {
-                  selected ? meals.add(value) : meals.remove(value);
+              return _setupPill(
+                value[0].toUpperCase() + value.substring(1),
+                meals.contains(value),
+                () {
+                  meals.contains(value) ? meals.remove(value) : meals.add(value);
                   onChanged();
                 },
               );
