@@ -568,10 +568,10 @@ class _PantryScreenState extends State<PantryScreen> {
       );
     }
     final vm = context.watch<PantryViewModel>();
-    return SizedBox.expand(
-      child: Column(
-          children: [
-            Padding(
+    return NestedScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      headerSliverBuilder: (context, innerBoxIsScrolled) => [
+        SliverToBoxAdapter(child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
               child: Column(
                 children: [
@@ -678,9 +678,9 @@ class _PantryScreenState extends State<PantryScreen> {
                   ),
                 ],
               ),
-            ),
-            Expanded(
-              child: RefreshIndicator(
+            )),
+      ],
+      body: RefreshIndicator(
                 onRefresh: () async {
                   final recipes = context.read<RecipeViewModel>();
                   await vm.load(forceRefresh: true);
@@ -805,9 +805,6 @@ class _PantryScreenState extends State<PantryScreen> {
                         },
                       ),
               ),
-            ),
-          ],
-        ),
     );
   }
 }
