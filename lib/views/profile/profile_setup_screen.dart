@@ -243,7 +243,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       (index) => Expanded(
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
-                          height: 6,
+                          height: 2,
                           margin: EdgeInsets.only(right: index == 2 ? 0 : 8),
                           decoration: BoxDecoration(
                             color: index <= _step
@@ -446,22 +446,17 @@ class _IdentityAndAllergiesStep extends StatelessWidget {
           const Text('Dietary Identity',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
           const SizedBox(height: 10),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(
-                value: 'omnivore',
-                icon: Icon(Icons.restaurant),
-                label: Text('Omnivore'),
-              ),
-              ButtonSegment(
-                value: 'vegetarian',
-                icon: Icon(Icons.eco_outlined),
-                label: Text('Vegetarian'),
-              ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _setupPill('Omnivore', dietaryLifestyle == 'omnivore',
+                  () => onLifestyleChanged('omnivore'),
+                  icon: Icons.restaurant),
+              _setupPill('Vegetarian', dietaryLifestyle == 'vegetarian',
+                  () => onLifestyleChanged('vegetarian'),
+                  icon: Icons.eco_outlined),
             ],
-            selected: {dietaryLifestyle},
-            onSelectionChanged: (values) =>
-                onLifestyleChanged(values.first),
           ),
           const SizedBox(height: 14),
           TextField(
@@ -556,21 +551,22 @@ class _GoalsAndCookingStep extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: healthGoal,
-            decoration: const InputDecoration(labelText: 'Primary health goal'),
-            items: const [
-              DropdownMenuItem(
-                  value: 'maintenance', child: Text('Maintain health')),
-              DropdownMenuItem(
-                  value: 'weight_loss', child: Text('Eat healthier')),
-              DropdownMenuItem(
-                  value: 'muscle_gain', child: Text('Gain muscle')),
-              DropdownMenuItem(
-                  value: 'low_fat', child: Text('Lower fat intake')),
-            ],
-            onChanged: (value) =>
-                onHealthGoalChanged(value ?? 'maintenance'),
+          const Text('Primary health goal',
+              style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: const {
+              'maintenance': 'Maintain health',
+              'weight_loss': 'Eat healthier',
+              'muscle_gain': 'Gain muscle',
+              'low_fat': 'Lower fat intake',
+            }.entries.map((entry) => _setupPill(
+              entry.value,
+              healthGoal == entry.key,
+              () => onHealthGoalChanged(entry.key),
+            )).toList(),
           ),
           const SizedBox(height: 20),
           const Text('Cooking Preferences',
@@ -785,76 +781,27 @@ class _SyncAndPersonalizeStep extends StatelessWidget {
 }
 
 class _SelectionCard extends StatelessWidget {
-  const _SelectionCard({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
+  const _SelectionCard({required this.icon, required this.label, required this.selected, required this.onTap});
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Card(
-        color: selected ? const Color(0xFFFFE7D6) : null,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: selected ? AppColors.primary : const Color(0xFFE8DED7),
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon,
-                  color: selected ? AppColors.primary : AppColors.muted),
-              const SizedBox(height: 6),
-              Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
-            ],
-          ),
-        ),
-      );
+  Widget build(BuildContext context) =>
+      _setupPill(label, selected, onTap, icon: icon);
 }
 
 class _GoalCard extends StatelessWidget {
-  const _GoalCard({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
+  const _GoalCard({required this.icon, required this.label, required this.selected, required this.onTap});
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Card(
-        color: selected ? const Color(0xFFE3F2E8) : null,
-        child: ListTile(
-          onTap: onTap,
-          leading: CircleAvatar(
-            backgroundColor: Colors.white,
-            foregroundColor: selected ? AppColors.green : AppColors.primary,
-            child: Icon(icon),
-          ),
-          title: Text(label,
-              style: const TextStyle(fontWeight: FontWeight.w800)),
-          trailing: Icon(
-            selected ? Icons.check_circle : Icons.radio_button_unchecked,
-            color: selected ? AppColors.green : AppColors.muted,
-          ),
-        ),
-      );
+  Widget build(BuildContext context) =>
+      _setupPill(label, selected, onTap, icon: icon);
 }
 
 class _PreferenceLevel extends StatelessWidget {
@@ -874,34 +821,52 @@ class _PreferenceLevel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 78,
-              child: Row(
-                children: [
-                  Icon(icon, size: 19, color: AppColors.primary),
-                  const SizedBox(width: 6),
-                  Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-                ],
-              ),
-            ),
-            Expanded(
-              child: SegmentedButton<String>(
-                segments: [
-                  for (final entry in options.entries)
-                    ButtonSegment(
-                      value: entry.key,
-                      label: Text(entry.value),
-                    ),
-                ],
-                selected: {value},
-                onSelectionChanged: (values) => onChanged(values.first),
-                showSelectedIcon: false,
-              ),
+            Row(children: [
+              Icon(icon, size: 18, color: AppColors.primary),
+              const SizedBox(width: 6),
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+            ]),
+            const SizedBox(height: 7),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: options.entries.map((entry) => _setupPill(
+                entry.value,
+                value == entry.key,
+                () => onChanged(entry.key),
+              )).toList(),
             ),
           ],
         ),
       );
 }
+
+Widget _setupPill(
+  String label,
+  bool selected,
+  VoidCallback onTap, {
+  IconData? icon,
+}) => ChoiceChip(
+      avatar: icon == null
+          ? null
+          : Icon(icon, size: 16,
+              color: selected ? const Color(0xFF176B3A) : AppColors.muted),
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
+      showCheckmark: true,
+      checkmarkColor: const Color(0xFF176B3A),
+      selectedColor: const Color(0xFFDDF2E3),
+      backgroundColor: const Color(0xFFF3F4F1),
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      labelStyle: TextStyle(
+        color: selected ? const Color(0xFF176B3A) : const Color(0xFF525B53),
+        fontWeight: FontWeight.w600,
+      ),
+    );
+
