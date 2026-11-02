@@ -118,6 +118,99 @@ class IngredientThumbnail extends StatelessWidget {
       'orange': 'Orange',
       'lemon': 'Lemon',
       'lime': 'Lime',
+      // Common recipe-dataset wording and preparation variants.
+      'flat leaf parsley finely chopped': 'Parsley',
+      'fresh flat leaf parsley': 'Parsley',
+      'dried parsley': 'Parsley',
+      'fresh oregano': 'Oregano',
+      'dried mixed herbs': 'Mixed Herbs',
+      'mixed herbs': 'Mixed Herbs',
+      'red pepper flakes': 'Chili Flakes',
+      'crushed red pepper': 'Chili Flakes',
+      'red pepper flakes crushed': 'Chili Flakes',
+      'jalapeno pepper': 'Jalapeno',
+      'jalapeño pepper': 'Jalapeno',
+      'warm water': 'Water',
+      'boiling water': 'Water',
+      'filtered water': 'Water',
+      'red wine vinegar': 'Red Wine Vinegar',
+      'balsamic vinegar': 'Balsamic Vinegar',
+      'apple cider vinegar': 'Apple Cider Vinegar',
+      'white wine vinegar': 'White Wine Vinegar',
+      'extra virgin olive oil': 'Olive Oil',
+      'vegetable oil': 'Vegetable Oil',
+      'sunflower oil': 'Sunflower Oil',
+      'sesame oil': 'Sesame Oil',
+      'cooking oil': 'Vegetable Oil',
+      'soy sauce': 'Soy Sauce',
+      'light soy sauce': 'Soy Sauce',
+      'dark soy sauce': 'Soy Sauce',
+      'fish sauce': 'Fish Sauce',
+      'oyster sauce': 'Oyster Sauce',
+      'tomato puree': 'Tomato Puree',
+      'tomato paste': 'Tomato Paste',
+      'vegetable stock': 'Vegetable Stock',
+      'chicken stock': 'Chicken Stock',
+      'vegetable broth': 'Vegetable Stock',
+      'chicken broth': 'Chicken Stock',
+      'spring onions': 'Spring Onions',
+      'scallions': 'Spring Onions',
+      'shallot': 'Shallots',
+      'shallots': 'Shallots',
+      'sweet potato': 'Sweet Potato',
+      'sweet potatoes': 'Sweet Potato',
+      'green peas': 'Peas',
+      'peas': 'Peas',
+      'sweetcorn': 'Sweetcorn',
+      'corn': 'Sweetcorn',
+      'bell peppers': 'Green Pepper',
+      'red bell pepper': 'Red Pepper',
+      'red pepper': 'Red Pepper',
+      'yellow bell pepper': 'Yellow Pepper',
+      'courgette': 'Courgette',
+      'zucchini': 'Courgette',
+      'aubergine': 'Aubergine',
+      'eggplant': 'Aubergine',
+      'chickpeas': 'Chickpeas',
+      'kidney beans': 'Kidney Beans',
+      'black beans': 'Black Beans',
+      'lentils': 'Lentils',
+      'prawns': 'Prawns',
+      'shrimp': 'Prawns',
+      'crab meat': 'Crabmeat',
+      'minced beef': 'Beef',
+      'ground beef': 'Beef',
+      'bacon': 'Bacon',
+      'ham': 'Ham',
+      'sausage': 'Sausages',
+      'sausages': 'Sausages',
+      'plain flour': 'Flour',
+      'all purpose flour': 'Flour',
+      'cornflour': 'Corn Flour',
+      'cornstarch': 'Corn Flour',
+      'caster sugar': 'Sugar',
+      'brown sugar': 'Brown Sugar',
+      'icing sugar': 'Powdered Sugar',
+      'baking powder': 'Baking Powder',
+      'bicarbonate of soda': 'Baking Soda',
+      'cream cheese': 'Cream Cheese',
+      'double cream': 'Heavy Cream',
+      'heavy cream': 'Heavy Cream',
+      'coconut milk': 'Coconut Milk',
+      'coconut cream': 'Coconut Cream',
+      'parmesan': 'Parmesan',
+      'parmesan cheese': 'Parmesan',
+      'mozzarella': 'Mozzarella',
+      'cheddar': 'Cheddar Cheese',
+      'cheddar cheese': 'Cheddar Cheese',
+      'white rice': 'Rice',
+      'cooked rice': 'Rice',
+      'basmati rice': 'Basmati Rice',
+      'brown rice': 'Brown Rice',
+      'egg noodles': 'Egg Noodles',
+      'rice noodles': 'Rice Noodles',
+      'spaghetti': 'Spaghetti',
+      'penne': 'Penne',
     };
 
     for (final entry in aliases.entries) {
@@ -133,14 +226,20 @@ class IngredientThumbnail extends StatelessWidget {
   }
 
   String get _fallbackEmoji {
-    final value = name.toLowerCase();
+    final value = name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[_-]+'), ' ')
+        .replaceAll(RegExp(r'\\s+'), ' ')
+        .trim();
     if (value.contains('frozen berries') || value.contains('berries')) return '🫐';
     if (value.contains('parsley') || value.contains('oregano') ||
         value.contains('herb') || value.contains('thyme') ||
         value.contains('rosemary') || value.contains('basil')) return '🌿';
     if (value.contains('chilli') || value.contains('chili') ||
         value.contains('pepper flakes') || value.contains('paprika')) return '🌶️';
-    if (value.contains('vinegar')) return '🍶';
+    if (value.contains('vinegar') || value.contains('soy sauce') ||
+        value.contains('fish sauce') || value.contains('oyster sauce') ||
+        value.contains('stock') || value.contains('broth')) return '🍶';
     if (value.contains('water')) return '💧';
     if (value.contains('cream')) return '🥛';
     if (value.contains('avocado')) return '🥑';
@@ -151,6 +250,12 @@ class IngredientThumbnail extends StatelessWidget {
     if (value.contains('crab') || value.contains('seafood')) return '🦀';
     if (value.contains('mixed vegetable')) return '🥗';
     if (value.contains('tomato')) return '🍅';
+    if (value.contains('pea')) return '🫛';
+    if (value.contains('corn')) return '🌽';
+    if (value.contains('zucchini') || value.contains('courgette')) return '🥒';
+    if (value.contains('aubergine') || value.contains('eggplant')) return '🍆';
+    if (value.contains('chickpea') || value.contains('kidney bean') ||
+        value.contains('black bean') || value.contains('lentil')) return '🫘';
     if (value.contains('cucumber')) return '🥒';
     if (value.contains('onion')) return '🧅';
     if (value.contains('pepper') || value.contains('capsicum')) return '🫑';
@@ -159,6 +264,10 @@ class IngredientThumbnail extends StatelessWidget {
     if (value.contains('oil')) return '🫗';
     if (value.contains('oregano') || value.contains('herb')) return '🌿';
     if (value.contains('chicken')) return '🍗';
+    if (value.contains('prawn') || value.contains('shrimp')) return '🦐';
+    if (value.contains('crab')) return '🦀';
+    if (value.contains('ham') || value.contains('bacon') ||
+        value.contains('sausage')) return '🥓';
     if (value.contains('beef') || value.contains('meat')) return '🥩';
     if (value.contains('fish') || value.contains('salmon')) return '🐟';
     if (value.contains('egg')) return '🥚';
@@ -168,6 +277,9 @@ class IngredientThumbnail extends StatelessWidget {
     if (value.contains('carrot')) return '🥕';
     if (value.contains('broccoli') || value.contains('spinach')) return '🥦';
     if (value.contains('potato')) return '🥔';
+    if (value.contains('flour') || value.contains('starch')) return '🌾';
+    if (value.contains('sugar') || value.contains('baking powder') ||
+        value.contains('baking soda')) return '🧂';
     if (value.contains('garlic')) return '🧄';
     if (value.contains('lemon')) return '🍋';
     if (value.contains('apple')) return '🍎';
@@ -184,8 +296,8 @@ class IngredientThumbnail extends StatelessWidget {
     if (value.contains('bean') || value.contains('pea') ||
         value.contains('lentil')) return '🫘';
     if (value.contains('noodle') || value.contains('pasta')) return '🍜';
-    // For an unrecognised ingredient, show a neutral growing-food marker
-    // rather than incorrectly labeling it as a plate or a specific vegetable.
+    // The fallback is deliberately never a plate. Use a neutral ingredient
+    // marker only when the ingredient has no supported photo or known family.
     return '🌱';
   }
 
