@@ -373,7 +373,7 @@ class RecipeViewModel extends LoadableViewModel {
       .trim()
       .toLowerCase()
       .replaceAll(RegExp(r'[_-]+'), ' ')
-      .replaceAll(RegExp(r'\\s+'), ' ');
+      .replaceAll(RegExp(r'\s+'), ' ');
 
   bool _matchesPreferredMealType(Recipe recipe) {
     if (_preferredMealTypes.isEmpty) return true;
