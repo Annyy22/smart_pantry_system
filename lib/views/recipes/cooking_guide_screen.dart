@@ -100,7 +100,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
           children: [
             LinearProgressIndicator(
               value: (_step + 1) / instructions.length,
-              minHeight: 5,
+              minHeight: 2,
             ),
             Expanded(
               child: ListView(
@@ -210,7 +210,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                   ],
                   const SizedBox(height: 12),
                   Text(
-                    '${plan.recipeProfile.methodLabel}  ·  ${plan.stageLabel}',
+                    '${plan.technique}  ·  ${plan.stageLabel}',
                     style: const TextStyle(
                       color: AppColors.primary,
                       fontSize: 11,
