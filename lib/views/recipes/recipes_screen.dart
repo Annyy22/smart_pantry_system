@@ -319,14 +319,23 @@ class _RecipesScreenState extends State<RecipesScreen> {
       );
       if (!mounted || selected == null || selected.isEmpty) return;
 
-      final recipes = await repository.searchCookByIngredients(selected);
+      final ingredientRecipes =
+          await repository.searchCookByIngredients(selected);
+      final recipes = context
+          .read<RecipeViewModel>()
+          .filterByPreferredMealTypes(ingredientRecipes);
       if (!mounted) return;
       Navigator.push(
         context,
         MaterialPageRoute(
           builder: (_) => _withRecipeProviders(
             context,
-            _IngredientResultsScreen(recipes: recipes),
+            _IngredientResultsScreen(
+              recipes: recipes,
+              hasMealTypePreference: context
+                  .read<RecipeViewModel>()
+                  .hasPreferredMealTypes,
+            ),
           ),
         ),
       );
