@@ -1470,8 +1470,12 @@ class _IngredientTag extends StatelessWidget {
 }
 
 class _IngredientResultsScreen extends StatelessWidget {
-  const _IngredientResultsScreen({required this.recipes});
+  const _IngredientResultsScreen({
+    required this.recipes,
+    this.hasMealTypePreference = false,
+  });
   final List<Recipe> recipes;
+  final bool hasMealTypePreference;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -1479,10 +1483,14 @@ class _IngredientResultsScreen extends StatelessWidget {
           title: const Text('Recipes'),
         ),
         body: recipes.isEmpty
-            ? const EmptyState(
+            ? EmptyState(
                 icon: Icons.search_off,
-                title: 'No recipes found',
-                message: 'Try selecting fewer ingredients and search again.',
+                title: hasMealTypePreference
+                    ? 'No recipes match your preferred meal types'
+                    : 'No recipes found',
+                message: hasMealTypePreference
+                    ? 'Try changing your preferred meal types in your profile, or select different ingredients.'
+                    : 'Try selecting fewer ingredients and search again.',
               )
             : GridView.builder(
                 padding: const EdgeInsets.fromLTRB(10, 12, 10, 20),
