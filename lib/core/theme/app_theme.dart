@@ -75,36 +75,35 @@ abstract final class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.ink, width: 1.35),
+          borderRadius: BorderRadius.circular(20),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.paper,
+        fillColor: const Color(0xFFF1F2EF),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         hintStyle: const TextStyle(color: AppColors.muted),
         labelStyle: const TextStyle(color: AppColors.muted),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: outline,
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: outline,
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF9A928D), width: 1.8),
+          borderSide: const BorderSide(color: AppColors.green, width: 1.2),
         ),
-        floatingLabelStyle: const TextStyle(color: AppColors.muted),
+        floatingLabelStyle: const TextStyle(color: AppColors.green),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.red, width: 1.5),
+          borderSide: const BorderSide(color: AppColors.red, width: 1.2),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.red, width: 2),
+          borderSide: const BorderSide(color: AppColors.red, width: 1.5),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -145,10 +144,11 @@ abstract final class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.paper,
-        selectedColor: AppColors.mint,
-        side: outline,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        backgroundColor: const Color(0xFFF3F4F1),
+        selectedColor: const Color(0xFFDDF2E3),
+        checkmarkColor: const Color(0xFF176B3A),
+        side: BorderSide.none,
+        shape: const StadiumBorder(),
         labelStyle: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700),
       ),
       navigationBarTheme: NavigationBarThemeData(
