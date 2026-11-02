@@ -184,9 +184,9 @@ class IngredientThumbnail extends StatelessWidget {
     if (value.contains('bean') || value.contains('pea') ||
         value.contains('lentil')) return '🫘';
     if (value.contains('noodle') || value.contains('pasta')) return '🍜';
-    // For an unrecognised ingredient, show a simple ingredient marker rather
-    // than the misleading plate-and-cutlery icon.
-    return '🥬';
+    // For an unrecognised ingredient, show a neutral growing-food marker
+    // rather than incorrectly labeling it as a plate or a specific vegetable.
+    return '🌱';
   }
 
   String get _url =>
