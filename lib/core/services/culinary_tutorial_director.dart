@@ -235,7 +235,10 @@ class CulinaryTutorialDirector {
     final matched = <RecipeIngredient>[];
 
     for (final ingredient in ingredients) {
-      final name = _normalize(ingredient.name);
+      // Include preparation metadata in matching. Datasets often store
+      // names such as "cooked ham" while instructions say "ham", or keep
+      // "finely diced" / "warm" in the preparation note.
+      final name = _normalize('${ingredient.name} ${ingredient.note ?? ''}');
       if (name.isEmpty) continue;
 
       final escapedName = RegExp.escape(name);
@@ -545,7 +548,13 @@ class CulinaryTutorialDirector {
                 ? item.quantity.toInt().toString()
                 : item.quantity.toString();
             final unit = item.unit.trim();
-            return unit.isEmpty ? '${item.name}: $amount' : '${item.name}: $amount $unit';
+            final preparation = item.note?.trim();
+            final preparedName = preparation == null || preparation.isEmpty
+                ? item.name
+                : '${item.name} ($preparation)';
+            return unit.isEmpty
+                ? '$preparedName: $amount'
+                : '$preparedName: $amount $unit';
           }).join('; ');
     final toolText = tools.isEmpty
         ? 'Only show the minimum tools clearly required by the instruction.'
