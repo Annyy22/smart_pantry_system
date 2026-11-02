@@ -49,7 +49,20 @@ class HealthConnectService {
       if (!activityPermission.isGranted) return false;
     }
 
-    return _health.requestAuthorization(_types, permissions: _permissions);
+    // Health Connect may already have granted these permissions. Calling
+    // requestAuthorization again can return false on some Android versions
+    // even though access is still valid, so verify the current grants first.
+    final existing = await _health.hasPermissions(
+      _types,
+      permissions: _permissions,
+    );
+    if (existing == true) return true;
+
+    return await _health.requestAuthorization(
+          _types,
+          permissions: _permissions,
+        ) ||
+        await _health.hasPermissions(_types, permissions: _permissions) == true;
   }
 
   Future<List<HealthImport>> readLast24Hours() async {
