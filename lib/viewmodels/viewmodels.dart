@@ -561,19 +561,26 @@ class RecipeViewModel extends LoadableViewModel {
   }
 
   Future<Recipe?> loadDetails(String recipeId) async {
-    for (final recipe in recipes) {
-      if (recipe.id == recipeId && recipe.instructions.isNotEmpty) {
-        return recipe;
+    // The catalogue is optimised for browsing and may already be cached.
+    // Recipe Details must always request the full recipe + recipe_ingredients
+    // relationship so the ingredient list is not limited by an older catalogue
+    // snapshot or a partially populated in-memory Recipe object.
+    try {
+      final detail = await _repository
+          .getRecipeById(recipeId)
+          .timeout(const Duration(seconds: 10));
+      if (detail.ingredients.isNotEmpty || detail.instructions.isNotEmpty) {
+        return detail;
       }
+    } catch (_) {
+      // Keep the catalogue fallback below so a temporary network failure does
+      // not make an otherwise available recipe impossible to open.
     }
 
-    try {
-      return await _repository
-          .getRecipeById(recipeId)
-          .timeout(const Duration(seconds: 5));
-    } catch (_) {
-      return null;
+    for (final recipe in recipes) {
+      if (recipe.id == recipeId) return recipe;
     }
+    return null;
   }
 
   Future<bool> confirmCooking(Recipe recipe, double servings) async {
