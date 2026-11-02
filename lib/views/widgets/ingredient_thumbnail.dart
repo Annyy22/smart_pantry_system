@@ -64,8 +64,23 @@ class IngredientThumbnail extends StatelessWidget {
       'olive oil': 'Olive Oil',
       'feta': 'Feta Cheese',
       'feta cheese': 'Feta Cheese',
+      'flat-leaf parsley finely chopped': 'Parsley',
+      'flat leaf parsley': 'Parsley',
+      'flat-leaf parsley': 'Parsley',
+      'fresh parsley': 'Parsley',
+      'parsley': 'Parsley',
       'dried oregano': 'Oregano',
       'oregano': 'Oregano',
+      'chilli flakes': 'Chili Flakes',
+      'chili flakes': 'Chili Flakes',
+      'red chilli flakes': 'Chili Flakes',
+      'red chili flakes': 'Chili Flakes',
+      'warm water': 'Water',
+      'water': 'Water',
+      'red wine vinegar': 'Red Wine Vinegar',
+      'white wine vinegar': 'White Wine Vinegar',
+      'rice vinegar': 'Rice Vinegar',
+      'vinegar': 'Vinegar',
       'ripe tomatoes': 'Tomatoes',
       'tomato': 'Tomatoes',
       'cucumber': 'Cucumber',
@@ -120,6 +135,13 @@ class IngredientThumbnail extends StatelessWidget {
   String get _fallbackEmoji {
     final value = name.toLowerCase();
     if (value.contains('frozen berries') || value.contains('berries')) return '🫐';
+    if (value.contains('parsley') || value.contains('oregano') ||
+        value.contains('herb') || value.contains('thyme') ||
+        value.contains('rosemary') || value.contains('basil')) return '🌿';
+    if (value.contains('chilli') || value.contains('chili') ||
+        value.contains('pepper flakes') || value.contains('paprika')) return '🌶️';
+    if (value.contains('vinegar')) return '🍶';
+    if (value.contains('water')) return '💧';
     if (value.contains('cream')) return '🥛';
     if (value.contains('avocado')) return '🥑';
     if (value.contains('jalapeno') || value.contains('jalapeño')) return '🌶️';
@@ -150,8 +172,21 @@ class IngredientThumbnail extends StatelessWidget {
     if (value.contains('lemon')) return '🍋';
     if (value.contains('apple')) return '🍎';
     if (value.contains('banana')) return '🍌';
-    // Unknown ingredients should not be mislabeled as leafy vegetables.
-    return '🍽️';
+    // Never show a generic plate for an ingredient with an unavailable photo.
+    // Use a neutral ingredient marker only as a last resort; known ingredient
+    // families above always receive a meaningful food/herb/liquid visual.
+    if (value.contains('sauce') || value.contains('oil') ||
+        value.contains('wine') || value.contains('stock') ||
+        value.contains('broth') || value.contains('milk')) return '🫗';
+    if (value.contains('spice') || value.contains('seasoning') ||
+        value.contains('powder') || value.contains('flakes')) return '🧂';
+    if (value.contains('flour') || value.contains('starch')) return '🌾';
+    if (value.contains('bean') || value.contains('pea') ||
+        value.contains('lentil')) return '🫘';
+    if (value.contains('noodle') || value.contains('pasta')) return '🍜';
+    // For an unrecognised ingredient, show a simple ingredient marker rather
+    // than the misleading plate-and-cutlery icon.
+    return '🥬';
   }
 
   String get _url =>
