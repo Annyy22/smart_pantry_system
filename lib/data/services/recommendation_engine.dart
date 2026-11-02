@@ -159,7 +159,20 @@ class RecommendationEngine {
         score += 8;
         reasons.add('Matches your preferred cuisine');
       }
-      if (profile.preferredMealTypes.contains(recipe.mealType)) {
+      final recipeMealType = recipe.mealType
+          .trim()
+          .toLowerCase()
+          .replaceAll(RegExp(r'[_-]+'), ' ')
+          .replaceAll(RegExp(r'\s+'), ' ');
+      final matchesPreferredMealType = profile.preferredMealTypes.any(
+        (value) => value
+                .trim()
+                .toLowerCase()
+                .replaceAll(RegExp(r'[_-]+'), ' ')
+                .replaceAll(RegExp(r'\s+'), ' ') ==
+            recipeMealType,
+      );
+      if (matchesPreferredMealType) {
         score += 5;
         reasons.add('Matches your preferred meal type');
       }
