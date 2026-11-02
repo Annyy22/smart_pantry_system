@@ -89,6 +89,26 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       return true;
     }
 
+    // Match the ingredient's meaningful core words as well as its full
+    // preparation name. This catches "cooked ham, finely diced" when a step
+    // simply says "add the ham", and "warm water" when it says "water".
+    const preparationWords = <String>{
+      'fresh', 'cooked', 'uncooked', 'raw', 'warm', 'hot', 'cold',
+      'finely', 'roughly', 'diced', 'chopped', 'minced', 'sliced',
+      'crushed', 'ground', 'grated', 'peeled', 'seeded', 'optional',
+      'large', 'small', 'medium', 'whole', 'boneless', 'skinless',
+    };
+    final coreWords = name
+        .split(' ')
+        .where((word) => word.length > 2 && !preparationWords.contains(word))
+        .toList(growable: false);
+    if (coreWords.any((word) {
+      final wordPattern = RegExp.escape(word);
+      return RegExp(r'\b' + wordPattern + r's?\b').hasMatch(instruction);
+    })) {
+      return true;
+    }
+
     const aliases = <String, List<String>>{
       'scallion': ['spring onion', 'green onion'],
       'spring onion': ['scallion', 'green onion'],
@@ -103,6 +123,13 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       'shrimp': ['prawn'],
       'courgette': ['zucchini'],
       'zucchini': ['courgette'],
+      'chilli flakes': ['chili flakes', 'chilli', 'chili'],
+      'chili flakes': ['chilli flakes', 'chilli', 'chili'],
+      'neutral oil': ['vegetable oil', 'cooking oil', 'oil'],
+      'vegetable oil': ['neutral oil', 'cooking oil', 'oil'],
+      'shaoxing wine': ['chinese cooking wine', 'cooking wine'],
+      'light soy sauce': ['light soy', 'soy sauce'],
+      'warm water': ['water'],
     };
     final candidates = aliases[name] ?? const <String>[];
     return candidates.any((alias) {
@@ -114,10 +141,11 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   List<RecipeIngredient> get _mentionedIngredients {
     final instruction = _normaliseIngredient(_instruction);
     final matches = _recipe.ingredients.where((ingredient) {
-      return _stepMentionsIngredient(instruction, ingredient.name);
+      final searchableName = '${ingredient.name} ${ingredient.note ?? ''}';
+      return _stepMentionsIngredient(instruction, searchableName);
     }).toList()
       ..sort((a, b) => b.name.length.compareTo(a.name.length));
-    if (matches.isNotEmpty) return matches.take(5).toList();
+    if (matches.isNotEmpty) return matches;
 
     // Never attach an unrelated ingredient just to fill the illustration.
     // If a step uses a pronoun or ambiguous wording, omit ingredient chips.
@@ -336,10 +364,16 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                   progress: progress,
                                   action: plan.action,
                                   instruction: _instruction,
-                                  ingredientName: plan.ingredients
-                                      .map((item) => item.name)
-                                      .join(', '),
-                                  ingredientNames: plan.ingredients
+                                  // Show the whole recipe's ingredient set
+                                  // in the scene; do not hide liquids or
+                                  // seasonings merely because this sentence
+                                  // does not repeat their names.
+                                  ingredientName: plan.ingredients.isNotEmpty
+                                      ? plan.ingredients.first.name
+                                      : (_recipe.ingredients.isNotEmpty
+                                          ? _recipe.ingredients.first.name
+                                          : null),
+                                  ingredientNames: _recipe.ingredients
                                       .map((item) => item.name)
                                       .toList(growable: false),
                                   ingredientQuantity: mainIngredient?.quantity,
@@ -407,6 +441,62 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     ),
                   ),
                   const SizedBox(height: 18),
+                  const Text(
+                    'FULL RECIPE INGREDIENTS',
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final ingredient in _recipe.ingredients)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 7),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: AppColors.paper,
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(color: AppColors.ink.withValues(alpha: .14)),
+                      ),
+                      child: Row(
+                        children: [
+                          IngredientThumbnail(name: ingredient.name, size: 38, borderRadius: 9),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  ingredient.name,
+                                  style: const TextStyle(fontWeight: FontWeight.w800),
+                                ),
+                                if (ingredient.note != null && ingredient.note!.trim().isNotEmpty)
+                                  Text(
+                                    ingredient.note!.trim(),
+                                    style: const TextStyle(
+                                      color: AppColors.muted,
+                                      fontSize: 11,
+                                      height: 1.25,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${quantityLabel(ingredient.quantity)} ${ingredient.unit}'.trim(),
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 12),
                   const Text(
                     'HOW TO DO IT',
                     style: TextStyle(
@@ -497,6 +587,11 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(ingredient.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                                  if (ingredient.note != null && ingredient.note!.trim().isNotEmpty)
+                                    Text(
+                                      ingredient.note!.trim(),
+                                      style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                                    ),
                                   const SizedBox(height: 2),
                                   Text('${quantityLabel(ingredient.quantity)} ${ingredient.unit}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                                 ],
