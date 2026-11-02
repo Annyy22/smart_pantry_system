@@ -241,8 +241,12 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                         final quantity = item.unit.trim().isEmpty
                             ? amount
                             : '$amount ${item.unit}';
+                        final note = item.note?.trim();
+                        final displayName = note == null || note.isEmpty
+                            ? item.name
+                            : '${item.name} — $note';
                         return Chip(
-                          label: Text('${item.name} · $quantity'),
+                          label: Text('$displayName · $quantity'),
                           visualDensity: VisualDensity.compact,
                         );
                       }).toList(),
