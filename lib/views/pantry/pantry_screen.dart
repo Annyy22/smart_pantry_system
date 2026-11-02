@@ -483,6 +483,7 @@ class _PantryScreenState extends State<PantryScreen> {
           remark: [
             if (item.remark?.trim().isNotEmpty == true) item.remark!.trim(),
             'Estimated expiry only; verify the package label and storage conditions.',
+            'For sauces and spreads, this assumes opening on the purchase date; adjust it if opened later.',
             if (item.purchaseDate == null)
               'Purchase date was unknown; estimate uses today as the starting date.',
           ].join(' '),
@@ -1014,9 +1015,9 @@ class _PantryTile extends StatelessWidget {
 DateTime? _pantryEstimatedExpiry(String name, DateTime? purchaseDate) {
   if (purchaseDate == null) return null;
   final lower = name.trim().toLowerCase();
-  // Conservative planning windows for common pantry items. For sauces and
-  // spreads these assume the container has been opened and refrigerated where
-  // appropriate; they are not substitutes for the manufacturer's label.
+  // Conservative reminder windows measured from the recorded purchase date.
+  // For sauces and spreads, the estimate assumes opening on that date and
+  // refrigeration where appropriate; it is not a package best-before date.
   final days = lower.contains('mayonnaise') || lower == 'mayo'
       ? 60
       : lower.contains('hot sauce')
