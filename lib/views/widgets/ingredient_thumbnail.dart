@@ -88,7 +88,7 @@ class IngredientThumbnail extends StatelessWidget {
 
     if (value.isEmpty) return 'Mixed Spice';
     return value
-        .split(RegExp(r'\\s+'))
+        .split(RegExp(r'\s+'))
         .where((part) => part.isNotEmpty)
         .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
         .join(' ');
