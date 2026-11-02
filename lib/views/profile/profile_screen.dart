@@ -39,7 +39,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final Set<String> _cuisines = {};
   final Set<String> _meals = {};
   final Set<String> _goals = {};
-  static const _allergyOptions = ['Peanuts', 'Tree nuts', 'Shellfish', 'Eggs', 'Milk', 'Soy', 'Wheat', 'Fish', 'Sesame'];
+  static const _allergyOptions = ['Dairy', 'Peanuts', 'Tree nuts', 'Gluten', 'Shellfish', 'Eggs', 'Milk', 'Soy', 'Wheat', 'Fish', 'Sesame'];
   static const _restrictionOptions = ['Halal', 'Vegetarian', 'Vegan', 'Gluten-free', 'Dairy-free', 'Low-sodium'];
   final Set<String> _selectedAllergies = {};
   final Set<String> _selectedRestrictions = {};
@@ -373,20 +373,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               subtitle: 'Used to personalize recommendations and safety checks.',
               children: [
                 const _PreferenceLabel('Diet'),
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(
-                      value: 'omnivore',
-                      label: Text('Omnivore'),
-                    ),
-                    ButtonSegment(
-                      value: 'vegetarian',
-                      label: Text('Vegetarian'),
-                    ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _profilePill('Omnivore', _dietaryLifestyle == 'omnivore',
+                        () => setState(() => _dietaryLifestyle = 'omnivore')),
+                    _profilePill('Vegetarian', _dietaryLifestyle == 'vegetarian',
+                        () => setState(() => _dietaryLifestyle = 'vegetarian')),
                   ],
-                  selected: {_dietaryLifestyle},
-                  onSelectionChanged: (values) =>
-                      setState(() => _dietaryLifestyle = values.first),
                 ),
                 const SizedBox(height: 14),
                 const Divider(height: 28),
@@ -396,14 +391,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   runSpacing: 4,
                   children: [
                     for (final option in _allergyOptions)
-                      FilterChip(
-                        label: Text(option),
-                        selected: _selectedAllergies.contains(option),
-                        onSelected: (selected) => setState(() {
-                          if (selected) {
-                            _selectedAllergies.add(option);
-                          } else {
+                      _profilePill(
+                        option,
+                        _selectedAllergies.contains(option),
+                        () => setState(() {
+                          if (_selectedAllergies.contains(option)) {
                             _selectedAllergies.remove(option);
+                          } else {
+                            _selectedAllergies.add(option);
                           }
                         }),
                       ),
@@ -430,14 +425,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       'dinner',
                       'snack',
                     ])
-                      FilterChip(
-                        label: Text(value),
-                        selected: _meals.contains(value),
-                        onSelected: (selected) => setState(
-                          () => selected
-                              ? _meals.add(value)
-                              : _meals.remove(value),
-                        ),
+                      _profilePill(
+                        value[0].toUpperCase() + value.substring(1),
+                        _meals.contains(value),
+                        () => setState(() => _meals.contains(value)
+                            ? _meals.remove(value)
+                            : _meals.add(value)),
                       ),
                   ],
                 ),
@@ -457,10 +450,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       'maintenance': 'Maintain Health',
                       'low_fat': 'Lower Fat Intake',
                     }.entries)
-                      FilterChip(
-                        label: Text(entry.value),
-                        selected: _goal == entry.key,
-                        onSelected: (_) => setState(() => _goal = entry.key),
+                      _profilePill(
+                        entry.value,
+                        _goal == entry.key,
+                        () => setState(() => _goal = entry.key),
                       ),
                   ],
                 ),
@@ -477,17 +470,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       'learn_to_cook': 'Learn to Cook',
                       'save_time': 'Save Time',
                     }.entries)
-                      FilterChip(
-                        label: Text(entry.value),
-                        selected: _goals.contains(entry.key),
-                        onSelected: (selected) => setState(
-                          () => selected
-                              ? _goals.add(entry.key)
-                              : _goals.remove(entry.key),
-                        ),
+                      _profilePill(
+                        entry.value,
+                        _goals.contains(entry.key),
+                        () => setState(() => _goals.contains(entry.key)
+                            ? _goals.remove(entry.key)
+                            : _goals.add(entry.key)),
                       ),
                   ],
                 ),
+              ],
+            ),
+            _ProfileSectionCard(
+              title: 'Cooking preferences',
+              children: [
+                const _PreferenceLabel('Spice level'),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final entry in const {'mild': 'Mild', 'medium': 'Medium', 'hot': 'Hot'}.entries)
+                    _profilePill(entry.value, _spiceLevel == entry.key,
+                        () => setState(() => _spiceLevel = entry.key)),
+                ]),
+                const SizedBox(height: 14),
+                const _PreferenceLabel('Oil preference'),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final entry in const {'low': 'Low', 'medium': 'Medium', 'high': 'High'}.entries)
+                    _profilePill(entry.value, _oilLevel == entry.key,
+                        () => setState(() => _oilLevel = entry.key)),
+                ]),
+                const SizedBox(height: 14),
+                const _PreferenceLabel('Salt preference'),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final entry in const {'low': 'Low', 'medium': 'Medium', 'high': 'High'}.entries)
+                    _profilePill(entry.value, _saltLevel == entry.key,
+                        () => setState(() => _saltLevel = entry.key)),
+                ]),
+                const SizedBox(height: 14),
+                const _PreferenceLabel('Maximum cooking time'),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final entry in const {20: '20 min', 30: '30 min', 45: '45 min', 60: '60 min', 90: '90 min'}.entries)
+                    _profilePill(entry.value, _maxPrepTime == entry.key,
+                        () => setState(() => _maxPrepTime = entry.key)),
+                ]),
               ],
             ),
             _ProfileSectionCard(
@@ -567,6 +590,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 }
+
+Widget _profilePill(String label, bool selected, VoidCallback onTap) =>
+    ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
+      showCheckmark: true,
+      checkmarkColor: const Color(0xFF176B3A),
+      selectedColor: const Color(0xFFDDF2E3),
+      backgroundColor: const Color(0xFFF3F4F1),
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      labelStyle: TextStyle(
+        color: selected ? const Color(0xFF176B3A) : const Color(0xFF525B53),
+        fontWeight: FontWeight.w600,
+      ),
+    );
 
 class _PreferenceLabel extends StatelessWidget {
   const _PreferenceLabel(this.text);
