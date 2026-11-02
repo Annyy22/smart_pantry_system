@@ -419,15 +419,29 @@ class RecipeIngredient {
   final String unit;
   final String? note;
 
-  factory RecipeIngredient.fromJson(Map<String, dynamic> json) =>
-      RecipeIngredient(
-        name: ((json['ingredients'] as Map<String, dynamic>?)?['name'] ??
-            json['name'] ??
-            'Ingredient') as String,
-        quantity: _double(json['quantity']),
-        unit: RecipeSanitizer.sanitizeText((json['unit'] ?? '') as String),
-        note: json['preparation_note'] as String?,
-      );
+  factory RecipeIngredient.fromJson(Map<String, dynamic> json) {
+    final relation = json['ingredients'] ?? json['ingredient'];
+    final relatedIngredient = relation is Map
+        ? Map<String, dynamic>.from(relation)
+        : relation is List && relation.isNotEmpty && relation.first is Map
+            ? Map<String, dynamic>.from(relation.first as Map)
+            : null;
+    final rawName = relatedIngredient?['name'] ??
+        relatedIngredient?['ingredient_name'] ??
+        json['ingredient_name'] ??
+        json['name'] ??
+        (relation is String ? relation : null) ??
+        'Ingredient';
+    final rawUnit = json['unit'] ?? '';
+    final rawNote = json['preparation_note'] ?? json['note'];
+
+    return RecipeIngredient(
+      name: rawName.toString(),
+      quantity: _double(json['quantity']),
+      unit: RecipeSanitizer.sanitizeText(rawUnit.toString()),
+      note: rawNote?.toString(),
+    );
+  }
 }
 
 class Recipe {
