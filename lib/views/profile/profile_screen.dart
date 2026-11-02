@@ -641,7 +641,6 @@ class _ProfileSectionCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.paper,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.ink.withValues(alpha: .045), width: .5),
         ),
         child: Padding(
           padding: padding,
