@@ -648,7 +648,7 @@ class _PantryScreenState extends State<PantryScreen> {
                           builder: (dialogContext) => AlertDialog(
                             title: const Text('About auto-detected dates'),
                             content: const Text(
-                              'Expiry dates are rough storage-life estimates, not manufacturer dates or a food-safety guarantee. Estimates use the recorded purchase date when available. If the purchase or package date is unknown, enter it manually. Always check the package label and storage conditions.',
+                              'Expiry dates are rough storage-life estimates, not manufacturer dates or a food-safety guarantee. Estimates use the recorded purchase date when available; if it is missing, today is used as a rough starting point. Enter the purchase or package date manually for a more accurate estimate. Always check the package label and storage conditions.',
                             ),
                             actions: [
                               TextButton(
