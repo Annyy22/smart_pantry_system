@@ -367,10 +367,27 @@ class RecipeViewModel extends LoadableViewModel {
   int maxMinutes = 0;
   bool isRefreshingRecommendations = false;
   DateTime? lastRecommendationRefresh;
+  List<String> _preferredMealTypes = const [];
+
+  String _normaliseMealType(String value) => value
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'[_-]+'), ' ')
+      .replaceAll(RegExp(r'\\s+'), ' ');
+
+  bool _matchesPreferredMealType(Recipe recipe) {
+    if (_preferredMealTypes.isEmpty) return true;
+    final recipeType = _normaliseMealType(recipe.mealType);
+    return _preferredMealTypes.any(
+      (preferred) => _normaliseMealType(preferred) == recipeType,
+    );
+  }
 
   List<Recipe> get rankedRecipes {
     final result = recipes
-        .where((recipe) => insights.containsKey(recipe.id))
+        .where((recipe) =>
+            insights.containsKey(recipe.id) &&
+            _matchesPreferredMealType(recipe))
         .toList();
     result.sort(
       (a, b) =>
@@ -494,6 +511,9 @@ class RecipeViewModel extends LoadableViewModel {
         _repository.getHealthRecords(),
       ]);
       final profile = results[0] as Profile;
+      _preferredMealTypes = profile.preferredMealTypes
+          .where((value) => value.trim().isNotEmpty)
+          .toList(growable: false);
       final pantry = results[1] as List<PantryItem>;
       final health = results[2] as List<HealthRecord>;
 
