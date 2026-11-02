@@ -577,6 +577,10 @@ class CulinaryTutorialDirector {
         'not a different later or earlier action. Keep all ingredients recognisable and correctly coloured. '
         'Do not replace ingredients with generic food shapes, invent garnish, add unrelated objects, '
         'or write captions, labels, numbers or UI text inside the artwork. '
+        'Visual consistency reference: use the same immediate readability as the Yangzhou Fried Rice guide scene—'
+        'one unmistakable action, recognisable real ingredients, visible hand-to-tool contact, and a clear before/after food state. '
+        'This is a visual-quality reference only: never copy Yangzhou ingredients, a wok, or its cooking sequence into another recipe. '
+        'Keep each recipe method, cookware, ingredient preparation, and food state specific to its own instruction. '
         'Composition: clear 3/4 bird-eye view, one central cooking action, generous white space. '
         'Style: Japanese light-retro picture-book illustration, bold imperfect hand-drawn black outlines, '
         'warm softly saturated colours, subtle paper grain, simple flat shadow blocks, white background.';
