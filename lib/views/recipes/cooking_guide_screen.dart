@@ -161,7 +161,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                   ),
                   const SizedBox(height: 22),
                   const Text(
-                    'DO THIS STEP',
+                    'HOW TO DO IT',
                     style: TextStyle(
                       color: AppColors.muted,
                       fontSize: 11,
@@ -175,7 +175,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                     child: Text(
                       instruction,
                       key: ValueKey(_step),
-                      style: Theme.of(context).textTheme.headlineSmall
+                      style: Theme.of(context).textTheme.titleLarge
                           ?.copyWith(fontWeight: FontWeight.w800, height: 1.35),
                     ),
                   ),
@@ -208,55 +208,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                       }).toList(),
                     ),
                   ],
-                  const SizedBox(height: 12),
-                  Text(
-                    '${plan.technique}  ·  ${plan.stageLabel}',
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    plan.whatYouAreDoing,
-                    style: const TextStyle(
-                      color: Color(0xFF28231F),
-                      fontWeight: FontWeight.w700,
-                      height: 1.35,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'HOW TO DO IT',
-                    style: TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    plan.howTo,
-                    style: const TextStyle(height: 1.45),
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'YOU ARE READY WHEN',
-                    style: TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    plan.completionCue,
-                    style: const TextStyle(height: 1.4),
-                  ),
+
                   if (plan.safetyNote != null) ...[
                     const SizedBox(height: 12),
                     Text(
