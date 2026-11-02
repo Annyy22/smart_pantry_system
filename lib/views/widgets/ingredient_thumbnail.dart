@@ -26,6 +26,12 @@ class IngredientThumbnail extends StatelessWidget {
     // Match the most specific phrases first so e.g. "red onion rings" does
     // not accidentally resolve to a generic onion image.
     const aliases = <String, String>{
+      'whole frozen berries': 'Frozen Berries',
+      'frozen berries': 'Frozen Berries',
+      'berries': 'Berries',
+      'cream optional': 'Cream',
+      'optional cream': 'Cream',
+      'cream': 'Cream',
       'ripe avocado': 'Avocado',
       'avocado ripe': 'Avocado',
       'avocado': 'Avocado',
@@ -113,13 +119,15 @@ class IngredientThumbnail extends StatelessWidget {
 
   String get _fallbackEmoji {
     final value = name.toLowerCase();
+    if (value.contains('frozen berries') || value.contains('berries')) return '🫐';
+    if (value.contains('cream')) return '🥛';
     if (value.contains('avocado')) return '🥑';
     if (value.contains('jalapeno') || value.contains('jalapeño')) return '🌶️';
     if (value.contains('coriander') || value.contains('cilantro')) return '🌿';
     if (value.contains('salt')) return '🧂';
     if (value.contains('breadcrumb') || value.contains('bread crumb')) return '🍞';
     if (value.contains('crab') || value.contains('seafood')) return '🦀';
-    if (value.contains('mixed vegetable')) return '🥕';
+    if (value.contains('mixed vegetable')) return '🥗';
     if (value.contains('tomato')) return '🍅';
     if (value.contains('cucumber')) return '🥒';
     if (value.contains('onion')) return '🧅';
