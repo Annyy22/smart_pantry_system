@@ -144,10 +144,14 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                             progress: progress,
                             action: plan.action,
                             instruction: instruction,
-                            ingredientName: plan.ingredients
+                            // Keep the full recipe ingredient set available to
+                            // the painter. The active-step list alone can omit
+                            // liquids, seasonings and ingredients carried forward
+                            // from an earlier preparation step.
+                            ingredientName: widget.recipe.ingredients
                                 .map((item) => item.name)
                                 .join(', '),
-                            ingredientNames: plan.ingredients
+                            ingredientNames: widget.recipe.ingredients
                                 .map((item) => item.name)
                                 .toList(growable: false),
                             ingredientQuantity: mainIngredient?.quantity,
@@ -159,6 +163,40 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                       },
                     ),
                   ),
+                  const SizedBox(height: 18),
+                  if (widget.recipe.ingredients.isNotEmpty) ...[
+                    const Text(
+                      'FULL INGREDIENT CHECKLIST',
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.1,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 7,
+                      children: widget.recipe.ingredients.map((item) {
+                        final amount = item.quantity == item.quantity.roundToDouble()
+                            ? item.quantity.toInt().toString()
+                            : item.quantity.toString();
+                        final unit = item.unit.trim();
+                        final quantity = unit.isEmpty ? amount : '$amount $unit';
+                        final note = item.note?.trim();
+                        final label = note == null || note.isEmpty
+                            ? '${item.name} · $quantity'
+                            : '${item.name} · $quantity · $note';
+                        return Chip(
+                          avatar: const Icon(Icons.restaurant, size: 15),
+                          label: Text(label),
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        );
+                      }).toList(growable: false),
+                    ),
+                  ],
                   const SizedBox(height: 22),
                   const Text(
                     'HOW TO DO IT',
