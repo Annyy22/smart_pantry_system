@@ -65,8 +65,12 @@ class HomeScreen extends StatelessWidget {
         .length;
     final expiring = pantry.items
         .where((item) => item.expiryStatus == ExpiryStatus.expiringSoon)
-        .take(3)
-        .toList();
+        .toList()
+      ..sort((a, b) {
+        final aExpiry = a.expiryDate ?? DateTime(9999);
+        final bExpiry = b.expiryDate ?? DateTime(9999);
+        return aExpiry.compareTo(bExpiry);
+      });
     final recommendations = recipes.homeRecommendations;
     return RefreshIndicator(
       onRefresh: () async {
@@ -262,6 +266,16 @@ class HomeScreen extends StatelessWidget {
                                   style: const TextStyle(
                                     color: AppColors.muted,
                                     fontSize: 10,
+                                  ),
+                                ),
+                                Text(
+                                  'Qty: ${item.quantity} ${item.unit}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.muted,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                                 if (expiry != null)
