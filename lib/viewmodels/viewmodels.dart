@@ -383,6 +383,9 @@ class RecipeViewModel extends LoadableViewModel {
     );
   }
 
+  List<Recipe> filterByPreferredMealTypes(Iterable<Recipe> values) =>
+      values.where(_matchesPreferredMealType).toList(growable: false);
+
   List<Recipe> get rankedRecipes {
     final result = recipes
         .where((recipe) =>
