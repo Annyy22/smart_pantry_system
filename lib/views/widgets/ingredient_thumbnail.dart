@@ -20,9 +20,32 @@ class IngredientThumbnail extends StatelessWidget {
   final double borderRadius;
 
   String get _imageName {
-    final value = name.trim().toLowerCase();
+    final value = name.trim().toLowerCase().replaceAll(RegExp(r'[_-]+'), ' ');
 
+    // Map descriptive recipe phrases to the canonical ingredient image name.
+    // Match the most specific phrases first so e.g. "red onion rings" does
+    // not accidentally resolve to a generic onion image.
     const aliases = <String, String>{
+      'crab meat': 'Crabmeat',
+      'crabmeat': 'Crabmeat',
+      'mixed vegetable': 'Mixed Vegetables',
+      'mixed vegetables': 'Mixed Vegetables',
+      'green pepper': 'Green Pepper',
+      'bell pepper': 'Green Pepper',
+      'capsicum': 'Green Pepper',
+      'red onion': 'Red Onion',
+      'spring onion': 'Spring Onions',
+      'green onion': 'Spring Onions',
+      'kalamata olives': 'Olives',
+      'black olives': 'Black Olives',
+      'olive oil': 'Olive Oil',
+      'feta': 'Feta Cheese',
+      'feta cheese': 'Feta Cheese',
+      'dried oregano': 'Oregano',
+      'oregano': 'Oregano',
+      'ripe tomatoes': 'Tomatoes',
+      'tomato': 'Tomatoes',
+      'cucumber': 'Cucumber',
       'chicken breast': 'Chicken',
       'chicken thigh': 'Chicken',
       'chicken': 'Chicken',
@@ -32,8 +55,6 @@ class IngredientThumbnail extends StatelessWidget {
       'fish': 'White Fish',
       'egg': 'Eggs',
       'eggs': 'Eggs',
-      'tomato': 'Tomatoes',
-      'tomatoes': 'Tomatoes',
       'potato': 'Potatoes',
       'potatoes': 'Potatoes',
       'onion': 'Onion',
@@ -67,10 +88,39 @@ class IngredientThumbnail extends StatelessWidget {
 
     if (value.isEmpty) return 'Mixed Spice';
     return value
-        .split(RegExp(r'\s+'))
+        .split(RegExp(r'\\s+'))
         .where((part) => part.isNotEmpty)
         .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
         .join(' ');
+  }
+
+  String get _fallbackEmoji {
+    final value = name.toLowerCase();
+    if (value.contains('crab') || value.contains('seafood')) return '🦀';
+    if (value.contains('mixed vegetable')) return '🥗';
+    if (value.contains('tomato')) return '🍅';
+    if (value.contains('cucumber')) return '🥒';
+    if (value.contains('onion')) return '🧅';
+    if (value.contains('pepper') || value.contains('capsicum')) return '🫑';
+    if (value.contains('feta') || value.contains('cheese')) return '🧀';
+    if (value.contains('olive')) return '🫒';
+    if (value.contains('oil')) return '🫗';
+    if (value.contains('oregano') || value.contains('herb')) return '🌿';
+    if (value.contains('chicken')) return '🍗';
+    if (value.contains('beef') || value.contains('meat')) return '🥩';
+    if (value.contains('fish') || value.contains('salmon')) return '🐟';
+    if (value.contains('egg')) return '🥚';
+    if (value.contains('rice')) return '🍚';
+    if (value.contains('milk')) return '🥛';
+    if (value.contains('mushroom')) return '🍄';
+    if (value.contains('carrot')) return '🥕';
+    if (value.contains('broccoli') || value.contains('spinach')) return '🥦';
+    if (value.contains('potato')) return '🥔';
+    if (value.contains('garlic')) return '🧄';
+    if (value.contains('lemon')) return '🍋';
+    if (value.contains('apple')) return '🍎';
+    if (value.contains('banana')) return '🍌';
+    return '🥬';
   }
 
   String get _url =>
@@ -84,9 +134,10 @@ class IngredientThumbnail extends StatelessWidget {
           color: AppColors.peach,
           borderRadius: BorderRadius.circular(borderRadius),
         ),
-        child: const Icon(
-          Icons.restaurant_outlined,
-          color: AppColors.primary,
+        child: Text(
+          _fallbackEmoji,
+          style: TextStyle(fontSize: size * .48),
+          textAlign: TextAlign.center,
         ),
       );
 
