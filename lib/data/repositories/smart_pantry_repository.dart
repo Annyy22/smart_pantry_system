@@ -1202,8 +1202,15 @@ class SmartPantryRepository {
   }
 
   Future<void> disconnectHealthConnect() async {
-    await _healthConnectService.disconnect();
+    // Disconnecting returns the Health dashboard to its default state. Clear
+    // previously imported and legacy manual records so no stale activity is
+    // displayed after the user disconnects.
     await setHealthConnectEnabled(false);
+    await _client
+        .from('health_records')
+        .delete()
+        .eq('user_id', _userId);
+    await _healthConnectService.disconnect();
   }
 
   Future<WeatherSnapshot?> getLatestWeather() async {
