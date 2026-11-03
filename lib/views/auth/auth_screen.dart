@@ -107,7 +107,7 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Enter your email. After sending the reset link, you can enter your new password here immediately. You can verify the reset link from your email before saving.',
+              'Enter your registered email address. We will send you a one-time verification code.',
             ),
             const SizedBox(height: 20),
             TextField(
@@ -118,7 +118,7 @@ class _AuthScreenState extends State<AuthScreen> {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: () => Navigator.pop(context, controller.text.trim()),
-              child: const Text('Send reset link'),
+              child: const Text('Send verification code'),
             ),
           ],
         ),
@@ -130,9 +130,10 @@ class _AuthScreenState extends State<AuthScreen> {
     final ok = await vm.resetPassword(email);
     if (!mounted) return;
     if (ok) {
-      widget.onPasswordResetRequested?.call();
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Reset email sent. Enter your new password below, then verify the email link before saving.')));
+      widget.onPasswordResetRequested?.call(email);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Verification code sent. Check your email.')),
+      );
     } else {
       showError(context, vm.error);
     }
@@ -228,7 +229,9 @@ class _AuthScreenState extends State<AuthScreen> {
 }
 
 class PasswordRecoveryScreen extends StatefulWidget {
-  const PasswordRecoveryScreen({super.key});
+  const PasswordRecoveryScreen({required this.email, super.key});
+
+  final String email;
 
   @override
   State<PasswordRecoveryScreen> createState() => _PasswordRecoveryScreenState();
@@ -236,6 +239,7 @@ class PasswordRecoveryScreen extends StatefulWidget {
 
 class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
   final _key = GlobalKey<FormState>();
+  final _otp = TextEditingController();
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
   bool _obscure = true;
@@ -243,15 +247,51 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
 
   @override
   void dispose() {
+    _otp.dispose();
     _password.dispose();
     _confirmation.dispose();
     super.dispose();
   }
 
+  Future<void> _verifyCode() async {
+    if (_otp.text.trim().length != 6) {
+      showError(context, 'Enter the 6-digit code sent to your email.');
+      return;
+    }
+    final vm = context.read<AuthViewModel>();
+    final ok = await vm.verifyPasswordResetOtp(
+      widget.email,
+      _otp.text.trim(),
+    );
+    if (!mounted) return;
+    if (ok) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Email verified. You can now set a new password.')),
+      );
+    } else {
+      showError(context, vm.error);
+    }
+  }
+
+  Future<void> _resendCode() async {
+    final vm = context.read<AuthViewModel>();
+    final ok = await vm.resetPassword(widget.email);
+    if (!mounted) return;
+    if (ok) {
+      _otp.clear();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('A new verification code has been sent.')),
+      );
+    } else {
+      showError(context, vm.error);
+    }
+  }
+
   Future<void> _save() async {
     if (!_key.currentState!.validate()) return;
     if (!context.read<AuthRepository>().isPasswordRecoveryActive) {
-      showError(context, 'Open the reset link in your email to verify your identity. Your entered passwords will stay here; tap Update password again after verification.');
+      showError(context, 'Verify your email code before updating your password.');
       return;
     }
     final vm = context.read<AuthViewModel>();
@@ -271,6 +311,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AuthViewModel>();
+    final verified = context.watch<AuthRepository>().isPasswordRecoveryActive;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -281,83 +322,107 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
               child: Card(
                 child: Padding(
                   padding: const EdgeInsets.all(28),
-                  child: Form(
-                    key: _key,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const BrandMark(),
-                        const SizedBox(height: 24),
-                        Text(
-                          'Create a new password',
-                          style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          context.read<AuthRepository>().isPasswordRecoveryActive
-                              ? 'Your email is verified. Set your new password here in Smart Pantry.'
-                              : 'Enter your new password now. You can do this before opening the email; verify the reset link before you tap Update password.',
-                          style: const TextStyle(color: AppColors.muted),
-                        ),
-                        const SizedBox(height: 20),
-                        TextFormField(
-                          controller: _password,
-                          obscureText: _obscure,
-                          keyboardType: TextInputType.visiblePassword,
-                          textInputAction: TextInputAction.next,
-                          enableSuggestions: false,
-                          autocorrect: false,
-                          decoration: InputDecoration(
-                            labelText: 'New password',
-                            suffixIcon: IconButton(
-                              onPressed: () =>
-                                  setState(() => _obscure = !_obscure),
-                              icon: Icon(
-                                _obscure
-                                    ? Icons.visibility_off
-                                    : Icons.visibility,
+                  child: verified
+                      ? Form(
+                          key: _key,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const BrandMark(),
+                              const SizedBox(height: 24),
+                              Text(
+                                'Create a new password',
+                                style: Theme.of(context).textTheme.headlineSmall
+                                    ?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                'Your email is verified. Enter and confirm your new password.',
+                                style: TextStyle(color: AppColors.muted),
+                              ),
+                              const SizedBox(height: 20),
+                              TextFormField(
+                                controller: _password,
+                                obscureText: _obscure,
+                                keyboardType: TextInputType.visiblePassword,
+                                textInputAction: TextInputAction.next,
+                                enableSuggestions: false,
+                                autocorrect: false,
+                                decoration: InputDecoration(
+                                  labelText: 'New password',
+                                  suffixIcon: IconButton(
+                                    onPressed: () => setState(() => _obscure = !_obscure),
+                                    icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
+                                  ),
+                                ),
+                                validator: (value) => (value?.length ?? 0) < 8
+                                    ? 'Use at least 8 characters'
+                                    : null,
+                              ),
+                              const SizedBox(height: 14),
+                              TextFormField(
+                                controller: _confirmation,
+                                obscureText: _obscureConfirmation,
+                                keyboardType: TextInputType.visiblePassword,
+                                textInputAction: TextInputAction.done,
+                                enableSuggestions: false,
+                                autocorrect: false,
+                                decoration: InputDecoration(
+                                  labelText: 'Confirm new password',
+                                  suffixIcon: IconButton(
+                                    onPressed: () => setState(() => _obscureConfirmation = !_obscureConfirmation),
+                                    icon: Icon(_obscureConfirmation ? Icons.visibility_off : Icons.visibility),
+                                  ),
+                                ),
+                                validator: (value) => value != _password.text
+                                    ? 'Passwords do not match'
+                                    : null,
+                              ),
+                              const SizedBox(height: 20),
+                              FilledButton(
+                                onPressed: vm.isLoading ? null : _save,
+                                child: Text(vm.isLoading ? 'Updating…' : 'Update password'),
+                              ),
+                            ],
+                          ),
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const BrandMark(),
+                            const SizedBox(height: 24),
+                            Text(
+                              'Verify your email',
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Enter the 6-digit code sent to ${widget.email}.',
+                              style: const TextStyle(color: AppColors.muted),
+                            ),
+                            const SizedBox(height: 20),
+                            TextField(
+                              controller: _otp,
+                              keyboardType: TextInputType.number,
+                              maxLength: 6,
+                              textInputAction: TextInputAction.done,
+                              decoration: const InputDecoration(
+                                labelText: 'Email verification code',
+                                counterText: '',
                               ),
                             ),
-                          ),
-                          validator: (value) => (value?.length ?? 0) < 8
-                              ? 'Use at least 8 characters'
-                              : null,
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          controller: _confirmation,
-                          obscureText: _obscureConfirmation,
-                          keyboardType: TextInputType.visiblePassword,
-                          textInputAction: TextInputAction.done,
-                          enableSuggestions: false,
-                          autocorrect: false,
-                          decoration: InputDecoration(
-                            labelText: 'Confirm new password',
-                            suffixIcon: IconButton(
-                              onPressed: () => setState(() =>
-                                  _obscureConfirmation = !_obscureConfirmation),
-                              icon: Icon(
-                                _obscureConfirmation
-                                    ? Icons.visibility_off
-                                    : Icons.visibility,
-                              ),
+                            const SizedBox(height: 12),
+                            FilledButton(
+                              onPressed: vm.isLoading ? null : _verifyCode,
+                              child: Text(vm.isLoading ? 'Verifying…' : 'Verify code'),
                             ),
-                          ),
-                          validator: (value) => value != _password.text
-                              ? 'Passwords do not match'
-                              : null,
+                            TextButton(
+                              onPressed: vm.isLoading ? null : _resendCode,
+                              child: const Text('Resend code'),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 20),
-                        FilledButton(
-                          onPressed: vm.isLoading ? null : _save,
-                          child: Text(
-                            vm.isLoading ? 'Updating…' : 'Update password',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
               ),
             ),
