@@ -32,7 +32,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _saltLevel = 'medium';
   int _servingPreference = 2;
   bool _dailyMealReminders = true;
-  bool _healthConnect = false;
   int _warningDays = 3;
   bool _notifications = true;
   int _maxPrepTime = 60;
@@ -65,7 +64,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _saltLevel = profile.saltLevel;
     _servingPreference = profile.servingPreference.clamp(1, 6).toInt();
     _dailyMealReminders = profile.dailyMealReminders;
-    _healthConnect = profile.healthConnectEnabled;
     _warningDays = profile.expiryWarningDays;
     _notifications = profile.notificationEnabled;
     _maxPrepTime = profile.maxPrepTime;
@@ -120,7 +118,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       expiryWarningDays: _warningDays,
       notificationEnabled: _notifications,
       dailyMealReminders: _dailyMealReminders,
-      healthConnectEnabled: _healthConnect,
       maxPrepTime: _maxPrepTime,
       servingPreference: _servingPreference,
     );
@@ -517,14 +514,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               title: 'Notifications & health',
               padding: EdgeInsets.zero,
               children: [
-                SwitchListTile(
-                  value: _healthConnect,
-                  onChanged: (value) => setState(() => _healthConnect = value),
-                  title: const Text('Health Connect'),
-                  subtitle:
-                      const Text('Sync activity for tailored recommendations'),
-                ),
-                const Divider(height: 1),
                 SwitchListTile(
                   value: _dailyMealReminders,
                   onChanged: (value) =>
