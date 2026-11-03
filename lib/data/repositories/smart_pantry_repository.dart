@@ -1116,19 +1116,6 @@ class SmartPantryRepository {
     return data.map(HealthRecord.fromJson).toList();
   }
 
-  Future<void> addHealthRecord({
-    required String type,
-    required double value,
-    required String unit,
-  }) => _client.from('health_records').insert({
-    'user_id': _userId,
-    'record_type': type,
-    'value': value,
-    'unit': unit,
-    'source': 'manual',
-    'recorded_at': DateTime.now().toUtc().toIso8601String(),
-  });
-
   Future<void> deleteHealthRecord(String id) => _client
       .from('health_records')
       .delete()
@@ -1210,7 +1197,11 @@ class SmartPantryRepository {
         .from('health_records')
         .delete()
         .eq('user_id', _userId);
-    await _healthConnectService.disconnect();
+    // Revoking OS permission is best-effort: the app-level connection is
+    // already disabled and the imported history has been cleared.
+    try {
+      await _healthConnectService.disconnect();
+    } catch (_) {}
   }
 
   Future<WeatherSnapshot?> getLatestWeather() async {
