@@ -20,6 +20,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _password = TextEditingController();
   bool _isSignUp = false;
   bool _obscure = true;
+  bool _obscureConfirmation = true;
   bool _canResendConfirmation = false;
 
   @override
@@ -320,13 +321,22 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                         const SizedBox(height: 14),
                         TextFormField(
                           controller: _confirmation,
-                          obscureText: true,
+                          obscureText: _obscureConfirmation,
                           keyboardType: TextInputType.visiblePassword,
                           textInputAction: TextInputAction.done,
                           enableSuggestions: false,
                           autocorrect: false,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             labelText: 'Confirm new password',
+                            suffixIcon: IconButton(
+                              onPressed: () => setState(() =>
+                                  _obscureConfirmation = !_obscureConfirmation),
+                              icon: Icon(
+                                _obscureConfirmation
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
+                            ),
                           ),
                           validator: (value) => value != _password.text
                               ? 'Passwords do not match'
