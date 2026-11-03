@@ -33,7 +33,7 @@ class _HealthScreenState extends State<HealthScreen> {
       SnackBar(
         content: Text(
           enabled
-              ? 'Health Connect authorised and synchronised.'
+              ? 'Health Connect connected. Your activity is now available below.'
               : 'Health Connect disconnected.',
         ),
       ),
