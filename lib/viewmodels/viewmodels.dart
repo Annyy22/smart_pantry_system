@@ -749,15 +749,6 @@ class HealthViewModel extends LoadableViewModel {
     return null;
   }
 
-  Future<bool> add(String type, double value, String unit) async {
-    final succeeded = await command(
-      () => _repository.addHealthRecord(type: type, value: value, unit: unit),
-    );
-    if (!succeeded) return false;
-    await load();
-    return true;
-  }
-
   Future<void> delete(String id) async {
     await command(() => _repository.deleteHealthRecord(id));
     await load();
