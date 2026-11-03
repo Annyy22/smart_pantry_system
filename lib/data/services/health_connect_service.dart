@@ -35,12 +35,10 @@ class HealthConnectService {
     HealthDataType.SLEEP_SESSION,
   ];
 
-  static const _permissions = [
+  static final _permissions = List<HealthDataAccess>.filled(
+    _types.length,
     HealthDataAccess.READ,
-    HealthDataAccess.READ,
-    HealthDataAccess.READ,
-    HealthDataAccess.READ,
-  ];
+  );
 
   bool get _isSupportedPlatform =>
       !kIsWeb &&
