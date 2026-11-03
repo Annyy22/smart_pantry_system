@@ -10,7 +10,7 @@ import '../widgets/common_widgets.dart';
 class AuthScreen extends StatefulWidget {
   const AuthScreen({this.onPasswordResetRequested, super.key});
 
-  final VoidCallback? onPasswordResetRequested;
+  final ValueChanged<String>? onPasswordResetRequested;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
