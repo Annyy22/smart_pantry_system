@@ -96,9 +96,7 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     if (_passwordRecoveryActive) {
-      return PasswordRecoveryScreen(
-        onCompleted: () => setState(() => _passwordRecoveryActive = false),
-      );
+      return const PasswordRecoveryScreen();
     }
 
     final signedIn = Supabase.instance.client.auth.currentSession != null;
