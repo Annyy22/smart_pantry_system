@@ -1168,31 +1168,34 @@ class SmartPantryRepository {
     if (imports.isNotEmpty) {
       final now = DateTime.now().toUtc();
       final startOfDay = DateTime.utc(now.year, now.month, now.day);
-      await _client
-          .from('health_records')
-          .delete()
-          .eq('user_id', _userId)
-          .eq('source', 'health_connect')
-          .gte('recorded_at', startOfDay.toIso8601String());
-      await _client.from('health_records').insert([
-        for (final record in imports)
-          {
-            'user_id': _userId,
-            'record_type': record.type,
-            'value': record.value,
-            'unit': record.unit,
-            'source': 'health_connect',
-            'recorded_at': record.recordedAt.toIso8601String(),
-            'metadata': {'sync_window': 'last_24_hours'},
-          },
-      ]);
+      // Replace only the metric types returned by this sync. If a wearable
+      // has no heart-rate/sleep sample in this window, do not erase a valid
+      // previously imported value for that metric.
+      for (final record in imports) {
+        await _client
+            .from('health_records')
+            .delete()
+            .eq('user_id', _userId)
+            .eq('source', 'health_connect')
+            .eq('record_type', record.type)
+            .gte('recorded_at', startOfDay.toIso8601String());
+        await _client.from('health_records').insert({
+          'user_id': _userId,
+          'record_type': record.type,
+          'value': record.value,
+          'unit': record.unit,
+          'source': 'health_connect',
+          'recorded_at': record.recordedAt.toIso8601String(),
+          'metadata': {'sync_window': 'last_24_hours'},
+        });
+      }
     }
     await _client
         .from('health_connections')
         .update({
           'granted_permissions': [
             'steps',
-            'active_calories_burned',
+            'active_energy_burned',
             'heart_rate',
             'sleep',
           ],
