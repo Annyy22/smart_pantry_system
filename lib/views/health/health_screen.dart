@@ -115,7 +115,6 @@ class _HealthScreenState extends State<HealthScreen> {
               _ConnectedCard(
                 loading: vm.isLoading,
                 lastRecord: vm.records.isEmpty ? null : vm.records.first,
-                onReconnect: () => _setConnection(context, true),
                 onSync: () => _sync(context),
                 onDisconnect: () => _setConnection(context, false),
               ),
@@ -288,13 +287,11 @@ class _ConnectedCard extends StatelessWidget {
   const _ConnectedCard({
     required this.loading,
     required this.lastRecord,
-    required this.onReconnect,
     required this.onSync,
     required this.onDisconnect,
   });
   final bool loading;
   final HealthRecord? lastRecord;
-  final VoidCallback onReconnect;
   final VoidCallback onSync;
   final VoidCallback onDisconnect;
 
@@ -343,14 +340,6 @@ class _ConnectedCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: loading ? null : onReconnect,
-                      icon: const Icon(Icons.link),
-                      label: const Text('Reconnect'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
                     child: FilledButton.icon(
                       onPressed: loading ? null : onSync,
                       icon: loading
@@ -360,7 +349,7 @@ class _ConnectedCard extends StatelessWidget {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.sync),
-                      label: const Text('Sync now'),
+                      label: const Text('Sync'),
                     ),
                   ),
                 ],
