@@ -121,7 +121,10 @@ class _AuthGateState extends State<AuthGate> {
     return IndexedStack(
       index: _showRecovery ? 1 : 0,
       children: const [
-        AuthScreen(),
+        AuthScreen(
+          onPasswordResetRequested: () =>
+              _setDestination(recovery: true, signedIn: false),
+        ),
         PasswordRecoveryScreen(),
       ],
     );
