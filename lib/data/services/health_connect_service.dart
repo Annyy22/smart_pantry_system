@@ -65,6 +65,20 @@ class HealthConnectService {
         await _health.hasPermissions(_types, permissions: _permissions) == true;
   }
 
+  /// Checks existing grants without opening the permission dialog.
+  Future<bool> hasAccess() async {
+    if (!_isSupportedPlatform) return false;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      final activityPermission = await Permission.activityRecognition.status;
+      if (!activityPermission.isGranted) return false;
+    }
+    return await _health.hasPermissions(
+          _types,
+          permissions: _permissions,
+        ) ==
+        true;
+  }
+
   Future<List<HealthImport>> readLast24Hours() async {
     if (!_isSupportedPlatform) return const [];
     final end = DateTime.now();
