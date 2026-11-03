@@ -131,6 +131,9 @@ class AuthViewModel extends LoadableViewModel {
   Future<bool> resetPassword(String email) =>
       command(() => _repository.sendPasswordReset(email));
 
+  Future<bool> verifyPasswordResetOtp(String email, String token) =>
+      command(() => _repository.verifyPasswordResetOtp(email, token));
+
   Future<bool> resendConfirmation(String email) =>
       command(() => _repository.resendConfirmation(email));
 
