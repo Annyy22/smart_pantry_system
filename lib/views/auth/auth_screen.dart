@@ -222,9 +222,7 @@ class _AuthScreenState extends State<AuthScreen> {
 }
 
 class PasswordRecoveryScreen extends StatefulWidget {
-  const PasswordRecoveryScreen({super.key, this.onCompleted});
-
-  final VoidCallback? onCompleted;
+  const PasswordRecoveryScreen({super.key});
 
   @override
   State<PasswordRecoveryScreen> createState() => _PasswordRecoveryScreenState();
@@ -255,7 +253,6 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
     if (ok) {
       await Supabase.instance.client.auth.signOut();
       if (!mounted) return;
-      widget.onCompleted?.call();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Password updated. Please sign in with your new password.')),
       );
