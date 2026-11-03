@@ -43,6 +43,13 @@ class _AuthScreenState extends State<AuthScreen> {
             vm.error?.toLowerCase().contains('confirm your email') == true;
       });
       showError(context, vm.error);
+    } else if (!_isSignUp) {
+      // Navigate immediately after signIn succeeds. Do not rely solely on
+      // an asynchronous auth-stream event to replace the login screen.
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        '/signed-in',
+        (route) => false,
+      );
     } else if (_isSignUp) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
