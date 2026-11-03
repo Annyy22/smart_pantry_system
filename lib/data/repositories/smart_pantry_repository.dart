@@ -1151,13 +1151,15 @@ class SmartPantryRepository {
     return _syncHealthData();
   }
 
-  /// Refreshes data using already-granted permissions. This never asks the
-  /// user to reconnect or opens the permission dialog.
+  /// Sync also checks for missing metric permissions. Health Connect can
+  /// grant Steps while withholding Heart Rate, Sleep or Active Calories, so
+  /// ask for any missing read permissions here without showing a Reconnect
+  /// control or resetting the existing connection.
   Future<int> syncHealthConnect() async {
-    final granted = await _healthConnectService.hasAccess();
+    final granted = await _healthConnectService.requestAccess();
     if (!granted) {
       throw Exception(
-        'Health Connect access is unavailable. Check its permissions in Android Settings, then try Sync again.',
+        'No Health Connect read permission is available. Allow at least one data type, then try Sync again.',
       );
     }
     return _syncHealthData();
