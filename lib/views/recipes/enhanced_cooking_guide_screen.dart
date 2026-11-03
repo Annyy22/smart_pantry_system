@@ -443,7 +443,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                   const SizedBox(height: 18),
                   if (mentioned.isNotEmpty) ...[
                     const Text(
-                      'INGREDIENTS FOR THIS STEP',
+                      'INGREDIENTS USED IN THIS STEP',
                       style: TextStyle(
                         color: AppColors.muted,
                         fontSize: 11,
