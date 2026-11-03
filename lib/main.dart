@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -59,32 +61,42 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> {
   bool _passwordRecoveryActive = false;
+  StreamSubscription<AuthState>? _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    // Subscribe before the first build so a password-recovery callback that
+    // opens the app is not missed while the widget tree is being created.
+    _authSubscription = context.read<AuthRepository>().authChanges.listen(
+      (state) {
+        if (!mounted) return;
+        if (state.event == AuthChangeEvent.passwordRecovery) {
+          setState(() => _passwordRecoveryActive = true);
+        } else if (state.event == AuthChangeEvent.signedOut) {
+          setState(() => _passwordRecoveryActive = false);
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<AuthState>(
-      stream: context.read<AuthRepository>().authChanges,
-      builder: (context, snapshot) {
-        final event = snapshot.data?.event;
-        if (event == AuthChangeEvent.passwordRecovery) {
-          _passwordRecoveryActive = true;
-        } else if (event == AuthChangeEvent.signedOut) {
-          _passwordRecoveryActive = false;
-        }
+    if (_passwordRecoveryActive) {
+      return PasswordRecoveryScreen(
+        onCompleted: () => setState(() => _passwordRecoveryActive = false),
+      );
+    }
 
-        if (_passwordRecoveryActive) {
-          return PasswordRecoveryScreen(
-            onCompleted: () => setState(() => _passwordRecoveryActive = false),
-          );
-        }
-
-        final signedIn =
-            Supabase.instance.client.auth.currentSession != null;
-        if (!signedIn) return const AuthScreen();
-
-        return const _SignedInGate();
-      },
-    );
+    final signedIn = Supabase.instance.client.auth.currentSession != null;
+    if (!signedIn) return const AuthScreen();
+    return const _SignedInGate();
   }
 }
 
