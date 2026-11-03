@@ -33,7 +33,9 @@ class _HealthScreenState extends State<HealthScreen> {
       SnackBar(
         content: Text(
           enabled
-              ? 'Health Connect connected. Your activity is now available below.'
+              ? (vm.lastSyncImportedCount == 0
+                  ? 'Health Connect connected, but no recent samples were returned. Check that Samsung Health is sharing these metrics with Health Connect.'
+                  : 'Health Connect connected. Your activity is now available below.')
               : 'Health Connect disconnected.',
         ),
       ),
@@ -48,8 +50,15 @@ class _HealthScreenState extends State<HealthScreen> {
       showError(context, vm.error);
       return;
     }
+    final imported = vm.lastSyncImportedCount;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Health data synchronised.')),
+      SnackBar(
+        content: Text(
+          imported == 0
+              ? 'No recent Health Connect samples were found. Check the data sources and permissions in Health Connect.'
+              : 'Health data synchronised ($imported metric summaries).',
+        ),
+      ),
     );
   }
 
