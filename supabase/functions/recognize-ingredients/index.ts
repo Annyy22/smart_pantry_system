@@ -121,17 +121,11 @@ Deno.serve(async (req) => {
       return reply({ error: 'Photo is too large. Choose a smaller image.', code: 'IMAGE_TOO_LARGE' }, 413);
     }
 
-    // Retry transient provider overloads once with exponential backoff, then
-    // continue to the next configured vision model. Keep model names configurable
-    // because model availability can change independently of this Edge Function.
-    const preferredModel = Deno.env.get('GEMINI_VISION_MODEL') || 'gemini-3.8-flash';
-    const configuredFallbacks = (Deno.env.get('GEMINI_VISION_FALLBACK_MODELS') ||
-      'gemini-3.6-flash,gemini-3.5-flash-lite')
-      .split(',')
-      .map((value) => value.trim())
-      .filter(Boolean);
-    const models = [...new Set([preferredModel, ...configuredFallbacks])];
-    const attemptedModels: string[] = [];
+    // Keep recognition within the mobile request budget: one known-good Gemini
+    // model attempt, then a bounded OpenAI fallback instead of serially waiting
+    // on several Gemini model IDs that may all be unavailable.
+    const preferredModel = Deno.env.get('GEMINI_VISION_MODEL') || 'gemini-3.6-flash';
+    const attemptedModels: string[] = [preferredModel];
     let model = preferredModel;
     let response: Response | null = null;
     let lastNetworkError = '';
@@ -139,82 +133,55 @@ Deno.serve(async (req) => {
     let lastProviderStatus = 0;
 
     if (apiKey) {
-    for (const candidate of models) {
-      model = candidate;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        attemptedModels.push(candidate + (attempt ? ':retry' : ''));
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 10_000);
-        try {
-          response = await fetch(
-            'https://generativelanguage.googleapis.com/v1beta/models/' +
-              encodeURIComponent(candidate) + ':generateContent',
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-              signal: controller.signal,
-              body: JSON.stringify({
-                contents: [{
-                  role: 'user',
-                  parts: [
-                    { text: prompt },
-                    { inline_data: { mime_type: mime, data: image } },
-                  ],
-                }],
-                generationConfig: {
-                  temperature: 0.1,
-                  responseMimeType: 'application/json',
-                  responseJsonSchema: {
-                    type: 'object',
-                    properties: {
-                      ingredients: { type: 'array', items: { type: 'string' } },
-                      confidence: { type: 'number' },
-                    },
-                    required: ['ingredients', 'confidence'],
-                    propertyOrdering: ['ingredients', 'confidence'],
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 14_000);
+      try {
+        response = await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/' +
+            encodeURIComponent(preferredModel) + ':generateContent',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [{
+                role: 'user',
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: mime, data: image } },
+                ],
+              }],
+              generationConfig: {
+                temperature: 0.1,
+                responseMimeType: 'application/json',
+                responseJsonSchema: {
+                  type: 'object',
+                  properties: {
+                    ingredients: { type: 'array', items: { type: 'string' } },
+                    confidence: { type: 'number' },
                   },
-                  maxOutputTokens: 1024,
+                  required: ['ingredients', 'confidence'],
+                  propertyOrdering: ['ingredients', 'confidence'],
                 },
-              }),
-            },
-          );
-        } catch (error) {
-          lastNetworkError = error instanceof Error ? error.message : String(error);
-          console.error('[recognize-ingredients] network failure', {
-            model: candidate,
-            attempt: attempt + 1,
-            detail: lastNetworkError.slice(0, 240),
-          });
-          response = null;
-        } finally {
-          clearTimeout(timer);
-        }
-
-        if (response?.ok) break;
-        const status = response?.status ?? 0;
-        if (response && status >= 400) {
-          lastProviderStatus = status;
+                maxOutputTokens: 1024,
+              },
+            }),
+          },
+        );
+        if (!response.ok) {
+          lastProviderStatus = response.status;
           lastProviderDetail = (await response.clone().text()).slice(0, 800);
         }
-
-        // These errors need configuration, quota, or request changes; retrying
-        // other models would hide the real problem and waste the user's time.
-        if (status === 400 || status === 401 || status === 403 || status === 429) break;
-
-        // Retry only transient failures (network errors, timeouts, 5xx, 408).
-        // A 404 usually means this model ID is unavailable, so try the next model.
-        const transient = !response || status === 408 || status >= 500;
-        if (!transient || attempt === 1) break;
-
-        const backoffMs = 700 * (2 ** attempt) + Math.floor(Math.random() * 300);
-        await new Promise((resolve) => setTimeout(resolve, backoffMs));
+      } catch (error) {
+        lastNetworkError = error instanceof Error ? error.message : String(error);
+        response = null;
+        console.warn('[recognize-ingredients] Gemini request failed; checking OpenAI fallback', {
+          model: preferredModel,
+          detail: lastNetworkError.slice(0, 180),
+        });
+      } finally {
+        clearTimeout(timer);
       }
-
-      if (response?.ok) break;
-      const status = response?.status ?? 0;
-      if (status === 400 || status === 401 || status === 403 || status === 429) break;
-      response = null;
-    }
     }
 
     let provider = 'google-gemini';
@@ -225,12 +192,14 @@ Deno.serve(async (req) => {
       (!response || geminiStatus === 401 || geminiStatus === 403 ||
         geminiStatus === 404 || geminiStatus === 408 || geminiStatus === 429 || geminiStatus >= 500);
 
+    console.log('[recognize-ingredients] provider availability', { geminiConfigured: Boolean(apiKey), openAiConfigured: Boolean(openAiKey), geminiStatus: geminiStatus || undefined });
     if (shouldFallback && openAiKey) {
+      console.log('[recognize-ingredients] starting OpenAI fallback');
       const openAiModel = Deno.env.get('OPENAI_VISION_MODEL') || 'gpt-5.4-mini';
       const supportedOpenAiMime = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']);
       if (supportedOpenAiMime.has(mime)) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 20_000);
+        const timer = setTimeout(() => controller.abort(), 12_000);
         try {
           const fallbackResponse = await fetch('https://api.openai.com/v1/chat/completions', {
             method: 'POST',
