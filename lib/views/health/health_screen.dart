@@ -120,6 +120,13 @@ class _HealthScreenState extends State<HealthScreen> {
               ),
               const SizedBox(height: 18),
               const SectionTitle('Today'),
+              const SizedBox(height: 4),
+              const Text(
+                'Steps, active calories, heart rate and sleep are shown separately. '
+                'A “No data yet” value means your connected Health Connect sources '
+                'have not provided a record for that metric.',
+                style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.35),
+              ),
               const SizedBox(height: 10),
               GridView.count(
                 crossAxisCount: 2,
@@ -397,11 +404,15 @@ class _MetricCard extends StatelessWidget {
                     Text(label, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
                     Text(
                       record == null
-                          ? '--'
+                          ? 'No data yet'
                           : '${quantityLabel(record!.value)} ${record!.unit}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: record == null ? 11 : 15,
+                        color: record == null ? AppColors.muted : AppColors.ink,
+                      ),
                     ),
                     if (record != null)
                       Text(
