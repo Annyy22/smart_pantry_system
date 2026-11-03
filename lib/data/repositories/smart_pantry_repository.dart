@@ -1147,6 +1147,7 @@ class SmartPantryRepository {
         'Health Connect permission was not granted. Connect Health Connect and allow the requested permissions.',
       );
     }
+    await setHealthConnectEnabled(true);
     return _syncHealthData();
   }
 
@@ -1164,7 +1165,6 @@ class SmartPantryRepository {
 
   Future<int> _syncHealthData() async {
     final imports = await _healthConnectService.readLast24Hours();
-    await setHealthConnectEnabled(true);
     if (imports.isNotEmpty) {
       final now = DateTime.now().toUtc();
       final startOfDay = DateTime.utc(now.year, now.month, now.day);
