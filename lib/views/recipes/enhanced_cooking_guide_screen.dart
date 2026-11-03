@@ -441,61 +441,63 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Text(
-                    'FULL RECIPE INGREDIENTS',
-                    style: TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  for (final ingredient in _recipe.ingredients)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 7),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: AppColors.paper,
-                        borderRadius: BorderRadius.circular(13),
-                        border: Border.all(color: AppColors.ink.withValues(alpha: .14)),
+                  if (mentioned.isNotEmpty) ...[
+                    const Text(
+                      'INGREDIENTS FOR THIS STEP',
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.1,
                       ),
-                      child: Row(
-                        children: [
-                          IngredientThumbnail(name: ingredient.name, size: 38, borderRadius: 9),
-                          const SizedBox(width: 9),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  ingredient.name,
-                                  style: const TextStyle(fontWeight: FontWeight.w800),
-                                ),
-                                if (ingredient.note != null && ingredient.note!.trim().isNotEmpty)
+                    ),
+                    const SizedBox(height: 8),
+                    for (final ingredient in mentioned)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 7),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: AppColors.paper,
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(color: AppColors.ink.withValues(alpha: .14)),
+                        ),
+                        child: Row(
+                          children: [
+                            IngredientThumbnail(name: ingredient.name, size: 38, borderRadius: 9),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
                                   Text(
-                                    ingredient.note!.trim(),
-                                    style: const TextStyle(
-                                      color: AppColors.muted,
-                                      fontSize: 11,
-                                      height: 1.25,
-                                    ),
+                                    ingredient.name,
+                                    style: const TextStyle(fontWeight: FontWeight.w800),
                                   ),
-                              ],
+                                  if (ingredient.note != null && ingredient.note!.trim().isNotEmpty)
+                                    Text(
+                                      ingredient.note!.trim(),
+                                      style: const TextStyle(
+                                        color: AppColors.muted,
+                                        fontSize: 11,
+                                        height: 1.25,
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '${quantityLabel(ingredient.quantity)} ${ingredient.unit}'.trim(),
-                            style: const TextStyle(
-                              color: AppColors.muted,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
+                            const SizedBox(width: 8),
+                            Text(
+                              '${quantityLabel(ingredient.quantity)} ${ingredient.unit}'.trim(),
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
+                  ],
                   const SizedBox(height: 12),
                   const Text(
                     'HOW TO DO IT',
