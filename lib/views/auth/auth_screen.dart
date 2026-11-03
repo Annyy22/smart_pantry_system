@@ -105,7 +105,7 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Enter your email and we will send a secure reset link.',
+              'Enter your email. We will send a secure link that opens Smart Pantry so you can set your new password in the app.',
             ),
             const SizedBox(height: 20),
             TextField(
@@ -247,7 +247,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
   Future<void> _save() async {
     if (!_key.currentState!.validate()) return;
     if (Supabase.instance.client.auth.currentSession == null) {
-      showError(context, 'Please open the password reset link from your email first.');
+      showError(context, 'Open the password reset link from your email. It will bring you back to Smart Pantry to change your password.');
       return;
     }
     final vm = context.read<AuthViewModel>();
@@ -291,7 +291,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                         ),
                         const SizedBox(height: 8),
                         const Text(
-                          'Your reset link was verified. Enter your new password below.',
+                          'Your email link has verified your identity. Set your new password here in Smart Pantry — you do not need to enter it on a website.',
                           style: TextStyle(color: AppColors.muted),
                         ),
                         const SizedBox(height: 20),
