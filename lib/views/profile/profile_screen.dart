@@ -141,6 +141,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final submitted = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Change password'),
         content: Form(
           key: key,
@@ -150,6 +151,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               TextFormField(
                 controller: current,
                 obscureText: true,
+                keyboardType: TextInputType.visiblePassword,
+                textInputAction: TextInputAction.next,
+                enableSuggestions: false,
+                autocorrect: false,
                 decoration: const InputDecoration(
                   labelText: 'Current password',
                 ),
@@ -161,6 +166,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               TextFormField(
                 controller: next,
                 obscureText: true,
+                keyboardType: TextInputType.visiblePassword,
+                textInputAction: TextInputAction.next,
+                enableSuggestions: false,
+                autocorrect: false,
                 decoration: const InputDecoration(labelText: 'New password'),
                 validator: (value) => (value?.length ?? 0) < 8
                     ? 'Use at least 8 characters'
@@ -170,6 +179,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               TextFormField(
                 controller: confirmation,
                 obscureText: true,
+                keyboardType: TextInputType.visiblePassword,
+                textInputAction: TextInputAction.done,
+                enableSuggestions: false,
+                autocorrect: false,
                 decoration: const InputDecoration(
                   labelText: 'Confirm new password',
                 ),
