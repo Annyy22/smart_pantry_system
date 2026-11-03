@@ -81,6 +81,53 @@ function parseModelJson(raw: string): Record<string, unknown> {
   throw new Error('Gemini returned incomplete JSON');
 }
 
+type IngredientDetail = {
+  name: string;
+  category: string | null;
+  estimated_quantity: number | null;
+  unit: string | null;
+  package_info: string | null;
+};
+
+const INGREDIENT_ALIASES: Record<string, string> = {
+  scallion: 'spring onion', 'green onion': 'spring onion',
+  cilantro: 'coriander', 'bell pepper': 'capsicum',
+  'garbanzo bean': 'chickpea', 'garbanzo beans': 'chickpea',
+};
+
+function normalizeIngredient(value: string): string {
+  const cleaned = value.trim().replace(/\s+/g, ' ').toLowerCase();
+  return INGREDIENT_ALIASES[cleaned] ?? cleaned.replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function validateIngredients(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((item): item is string => typeof item === 'string')
+    .map(normalizeIngredient).filter((item) => item.length > 1 && item.length <= 60))].slice(0, 25);
+}
+
+function extractFoodDetails(value: unknown, ingredients: string[]): IngredientDetail[] {
+  if (!Array.isArray(value)) return [];
+  const allowed = new Set(ingredients.map((name) => name.toLowerCase()));
+  return value.flatMap((entry): IngredientDetail[] => {
+    if (!entry || typeof entry !== 'object') return [];
+    const item = entry as Record<string, unknown>;
+    if (typeof item.name !== 'string') return [];
+    const name = normalizeIngredient(item.name);
+    if (!allowed.has(name.toLowerCase())) return [];
+    const quantity = typeof item.estimated_quantity === 'number' &&
+      Number.isFinite(item.estimated_quantity) && item.estimated_quantity >= 0
+      ? item.estimated_quantity : null;
+    return [{
+      name,
+      category: typeof item.category === 'string' ? item.category.slice(0, 40) : null,
+      estimated_quantity: quantity,
+      unit: typeof item.unit === 'string' ? item.unit.slice(0, 24) : null,
+      package_info: typeof item.package_info === 'string' ? item.package_info.slice(0, 120) : null,
+    }];
+  }).slice(0, 25);
+}
+
 function modelErrorMessage(status: number): string {
   if (status === 400) return 'The image request was rejected. Try another JPG, PNG or WEBP photo.';
   if (status === 401 || status === 403) return 'Gemini API authentication failed. Check the GEMINI_API_KEY secret.';
@@ -214,8 +261,40 @@ Deno.serve(async (req) => {
                   { type: 'image_url', image_url: { url: 'data:' + mime + ';base64,' + image, detail: 'high' } },
                 ],
               }],
-              response_format: { type: 'json_object' },
-              max_completion_tokens: 1024,
+              tools: [{
+                type: 'function',
+                function: {
+                  name: 'recognize_ingredients',
+                  description: 'Return clearly visible edible ingredients with normalized names and cautious visual details.',
+                  strict: true,
+                  parameters: {
+                    type: 'object',
+                    properties: {
+                      ingredients: { type: 'array', items: { type: 'string' } },
+                      confidence: { type: 'number' },
+                      ingredient_details: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            name: { type: 'string' },
+                            category: { type: ['string', 'null'] },
+                            estimated_quantity: { type: ['number', 'null'] },
+                            unit: { type: ['string', 'null'] },
+                            package_info: { type: ['string', 'null'] },
+                          },
+                          required: ['name', 'category', 'estimated_quantity', 'unit', 'package_info'],
+                          additionalProperties: false,
+                        },
+                      },
+                    },
+                    required: ['ingredients', 'confidence', 'ingredient_details'],
+                    additionalProperties: false,
+                  },
+                },
+              }],
+              tool_choice: { type: 'function', function: { name: 'recognize_ingredients' } },
+              max_completion_tokens: 1400,
             }),
           });
           if (fallbackResponse.ok) {
@@ -320,8 +399,16 @@ Deno.serve(async (req) => {
     if (openAiResponse) {
       candidate = envelope?.choices?.[0] ?? {};
       const openAiMessage = candidate.message as Record<string, unknown> | undefined;
+      const toolCalls = candidate?.tool_calls;
+      const functionCall = Array.isArray(toolCalls)
+        ? toolCalls.find((call: Record<string, unknown>) =>
+            (call.function as Record<string, unknown> | undefined)?.name === 'recognize_ingredients')
+        : undefined;
+      const functionArguments = (functionCall?.function as Record<string, unknown> | undefined)?.arguments;
       const content = openAiMessage?.content;
-      answer = typeof content === 'string'
+      answer = typeof functionArguments === 'string'
+        ? functionArguments.trim()
+        : typeof content === 'string'
         ? content.trim()
         : Array.isArray(content)
         ? content.map((part: Record<string, unknown>) => typeof part.text === 'string' ? part.text : '').join('\\n').trim()
@@ -377,13 +464,8 @@ Deno.serve(async (req) => {
         retryable: true,
       }, 502);
     }
-    const rawIngredients = parsed.ingredients;
-    const ingredients = [...new Set(
-      rawIngredients
-        .filter((item: unknown): item is string => typeof item === 'string')
-        .map((item: string) => item.trim().replace(/\s+/g, ' '))
-        .filter((item: string) => item.length > 1 && item.length <= 60),
-    )].slice(0, 25);
+    const ingredients = validateIngredients(parsed.ingredients);
+    const ingredientDetails = extractFoodDetails(parsed.ingredient_details, ingredients);
     const rawConfidence = Number(parsed.confidence ?? 0);
     const confidence = Number.isFinite(rawConfidence)
       ? Math.max(0, Math.min(1, rawConfidence))
@@ -397,6 +479,7 @@ Deno.serve(async (req) => {
 
     return reply({
       ingredients,
+      ingredientDetails,
       confidence,
       ...(ingredients.length === 0 ? { reason: 'no_food_detected' } : {}),
       provider,
