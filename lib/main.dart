@@ -79,6 +79,9 @@ class _AuthGateState extends State<AuthGate> {
         _navigateTo('/recovery');
       } else if (state.event == AuthChangeEvent.signedOut) {
         _navigateTo('/login');
+      } else if (state.event == AuthChangeEvent.signedIn &&
+          !authRepository.isPasswordRecoveryActive) {
+        _navigateTo('/signed-in');
       }
     });
   }
