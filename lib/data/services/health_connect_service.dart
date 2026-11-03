@@ -21,9 +21,16 @@ class HealthConnectService {
   final Health _health = Health();
   Future<void>? _configuration;
 
-  Future<void> _ensureConfigured() {
-    if (!_isSupportedPlatform) return Future<void>.value();
-    return _configuration ??= _health.configure();
+  Future<void> _ensureConfigured() async {
+    if (!_isSupportedPlatform) return;
+    final pending = _configuration ??= _health.configure();
+    try {
+      await pending;
+    } catch (_) {
+      // Allow a later connect/sync attempt to retry configuration.
+      _configuration = null;
+      rethrow;
+    }
   }
 
   static const _types = [
