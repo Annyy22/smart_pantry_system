@@ -28,6 +28,11 @@ class HealthConnectService {
     HealthDataType.ACTIVE_ENERGY_BURNED,
     HealthDataType.HEART_RATE,
     HealthDataType.SLEEP_ASLEEP,
+    HealthDataType.SLEEP_DEEP,
+    HealthDataType.SLEEP_LIGHT,
+    HealthDataType.SLEEP_REM,
+    HealthDataType.SLEEP_UNKNOWN,
+    HealthDataType.SLEEP_SESSION,
   ];
 
   static const _permissions = [
@@ -66,31 +71,52 @@ class HealthConnectService {
   }
 
   /// Checks existing grants without opening the permission dialog.
+  Future<bool> _hasTypeAccess(HealthDataType type) async {
+    final result = await _health.hasPermissions(
+      [type],
+      permissions: [HealthDataAccess.READ],
+    );
+    // Android returns an explicit bool. iOS intentionally returns null for
+    // read permissions, so retain its documented best-effort behavior.
+    return result ?? true;
+  }
+
   Future<bool> hasAccess() async {
     if (!_isSupportedPlatform) return false;
     if (defaultTargetPlatform == TargetPlatform.android) {
       final activityPermission = await Permission.activityRecognition.status;
       if (!activityPermission.isGranted) return false;
     }
-    return await _health.hasPermissions(
-          _types,
-          permissions: _permissions,
-        ) ==
-        true;
+    for (final type in _types) {
+      if (await _hasTypeAccess(type)) return true;
+    }
+    return false;
   }
 
   Future<List<HealthImport>> readLast24Hours() async {
     if (!_isSupportedPlatform) return const [];
     final end = DateTime.now();
     final start = end.subtract(const Duration(hours: 24));
-    final points = await _health.getHealthDataFromTypes(
-      types: _types,
-      startTime: start,
-      endTime: end,
-    );
-
     final imports = <HealthImport>[];
-    final cleanPoints = _health.removeDuplicates(points);
+    final pointsByType = <HealthDataType, List<HealthDataPoint>>{};
+
+    // Query each type independently. A denied or unsupported data type must
+    // not prevent steps or other permitted metrics from syncing.
+    for (final type in _types) {
+      try {
+        if (!await _hasTypeAccess(type)) continue;
+        final points = await _health.getHealthDataFromTypes(
+          types: [type],
+          startTime: start,
+          endTime: end,
+        );
+        pointsByType[type] = _health.removeDuplicates(points);
+      } catch (error) {
+        debugPrint('Health Connect read failed for $type: $error');
+      }
+    }
+
+    final cleanPoints = pointsByType.values.expand((points) => points).toList();
 
     // Aggregate Steps (sum)
     final steps = cleanPoints.where((p) => p.type == HealthDataType.STEPS);
@@ -147,22 +173,49 @@ class HealthConnectService {
       }
     }
 
-    // Aggregate Sleep (total hours)
-    final sleep = cleanPoints.where((p) => p.type == HealthDataType.SLEEP_ASLEEP);
+    // Aggregate Sleep. Many Android wearables publish staged sleep
+    // (deep/light/REM) rather than SLEEP_ASLEEP. Prefer staged records to avoid
+    // counting the same sleep interval twice; fall back to asleep or session.
+    final stagedTypes = {
+      HealthDataType.SLEEP_DEEP,
+      HealthDataType.SLEEP_LIGHT,
+      HealthDataType.SLEEP_REM,
+      HealthDataType.SLEEP_UNKNOWN,
+    };
+    var sleep = cleanPoints.where((p) => stagedTypes.contains(p.type)).toList();
+    if (sleep.isEmpty) {
+      sleep = cleanPoints
+          .where((p) => p.type == HealthDataType.SLEEP_ASLEEP)
+          .toList();
+    }
+    if (sleep.isEmpty) {
+      sleep = cleanPoints
+          .where((p) => p.type == HealthDataType.SLEEP_SESSION)
+          .toList();
+    }
     if (sleep.isNotEmpty) {
-      double totalMinutes = 0;
-      for (final p in sleep) {
-        // Sleep data points in Health Connect typically represent the interval
-        totalMinutes += p.dateTo.difference(p.dateFrom).inMinutes;
+      final totalMinutes = sleep.fold<int>(
+        0,
+        (total, point) =>
+            total + point.dateTo.difference(point.dateFrom).inMinutes,
+      );
+      if (totalMinutes > 0) {
+        imports.add(HealthImport(
+          type: 'sleep',
+          value: totalMinutes / 60,
+          unit: 'hours',
+          recordedAt: end.toUtc(),
+        ));
       }
-      imports.add(HealthImport(
-        type: 'sleep',
-        value: totalMinutes / 60,
-        unit: 'hours',
-        recordedAt: end.toUtc(),
-      ));
     }
 
+    debugPrint(
+      'Health Connect sync: '
+      'steps=${pointsByType[HealthDataType.STEPS]?.length ?? 0}, '
+      'calories=${pointsByType[HealthDataType.ACTIVE_ENERGY_BURNED]?.length ?? 0}, '
+      'heartRate=${pointsByType[HealthDataType.HEART_RATE]?.length ?? 0}, '
+      'sleep=${sleep.length}, imported=${imports.map((item) => item.type).join(',')}',
+    );
     return imports;
   }
 
