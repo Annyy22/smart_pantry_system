@@ -166,39 +166,6 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                     ),
                   ),
                   const SizedBox(height: 18),
-                  if (widget.recipe.ingredients.isNotEmpty) ...[
-                    const Text(
-                      'FULL INGREDIENT CHECKLIST',
-                      style: TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.1,
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 7,
-                      children: widget.recipe.ingredients.map((item) {
-                        final amount = item.quantity == item.quantity.roundToDouble()
-                            ? item.quantity.toInt().toString()
-                            : item.quantity.toString();
-                        final unit = item.unit.trim();
-                        final quantity = unit.isEmpty ? amount : '$amount $unit';
-                        final note = item.note?.trim();
-                        final label = note == null || note.isEmpty
-                            ? '${item.name} · $quantity'
-                            : '${item.name} · $quantity · $note';
-                        return Chip(
-                          avatar: const Icon(Icons.restaurant, size: 15),
-                          label: Text(label),
-                          visualDensity: VisualDensity.compact,
-                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        );
-                      }).toList(growable: false),
-                    ),
-                  ],
                   const SizedBox(height: 22),
                   Card(
                     color: const Color(0xFFFFF9EF),
@@ -284,40 +251,6 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                       ),
                     ),
                   ),
-                  if (plan.ingredients.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    const Text(
-                      'INGREDIENTS FOR THIS STEP',
-                      style: TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.1,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: plan.ingredients.map((item) {
-                        final amount = item.quantity == item.quantity.roundToDouble()
-                            ? item.quantity.toInt().toString()
-                            : item.quantity.toString();
-                        final quantity = item.unit.trim().isEmpty
-                            ? amount
-                            : '$amount ${item.unit}';
-                        final note = item.note?.trim();
-                        final displayName = note == null || note.isEmpty
-                            ? item.name
-                            : '${item.name} — $note';
-                        return Chip(
-                          label: Text('$displayName · $quantity'),
-                          visualDensity: VisualDensity.compact,
-                        );
-                      }).toList(),
-                    ),
-                  ],
-
                   if (plan.safetyNote != null) ...[
                     const SizedBox(height: 12),
                     Text(
