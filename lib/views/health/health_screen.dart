@@ -19,14 +19,6 @@ class HealthScreen extends StatefulWidget {
 class _HealthScreenState extends State<HealthScreen> {
   String _filter = 'all';
 
-  Future<void> _addRecord(BuildContext context) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => const _HealthRecordEditor(),
-    );
-  }
-
   Future<void> _setConnection(BuildContext context, bool enabled) async {
     final vm = context.read<HealthViewModel>();
     final ok = await vm.setConnection(enabled);
@@ -35,7 +27,7 @@ class _HealthScreenState extends State<HealthScreen> {
       showError(context, vm.error);
       return;
     }
-    await context.read<ProfileViewModel>().load();
+    await context.read<ProfileViewModel>().load(forceRefresh: true);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -210,7 +202,7 @@ class _HealthScreenState extends State<HealthScreen> {
                   child: Padding(
                     padding: EdgeInsets.all(24),
                     child: Text(
-                      'No records match this filter. Sync Health Connect or add activity manually.',
+                      'No Health Connect records are available for this filter yet. Sync your health data to refresh.',
                     ),
                   ),
                 )
@@ -240,13 +232,6 @@ class _HealthScreenState extends State<HealthScreen> {
           ],
         ),
       ),
-      floatingActionButton: connected
-          ? FloatingActionButton.extended(
-              onPressed: () => _addRecord(context),
-              icon: const Icon(Icons.add),
-              label: const Text('Add activity'),
-            )
-          : null,
     );
   }
 }
@@ -584,93 +569,3 @@ class _HealthRecordTile extends StatelessWidget {
       .join(' ');
 }
 
-class _HealthRecordEditor extends StatefulWidget {
-  const _HealthRecordEditor();
-
-  @override
-  State<_HealthRecordEditor> createState() => _HealthRecordEditorState();
-}
-
-class _HealthRecordEditorState extends State<_HealthRecordEditor> {
-  String _type = 'steps';
-  final _value = TextEditingController();
-
-  String get _unit => switch (_type) {
-        'steps' => 'steps',
-        'calories_burned' => 'kcal',
-        'heart_rate' => 'bpm',
-        'sleep' => 'hours',
-        'weight' => 'kg',
-        _ => 'minutes',
-      };
-
-  @override
-  void dispose() {
-    _value.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    final number = double.tryParse(_value.text);
-    if (number == null || number < 0) return;
-    final vm = context.read<HealthViewModel>();
-    final ok = await vm.add(_type, number, _unit);
-    if (!mounted) return;
-    if (ok) {
-      Navigator.pop(context);
-    } else {
-      showError(context, vm.error);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          24,
-          20,
-          MediaQuery.viewInsetsOf(context).bottom + 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Add health activity',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-            ),
-            const SizedBox(height: 18),
-            DropdownButtonFormField<String>(
-              initialValue: _type,
-              decoration: const InputDecoration(labelText: 'Record type'),
-              items: const {
-                'steps': 'Steps',
-                'calories_burned': 'Calories burned',
-                'heart_rate': 'Heart rate',
-                'sleep': 'Sleep',
-                'weight': 'Weight',
-                'manual_activity': 'Activity duration',
-              }.entries
-                  .map(
-                    (entry) => DropdownMenuItem(
-                      value: entry.key,
-                      child: Text(entry.value),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (value) => setState(() => _type = value ?? 'steps'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _value,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: 'Value ($_unit)'),
-            ),
-            const SizedBox(height: 18),
-            FilledButton(onPressed: _save, child: const Text('Save activity')),
-          ],
-        ),
-      );
-}
