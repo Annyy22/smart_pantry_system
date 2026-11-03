@@ -768,7 +768,9 @@ class HealthViewModel extends LoadableViewModel {
   }
 
   Future<bool> sync() async {
-    final synced = await guard(_repository.connectAndSyncHealth);
+    // Sync uses existing Health Connect grants; it must not start a new
+    // connection/permission flow for an already connected user.
+    final synced = await guard(_repository.syncHealthConnect);
     if (synced == null) return false;
     await load();
     return true;
