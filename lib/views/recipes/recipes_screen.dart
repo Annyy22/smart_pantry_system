@@ -471,7 +471,6 @@ class _RecipesScreenState extends State<RecipesScreen> {
                     child: _DiscoveryAction(
                       icon: Icons.casino_outlined,
                       title: 'Surprise Recipes',
-                      subtitle: 'Reveal a dish',
                       color: AppColors.peach,
                       onTap: recipes.isEmpty
                           ? null
@@ -491,7 +490,6 @@ class _RecipesScreenState extends State<RecipesScreen> {
                     child: _DiscoveryAction(
                       icon: Icons.kitchen_outlined,
                       title: 'Cook by Ingredients',
-                      subtitle: 'Use what you have',
                       color: AppColors.mint,
                       onTap: vm.recipes.isEmpty
                           ? null
@@ -645,64 +643,61 @@ class _DiscoveryAction extends StatelessWidget {
   const _DiscoveryAction({
     required this.icon,
     required this.title,
-    required this.subtitle,
     required this.color,
     required this.onTap,
   });
   final IconData icon;
   final String title;
-  final String subtitle;
   final Color color;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.ink, width: 1.4),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColors.peach,
-              offset: Offset(3, 3),
-              blurRadius: 0,
-            ),
-          ],
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: AppColors.cream,
-                  foregroundColor: AppColors.primary,
-                  child: Icon(icon),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
+  Widget build(BuildContext context) => SizedBox(
+        height: 104,
+        child: Container(
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.ink, width: 1.4),
+            boxShadow: const [
+              BoxShadow(
+                color: AppColors.peach,
+                offset: Offset(3, 3),
+                blurRadius: 0,
+              ),
+            ],
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircleAvatar(
+                    radius: 19,
+                    backgroundColor: AppColors.cream,
+                    foregroundColor: AppColors.primary,
+                    child: Icon(icon, size: 20),
+                  ),
+                  const SizedBox(height: 7),
+                  Expanded(
+                    child: Center(
+                      child: Text(
                         title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      Text(
-                        subtitle,
+                        textAlign: TextAlign.center,
+                        softWrap: true,
                         style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          height: 1.12,
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
