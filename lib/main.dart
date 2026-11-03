@@ -68,6 +68,7 @@ class _AuthGateState extends State<AuthGate> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   StreamSubscription<AuthState>? _authSubscription;
   String? _pendingRoute;
+  String? _activeRoute;
 
   @override
   void initState() {
@@ -78,14 +79,12 @@ class _AuthGateState extends State<AuthGate> {
         _navigateTo('/recovery');
       } else if (state.event == AuthChangeEvent.signedOut) {
         _navigateTo('/login');
-      } else if (state.event == AuthChangeEvent.signedIn &&
-          !authRepository.isPasswordRecoveryActive) {
-        _navigateTo('/signed-in');
       }
     });
   }
 
   void _navigateTo(String route) {
+    if (_activeRoute == route || _pendingRoute == route) return;
     _pendingRoute = route;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -94,8 +93,9 @@ class _AuthGateState extends State<AuthGate> {
         setState(() {});
         return;
       }
-      if (ModalRoute.of(navigator.context)?.settings.name == route) return;
+      _activeRoute = route;
       navigator.pushNamedAndRemoveUntil(route, (_) => false);
+      _pendingRoute = null;
     });
   }
 
@@ -134,7 +134,8 @@ class _AuthGateState extends State<AuthGate> {
         : (Supabase.instance.client.auth.currentSession != null
             ? '/signed-in'
             : '/login');
-    final route = _pendingRoute ?? initialRoute;
+    final route = _pendingRoute ?? _activeRoute ?? initialRoute;
+    _activeRoute ??= route;
 
     return Navigator(
       key: _navigatorKey,
