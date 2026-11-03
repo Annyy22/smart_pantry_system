@@ -245,7 +245,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                   if (plan.ingredients.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     const Text(
-                      'INGREDIENTS FOR THIS STEP',
+                      'INGREDIENTS USED IN THIS STEP',
                       style: TextStyle(
                         color: AppColors.muted,
                         fontSize: 11,
