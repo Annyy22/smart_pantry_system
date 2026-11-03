@@ -294,11 +294,11 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                               ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          Supabase.instance.client.auth.currentSession == null
-                              ? 'Enter your new password now. You can do this before opening the email; verify the reset link before you tap Update password.'
-                              : 'Set your new password here in Smart Pantry. You do not need to enter it on a website.',
-                          style: TextStyle(color: AppColors.muted),
+                        Text(
+                          context.read<AuthRepository>().isPasswordRecoveryActive
+                              ? 'Your email is verified. Set your new password here in Smart Pantry.'
+                              : 'Enter your new password now. You can do this before opening the email; verify the reset link before you tap Update password.',
+                          style: const TextStyle(color: AppColors.muted),
                         ),
                         const SizedBox(height: 20),
                         TextFormField(
