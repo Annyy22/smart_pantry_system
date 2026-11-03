@@ -162,9 +162,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
         ],
       ),
-      body: KeyedSubtree(
-        key: ValueKey<int>(_index),
-        child: screens[_index],
+      // Keep each tab mounted while switching. Replacing the entire keyed
+      // subtree on every tap repeatedly deactivates inherited dependencies
+      // and discards page state; IndexedStack avoids that teardown/rebuild path.
+      body: IndexedStack(
+        index: _index,
+        children: screens,
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
