@@ -726,6 +726,7 @@ class HealthViewModel extends LoadableViewModel {
   HealthViewModel(this._repository);
   final SmartPantryRepository _repository;
   List<HealthRecord> records = [];
+  int lastSyncImportedCount = 0;
 
   Future<void> load() async {
     final loaded = await guard(_repository.getHealthRecords);
@@ -763,6 +764,7 @@ class HealthViewModel extends LoadableViewModel {
 
     final synced = await guard(_repository.connectAndSyncHealth);
     if (synced == null) return false;
+    lastSyncImportedCount = synced;
     await load();
     return true;
   }
@@ -772,6 +774,7 @@ class HealthViewModel extends LoadableViewModel {
     // connection/permission flow for an already connected user.
     final synced = await guard(_repository.syncHealthConnect);
     if (synced == null) return false;
+    lastSyncImportedCount = synced;
     await load();
     return true;
   }
