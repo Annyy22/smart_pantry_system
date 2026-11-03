@@ -1,43 +1,30 @@
-# Smart Pantry password reset setup
+# Smart Pantry password reset OTP setup
 
-This project sends password recovery requests with the native callback URI:
+Smart Pantry uses Supabase's password-recovery OTP flow. Users do not need their current password and do not need to open a reset link.
 
-`com.anny.smartpantry://login-callback/`
-
-The URI is already registered in `AuthRepository` and in the Android activity intent filter. Keep the two values identical.
-
-## 1. Configure the Supabase redirect allowlist
+## 1. Configure the Supabase Reset Password email template
 
 In the Supabase Dashboard for project `jgcfonrkmseuvoojbkvi`:
 
-1. Open **Authentication → URL Configuration**.
-2. Under **Redirect URLs**, add exactly:
-   `com.anny.smartpantry://login-callback/`
-3. Save the configuration.
-
-Do not use `localhost` as the Android callback. The Site URL is a fallback; the app callback must be explicitly allowlisted.
-
-## 2. Configure the Reset Password email template
-
 1. Open **Authentication → Email Templates → Reset Password**.
-2. Set the subject to **Reset your Smart Pantry password**.
+2. Set the subject to **Your Smart Pantry password reset code**.
 3. Replace the message body with the complete HTML in `supabase/templates/reset_password.html`.
 4. Save the template.
 
-The template uses Supabase's `{{ .ConfirmationURL }}` variable. Do not replace it with a hard-coded URL or the Site URL.
+The template must contain `{{ .Token }}` so Supabase sends the numeric recovery code. Do not use `{{ .ConfirmationURL }}` for this in-app OTP flow.
 
-## 3. Verify SMTP delivery
+## 2. Verify SMTP delivery
 
-If the email still arrives with an empty body after saving the template, check **Authentication → Emails → SMTP Settings** and the SMTP provider's delivery logs. The template controls the message body; SMTP controls delivery. Disable click tracking/link rewriting for Supabase authentication links if the SMTP provider offers it.
+Send a recovery request for an existing account and confirm that the email contains the one-time code. If the email is delayed or empty, check **Authentication → Emails → SMTP Settings** and the SMTP provider's delivery logs. Supabase email rate limits may restrict repeated test requests.
 
-## 4. Test on Android
+## 3. Test on Android
 
-1. Install a build containing the current branch.
-2. Request a reset for an existing account.
-3. Confirm the email has a visible **Reset my password** button and a fallback link.
-4. Tap the button on the Android device. It should open Smart Pantry on the password recovery form.
-5. Enter a new password (minimum 8 characters) and enter it again in Confirm new password.
-6. A mismatch must block submission. A matching pair updates the Supabase Auth password.
-7. The app signs out after a successful update and returns to Login; sign in with the new password.
+1. Open Login → **Forgot Password?**.
+2. Enter the registered email address and tap **Send verification code**.
+3. Confirm the email contains a numeric code.
+4. Enter the code in Smart Pantry and tap **Verify code**.
+5. After successful verification, the app displays **New password** and **Confirm new password**.
+6. A password shorter than 8 characters or a mismatch must be rejected.
+7. Tap **Update password**. The app signs out after a successful update; sign in with the new password.
 
-A recovery email can only be verified end-to-end after the Dashboard allowlist and template are saved and a real email is received on a device.
+The app only updates a password after Supabase accepts an `OtpType.recovery` OTP and establishes a recovery session. Configure the email template in the Supabase Dashboard manually; a repository commit does not change the live Dashboard template.
