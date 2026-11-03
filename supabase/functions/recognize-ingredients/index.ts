@@ -223,7 +223,7 @@ Deno.serve(async (req) => {
     const geminiStatus = response?.status ?? lastProviderStatus;
     const shouldFallback = !response?.ok &&
       (!response || geminiStatus === 401 || geminiStatus === 403 ||
-        geminiStatus === 408 || geminiStatus === 429 || geminiStatus >= 500);
+        geminiStatus === 404 || geminiStatus === 408 || geminiStatus === 429 || geminiStatus >= 500);
 
     if (shouldFallback && openAiKey) {
       const openAiModel = Deno.env.get('OPENAI_VISION_MODEL') || 'gpt-5.4-mini';
@@ -312,12 +312,16 @@ Deno.serve(async (req) => {
     }
 
     if (!response) {
-      const providerUnavailable = lastProviderStatus >= 500;
+      const providerUnavailable = lastProviderStatus >= 500 || lastProviderStatus === 429 || lastProviderStatus === 404;
       return reply({
-        error: providerUnavailable
+        error: openAiKey && !new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']).has(mime)
+          ? 'Gemini is unavailable. OpenAI fallback accepts JPG, PNG, WEBP or GIF; please choose a supported photo.'
+          : providerUnavailable
           ? 'Gemini vision models are temporarily unavailable. Please try again shortly.'
           : 'The recognition service could not connect to Gemini. Please try again shortly.',
-        code: providerUnavailable ? 'GEMINI_PROVIDER_UNAVAILABLE' : 'GEMINI_NETWORK_UNAVAILABLE',
+        code: openAiKey && !new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']).has(mime)
+          ? 'OPENAI_FALLBACK_UNSUPPORTED_IMAGE_TYPE'
+          : providerUnavailable ? 'GEMINI_PROVIDER_UNAVAILABLE' : 'GEMINI_NETWORK_UNAVAILABLE',
         retryable: true,
         attemptedModels,
         providerStatus: lastProviderStatus || undefined,
@@ -346,7 +350,8 @@ Deno.serve(async (req) => {
     let usage: Record<string, unknown> = {};
     if (openAiResponse) {
       candidate = envelope?.choices?.[0] ?? {};
-      const content = candidate?.message?.content;
+      const openAiMessage = candidate.message as Record<string, unknown> | undefined;
+      const content = openAiMessage?.content;
       answer = typeof content === 'string'
         ? content.trim()
         : Array.isArray(content)
