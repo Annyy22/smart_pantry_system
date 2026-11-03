@@ -65,26 +65,59 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  bool _passwordRecoveryActive = false;
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   StreamSubscription<AuthState>? _authSubscription;
+  String? _pendingRoute;
 
   @override
   void initState() {
     super.initState();
-    // Subscribe before the first build so a password-recovery callback that
-    // opens the app is not missed while the widget tree is being created.
     final authRepository = context.read<AuthRepository>();
-    _passwordRecoveryActive = authRepository.isPasswordRecoveryActive;
-    _authSubscription = authRepository.authChanges.listen(
-      (state) {
-        if (!mounted) return;
-        if (state.event == AuthChangeEvent.passwordRecovery) {
-          setState(() => _passwordRecoveryActive = true);
-        } else if (state.event == AuthChangeEvent.signedOut) {
-          setState(() => _passwordRecoveryActive = false);
-        }
-      },
-    );
+    _authSubscription = authRepository.authChanges.listen((state) {
+      if (state.event == AuthChangeEvent.passwordRecovery) {
+        _navigateTo('/recovery');
+      } else if (state.event == AuthChangeEvent.signedOut) {
+        _navigateTo('/login');
+      } else if (state.event == AuthChangeEvent.signedIn &&
+          !authRepository.isPasswordRecoveryActive) {
+        _navigateTo('/signed-in');
+      }
+    });
+  }
+
+  void _navigateTo(String route) {
+    _pendingRoute = route;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final navigator = _navigatorKey.currentState;
+      if (navigator == null) {
+        setState(() {});
+        return;
+      }
+      if (ModalRoute.of(navigator.context)?.settings.name == route) return;
+      navigator.pushNamedAndRemoveUntil(route, (_) => false);
+    });
+  }
+
+  Route<void> _buildRoute(RouteSettings settings) {
+    switch (settings.name) {
+      case '/recovery':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const PasswordRecoveryScreen(),
+        );
+      case '/signed-in':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const _SignedInGate(),
+        );
+      case '/login':
+      default:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const AuthScreen(),
+        );
+    }
   }
 
   @override
@@ -95,13 +128,19 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (_passwordRecoveryActive) {
-      return const PasswordRecoveryScreen();
-    }
+    final authRepository = context.read<AuthRepository>();
+    final initialRoute = authRepository.isPasswordRecoveryActive
+        ? '/recovery'
+        : (Supabase.instance.client.auth.currentSession != null
+            ? '/signed-in'
+            : '/login');
+    final route = _pendingRoute ?? initialRoute;
 
-    final signedIn = Supabase.instance.client.auth.currentSession != null;
-    if (!signedIn) return const AuthScreen();
-    return const _SignedInGate();
+    return Navigator(
+      key: _navigatorKey,
+      initialRoute: route,
+      onGenerateRoute: _buildRoute,
+    );
   }
 }
 
