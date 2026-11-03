@@ -16,11 +16,15 @@ class HealthImport {
 }
 
 class HealthConnectService {
-  HealthConnectService() {
-    if (_isSupportedPlatform) _health.configure();
-  }
+  HealthConnectService();
 
   final Health _health = Health();
+  Future<void>? _configuration;
+
+  Future<void> _ensureConfigured() {
+    if (!_isSupportedPlatform) return Future<void>.value();
+    return _configuration ??= _health.configure();
+  }
 
   static const _types = [
     HealthDataType.STEPS,
@@ -62,17 +66,17 @@ class HealthConnectService {
 
   Future<bool> requestAccess() async {
     if (!_isSupportedPlatform) return false;
+    await _ensureConfigured();
 
-    // Do not gate all Health Connect metrics on Android's separate
-    // ACTIVITY_RECOGNITION permission. Health Connect grants each metric
-    // through its own READ permission; blocking here can hide heart rate,
-    // calories and sleep even when those permissions are available.
-    if (await hasAccess()) return true;
-
-    await _health.requestAuthorization(
+    // Always submit the complete permission request. This lets a user grant
+    // metrics that were skipped or denied during an earlier partial request.
+    final requested = await _health.requestAuthorization(
       _types,
       permissions: _permissions,
     );
+    if (!requested && defaultTargetPlatform == TargetPlatform.android) {
+      return false;
+    }
     return hasAccess();
   }
 
@@ -93,13 +97,16 @@ class HealthConnectService {
 
   /// Checks existing grants without opening the permission dialog.
   Future<bool> _hasTypeAccess(HealthDataType type) async {
+    await _ensureConfigured();
     final result = await _health.hasPermissions(
       [type],
       permissions: [HealthDataAccess.READ],
     );
-    // Android returns an explicit bool. iOS intentionally returns null for
-    // read permissions, so retain its documented best-effort behavior.
-    return result ?? true;
+    // Health Connect on Android reports an explicit grant state. A null
+    // result must not be treated as permission granted on Android.
+    // HealthKit intentionally returns null for READ checks on iOS.
+    if (result != null) return result;
+    return defaultTargetPlatform == TargetPlatform.iOS;
   }
 
   Future<bool> hasAccess() async {
@@ -109,6 +116,7 @@ class HealthConnectService {
 
   Future<List<HealthImport>> readLast24Hours() async {
     if (!_isSupportedPlatform) return const [];
+    await _ensureConfigured();
     final end = DateTime.now();
     final start = end.subtract(const Duration(hours: 24));
     final imports = <HealthImport>[];
