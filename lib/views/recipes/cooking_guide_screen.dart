@@ -144,18 +144,9 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                             progress: progress,
                             action: plan.action,
                             instruction: instruction,
-                            // Keep the full recipe ingredient set available to
-                            // the painter. The active-step list alone can omit
-                            // liquids, seasonings and ingredients carried forward
-                            // from an earlier preparation step.
-                            ingredientName: plan.ingredients.isNotEmpty
-                                ? plan.ingredients.first.name
-                                : (widget.recipe.ingredients.isNotEmpty
-                                    ? widget.recipe.ingredients.first.name
-                                    : null),
-                            ingredientNames: widget.recipe.ingredients
-                                .map((item) => item.name)
-                                .toList(growable: false),
+                            // Show only ingredients assigned to this step.
+                            // Do not fall back to an unrelated first recipe item.
+                            ingredientName: mainIngredient?.name,
                             ingredientQuantity: mainIngredient?.quantity,
                             ingredientUnit: mainIngredient?.unit,
                             foodState: plan.foodState,
