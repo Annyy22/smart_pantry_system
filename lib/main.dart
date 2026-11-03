@@ -68,6 +68,7 @@ class _AuthGateState extends State<AuthGate> {
   StreamSubscription<AuthState>? _authSubscription;
   bool _showRecovery = false;
   bool _showSignedIn = false;
+  String? _recoveryEmail;
 
   @override
   void initState() {
@@ -94,6 +95,7 @@ class _AuthGateState extends State<AuthGate> {
   void _setDestination({
     required bool recovery,
     required bool signedIn,
+    String? recoveryEmail,
   }) {
     if (!mounted) return;
     // Rebuild even when the recovery screen is already visible: a later
@@ -101,6 +103,7 @@ class _AuthGateState extends State<AuthGate> {
     setState(() {
       _showRecovery = recovery;
       _showSignedIn = signedIn;
+      if (recoveryEmail != null) _recoveryEmail = recoveryEmail;
     });
   }
 
@@ -121,10 +124,13 @@ class _AuthGateState extends State<AuthGate> {
       index: _showRecovery ? 1 : 0,
       children: [
         AuthScreen(
-          onPasswordResetRequested: () =>
-              _setDestination(recovery: true, signedIn: false),
+          onPasswordResetRequested: (email) => _setDestination(
+            recovery: true,
+            signedIn: false,
+            recoveryEmail: email,
+          ),
         ),
-        PasswordRecoveryScreen(),
+        PasswordRecoveryScreen(email: _recoveryEmail ?? ''),
       ],
     );
   }
