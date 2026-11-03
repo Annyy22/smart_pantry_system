@@ -1144,7 +1144,7 @@ class SmartPantryRepository {
     if (!granted) {
       await setHealthConnectEnabled(false);
       throw Exception(
-        'Health Connect permission was not granted. Manual health entry remains available.',
+        'Health Connect permission was not granted. You can try connecting again from the Health Dashboard.',
       );
     }
 
