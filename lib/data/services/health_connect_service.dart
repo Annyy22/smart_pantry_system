@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 class HealthImport {
   const HealthImport({
@@ -45,33 +44,51 @@ class HealthConnectService {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
+  // These are the four metrics the Health dashboard promises to show.
+  // Sleep may be supplied as a single asleep/session record or as stages.
+  static const Map<String, List<HealthDataType>> _requiredMetrics = {
+    'Steps': [HealthDataType.STEPS],
+    'Calories burned': [HealthDataType.ACTIVE_ENERGY_BURNED],
+    'Heart rate': [HealthDataType.HEART_RATE],
+    'Sleep': [
+      HealthDataType.SLEEP_ASLEEP,
+      HealthDataType.SLEEP_DEEP,
+      HealthDataType.SLEEP_LIGHT,
+      HealthDataType.SLEEP_REM,
+      HealthDataType.SLEEP_UNKNOWN,
+      HealthDataType.SLEEP_SESSION,
+    ],
+  };
+
   Future<bool> requestAccess() async {
     if (!_isSupportedPlatform) return false;
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      final activityPermission = await Permission.activityRecognition.request();
-      if (!activityPermission.isGranted) return false;
-    }
 
-    // Health Connect may already have granted these permissions. Calling
-    // requestAuthorization again can return false on some Android versions
-    // even though access is still valid, so verify the current grants first.
-    final existing = await _health.hasPermissions(
-      _types,
-      permissions: _permissions,
-    );
-    if (existing == true) return true;
+    // Do not gate all Health Connect metrics on Android's separate
+    // ACTIVITY_RECOGNITION permission. Health Connect grants each metric
+    // through its own READ permission; blocking here can hide heart rate,
+    // calories and sleep even when those permissions are available.
+    if (await hasAccess()) return true;
 
-    // A user may grant only some data types (for example Steps but not
-    // Heart Rate or Sleep). Partial access is still useful: continue with the
-    // granted types instead of treating the whole connection as failed.
     await _health.requestAuthorization(
       _types,
       permissions: _permissions,
     );
-    for (final type in _types) {
-      if (await _hasTypeAccess(type)) return true;
+    return hasAccess();
+  }
+
+  Future<List<String>> missingRequiredMetrics() async {
+    final missing = <String>[];
+    for (final entry in _requiredMetrics.entries) {
+      var granted = false;
+      for (final type in entry.value) {
+        if (await _hasTypeAccess(type)) {
+          granted = true;
+          break;
+        }
+      }
+      if (!granted) missing.add(entry.key);
     }
-    return false;
+    return missing;
   }
 
   /// Checks existing grants without opening the permission dialog.
@@ -87,14 +104,7 @@ class HealthConnectService {
 
   Future<bool> hasAccess() async {
     if (!_isSupportedPlatform) return false;
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      final activityPermission = await Permission.activityRecognition.status;
-      if (!activityPermission.isGranted) return false;
-    }
-    for (final type in _types) {
-      if (await _hasTypeAccess(type)) return true;
-    }
-    return false;
+    return (await missingRequiredMetrics()).isEmpty;
   }
 
   Future<List<HealthImport>> readLast24Hours() async {
