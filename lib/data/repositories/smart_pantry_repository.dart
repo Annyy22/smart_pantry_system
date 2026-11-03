@@ -1144,10 +1144,25 @@ class SmartPantryRepository {
     if (!granted) {
       await setHealthConnectEnabled(false);
       throw Exception(
-        'Health Connect permission was not granted. You can try connecting again from the Health Dashboard.',
+        'Health Connect permission was not granted. Connect Health Connect and allow the requested permissions.',
       );
     }
+    return _syncHealthData();
+  }
 
+  /// Refreshes data using already-granted permissions. This never asks the
+  /// user to reconnect or opens the permission dialog.
+  Future<int> syncHealthConnect() async {
+    final granted = await _healthConnectService.hasAccess();
+    if (!granted) {
+      throw Exception(
+        'Health Connect access is unavailable. Check its permissions in Android Settings, then try Sync again.',
+      );
+    }
+    return _syncHealthData();
+  }
+
+  Future<int> _syncHealthData() async {
     final imports = await _healthConnectService.readLast24Hours();
     await setHealthConnectEnabled(true);
     if (imports.isNotEmpty) {
