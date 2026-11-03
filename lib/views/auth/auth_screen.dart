@@ -240,6 +240,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
   bool _obscure = true;
+  bool _obscureConfirmation = true;
 
   @override
   void dispose() {
