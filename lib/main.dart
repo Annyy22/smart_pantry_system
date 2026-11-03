@@ -120,7 +120,7 @@ class _AuthGateState extends State<AuthGate> {
     // down inherited dependencies during the password-recovery handoff.
     return IndexedStack(
       index: _showRecovery ? 1 : 0,
-      children: const [
+      children: [
         AuthScreen(
           onPasswordResetRequested: () =>
               _setDestination(recovery: true, signedIn: false),
