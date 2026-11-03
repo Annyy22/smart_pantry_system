@@ -61,11 +61,17 @@ class HealthConnectService {
     );
     if (existing == true) return true;
 
-    return await _health.requestAuthorization(
-          _types,
-          permissions: _permissions,
-        ) ||
-        await _health.hasPermissions(_types, permissions: _permissions) == true;
+    // A user may grant only some data types (for example Steps but not
+    // Heart Rate or Sleep). Partial access is still useful: continue with the
+    // granted types instead of treating the whole connection as failed.
+    await _health.requestAuthorization(
+      _types,
+      permissions: _permissions,
+    );
+    for (final type in _types) {
+      if (await _hasTypeAccess(type)) return true;
+    }
+    return false;
   }
 
   /// Checks existing grants without opening the permission dialog.
