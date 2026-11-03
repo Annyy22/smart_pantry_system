@@ -128,8 +128,9 @@ Deno.serve(async (req) => {
       return reply({ error: 'Photo is too large. Choose a smaller image.', code: 'IMAGE_TOO_LARGE' }, 413);
     }
 
-    // Use currently supported Flash vision models. Retry transient overload/network
-    // failures immediately move to the next model to avoid long serial retries.
+    // Retry transient provider overloads once with exponential backoff, then
+    // continue to the next configured vision model. Keep model names configurable
+    // because model availability can change independently of this Edge Function.
     const preferredModel = Deno.env.get('GEMINI_VISION_MODEL') || 'gemini-3.8-flash';
     const configuredFallbacks = (Deno.env.get('GEMINI_VISION_FALLBACK_MODELS') ||
       'gemini-3.6-flash,gemini-3.5-flash-lite')
@@ -146,10 +147,10 @@ Deno.serve(async (req) => {
 
     for (const candidate of models) {
       model = candidate;
-      for (let attempt = 0; attempt < 1; attempt++) {
+      for (let attempt = 0; attempt < 2; attempt++) {
         attemptedModels.push(candidate + (attempt ? ':retry' : ''));
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 8_000);
+        const timer = setTimeout(() => controller.abort(), 10_000);
         try {
           response = await fetch(
             'https://generativelanguage.googleapis.com/v1beta/models/' +
@@ -201,11 +202,20 @@ Deno.serve(async (req) => {
           lastProviderStatus = status;
           lastProviderDetail = (await response.clone().text()).slice(0, 800);
         }
-        // Key, request and quota errors are not fixed by switching models.
+
+        // These errors need configuration, quota, or request changes; retrying
+        // other models would hide the real problem and waste the user's time.
         if (status === 400 || status === 401 || status === 403 || status === 429) break;
-        // Move directly to the next model on transient provider/network failures.
-        break;
+
+        // Retry only transient failures (network errors, timeouts, 5xx, 408).
+        // A 404 usually means this model ID is unavailable, so try the next model.
+        const transient = !response || status === 408 || status >= 500;
+        if (!transient || attempt === 1) break;
+
+        const backoffMs = 700 * (2 ** attempt) + Math.floor(Math.random() * 300);
+        await new Promise((resolve) => setTimeout(resolve, backoffMs));
       }
+
       if (response?.ok) break;
       const status = response?.status ?? 0;
       if (status === 400 || status === 401 || status === 403 || status === 429) break;
