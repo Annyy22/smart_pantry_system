@@ -113,9 +113,18 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (_showRecovery) return const PasswordRecoveryScreen();
     if (_showSignedIn) return const _SignedInGate();
-    return const AuthScreen();
+
+    // Keep login and recovery forms in a stable widget subtree while the
+    // Supabase deep-link event changes the visible form. This avoids tearing
+    // down inherited dependencies during the password-recovery handoff.
+    return IndexedStack(
+      index: _showRecovery ? 1 : 0,
+      children: const [
+        AuthScreen(),
+        PasswordRecoveryScreen(),
+      ],
+    );
   }
 }
 
