@@ -23,7 +23,6 @@ class _AuthScreenState extends State<AuthScreen> {
   final _password = TextEditingController();
   bool _isSignUp = false;
   bool _obscure = true;
-  bool _obscureConfirmation = true;
   bool _canResendConfirmation = false;
 
   @override
