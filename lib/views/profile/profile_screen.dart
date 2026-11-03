@@ -148,6 +148,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const Text(
+                'You can change your password here without requesting an email reset link. '
+                'For security, your current password is required.',
+              ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: current,
                 obscureText: true,
