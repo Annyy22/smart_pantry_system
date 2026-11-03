@@ -24,11 +24,16 @@ Future<void> main() async {
       authFlowType: AuthFlowType.pkce,
     ),
   );
-  runApp(const SmartPantryApp());
+  // Construct the auth listener before runApp so a recovery deep-link event
+  // cannot be lost while AuthGate is being mounted.
+  final authRepository = AuthRepository(Supabase.instance.client);
+  runApp(SmartPantryApp(authRepository: authRepository));
 }
 
 class SmartPantryApp extends StatelessWidget {
-  const SmartPantryApp({super.key});
+  const SmartPantryApp({required this.authRepository, super.key});
+
+  final AuthRepository authRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +41,7 @@ class SmartPantryApp extends StatelessWidget {
 
     return MultiProvider(
       providers: [
-        Provider(create: (_) => AuthRepository(client)),
+        Provider<AuthRepository>.value(value: authRepository),
         Provider(create: (_) => SmartPantryRepository(client)),
         ChangeNotifierProvider(
           create: (context) => AuthViewModel(context.read<AuthRepository>()),
@@ -68,7 +73,9 @@ class _AuthGateState extends State<AuthGate> {
     super.initState();
     // Subscribe before the first build so a password-recovery callback that
     // opens the app is not missed while the widget tree is being created.
-    _authSubscription = context.read<AuthRepository>().authChanges.listen(
+    final authRepository = context.read<AuthRepository>();
+    _passwordRecoveryActive = authRepository.isPasswordRecoveryActive;
+    _authSubscription = authRepository.authChanges.listen(
       (state) {
         if (!mounted) return;
         if (state.event == AuthChangeEvent.passwordRecovery) {
