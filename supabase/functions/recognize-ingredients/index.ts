@@ -96,13 +96,6 @@ Deno.serve(async (req) => {
   const startedAt = Date.now();
   try {
     const apiKey = Deno.env.get('GEMINI_API_KEY');
-    if (!apiKey) {
-      return reply({
-        error: 'Add GEMINI_API_KEY to Supabase Edge Function Secrets.',
-        code: 'MISSING_GEMINI_API_KEY',
-        setup: 'Supabase Dashboard → Edge Functions → Secrets',
-      }, 503);
-    }
 
     let body: Record<string, unknown>;
     try {
@@ -145,6 +138,7 @@ Deno.serve(async (req) => {
     let lastProviderDetail = '';
     let lastProviderStatus = 0;
 
+    if (apiKey) {
     for (const candidate of models) {
       model = candidate;
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -221,6 +215,101 @@ Deno.serve(async (req) => {
       if (status === 400 || status === 401 || status === 403 || status === 429) break;
       response = null;
     }
+    }
+
+    let provider = 'google-gemini';
+    let openAiResponse = false;
+    const openAiKey = Deno.env.get('OPENAI_API_KEY');
+    const geminiStatus = response?.status ?? lastProviderStatus;
+    const shouldFallback = !response?.ok &&
+      (!response || geminiStatus === 401 || geminiStatus === 403 ||
+        geminiStatus === 408 || geminiStatus === 429 || geminiStatus >= 500);
+
+    if (shouldFallback && openAiKey) {
+      const openAiModel = Deno.env.get('OPENAI_VISION_MODEL') || 'gpt-5.4-mini';
+      const supportedOpenAiMime = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']);
+      if (supportedOpenAiMime.has(mime)) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 20_000);
+        try {
+          const fallbackResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + openAiKey },
+            signal: controller.signal,
+            body: JSON.stringify({
+              model: openAiModel,
+              messages: [{
+                role: 'user',
+                content: [
+                  { type: 'text', text: prompt },
+                  { type: 'image_url', image_url: { url: 'data:' + mime + ';base64,' + image, detail: 'high' } },
+                ],
+              }],
+              response_format: { type: 'json_object' },
+              max_completion_tokens: 1024,
+            }),
+          });
+          if (fallbackResponse.ok) {
+            response = fallbackResponse;
+            provider = 'openai';
+            model = openAiModel;
+            openAiResponse = true;
+          } else {
+            const detail = (await fallbackResponse.text()).slice(0, 800);
+            console.error('[recognize-ingredients] OpenAI fallback HTTP', fallbackResponse.status, detail);
+            return reply({
+              error: fallbackResponse.status === 401 || fallbackResponse.status === 403
+                ? 'OpenAI fallback authentication failed. Check the OPENAI_API_KEY secret.'
+                : fallbackResponse.status === 429
+                ? 'Both recognition providers are rate-limited. Please wait and try again.'
+                : 'Gemini and OpenAI recognition services are currently unavailable.',
+              code: fallbackResponse.status === 401 || fallbackResponse.status === 403
+                ? 'OPENAI_AUTH_FAILED'
+                : fallbackResponse.status === 429
+                ? 'VISION_PROVIDERS_RATE_LIMITED'
+                : 'VISION_PROVIDERS_UNAVAILABLE',
+              retryable: fallbackResponse.status === 429 || fallbackResponse.status >= 500,
+              geminiStatus: geminiStatus || undefined,
+              openAiStatus: fallbackResponse.status,
+              detail,
+            }, fallbackResponse.status === 429 ? 429 : 503);
+          }
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : String(error);
+          console.error('[recognize-ingredients] OpenAI fallback network failure', detail);
+          return reply({
+            error: 'Gemini and OpenAI recognition services could not complete this request. Please try again.',
+            code: 'VISION_PROVIDERS_UNAVAILABLE',
+            retryable: true,
+            geminiStatus: geminiStatus || undefined,
+            detail: detail.slice(0, 240),
+          }, 503);
+        } finally {
+          clearTimeout(timer);
+        }
+      } else {
+        console.warn('[recognize-ingredients] OpenAI fallback skipped for unsupported MIME type', mime);
+      }
+    }
+
+    if (!response?.ok) {
+      if (!apiKey && !openAiKey) {
+        return reply({
+          error: 'Configure GEMINI_API_KEY or OPENAI_API_KEY in Supabase Edge Function Secrets.',
+          code: 'MISSING_VISION_PROVIDER_KEYS',
+          setup: 'Supabase Dashboard → Edge Functions → Secrets',
+        }, 503);
+      }
+      if (!openAiKey && shouldFallback) {
+        return reply({
+          error: 'Gemini is unavailable and OPENAI_API_KEY is not configured for fallback.',
+          code: 'OPENAI_FALLBACK_NOT_CONFIGURED',
+          retryable: true,
+          attemptedModels,
+          providerStatus: geminiStatus || undefined,
+        }, 503);
+      }
+    }
 
     if (!response) {
       const providerUnavailable = lastProviderStatus >= 500;
@@ -237,35 +326,52 @@ Deno.serve(async (req) => {
     }
     if (!response.ok) {
       const providerDetail = (await response.text()).slice(0, 1200);
-      console.error('[recognize-ingredients] Gemini HTTP', response.status, providerDetail);
+      console.error('[recognize-ingredients] provider HTTP', response.status, providerDetail);
       return reply({
-        error: modelErrorMessage(response.status),
-        code: response.status === 429 ? 'GEMINI_QUOTA_EXCEEDED' : 'GEMINI_PROVIDER_ERROR',
+        error: openAiResponse ? 'OpenAI Vision could not process this photo.' : modelErrorMessage(response.status),
+        code: openAiResponse ? 'OPENAI_PROVIDER_ERROR' : (response.status === 429 ? 'GEMINI_QUOTA_EXCEEDED' : 'GEMINI_PROVIDER_ERROR'),
         retryable: response.status === 429 || response.status >= 500,
         providerStatus: response.status,
         attemptedModels,
+        provider,
         model,
         providerDetail,
       }, response.status === 429 ? 429 : 502);
     }
 
     const envelope = await response.json();
-    const parts = envelope?.candidates?.[0]?.content?.parts;
-    const answer = Array.isArray(parts)
-      ? parts.map((part: Record<string, unknown>) => typeof part.text === 'string' ? part.text : '').join('\n').trim()
-      : '';
+    let answer = '';
+    let candidate: Record<string, unknown> = {};
+    let finishReason = 'UNKNOWN';
+    let usage: Record<string, unknown> = {};
+    if (openAiResponse) {
+      candidate = envelope?.choices?.[0] ?? {};
+      const content = candidate?.message?.content;
+      answer = typeof content === 'string'
+        ? content.trim()
+        : Array.isArray(content)
+        ? content.map((part: Record<string, unknown>) => typeof part.text === 'string' ? part.text : '').join('\\n').trim()
+        : '';
+      finishReason = String(candidate?.finish_reason ?? 'UNKNOWN');
+      usage = envelope?.usage ?? {};
+    } else {
+      const parts = envelope?.candidates?.[0]?.content?.parts;
+      answer = Array.isArray(parts)
+        ? parts.map((part: Record<string, unknown>) => typeof part.text === 'string' ? part.text : '').join('\\n').trim()
+        : '';
+      candidate = envelope?.candidates?.[0] ?? {};
+      finishReason = String(candidate?.finishReason ?? 'UNKNOWN');
+      usage = envelope?.usageMetadata ?? {};
+    }
     if (!answer) {
-      const finishReason = envelope?.candidates?.[0]?.finishReason ?? 'UNKNOWN';
       return reply({
-        error: 'Gemini returned no ingredient result. Try a brighter photo with the food separated.',
-        code: 'EMPTY_GEMINI_RESPONSE',
+        error: 'The vision provider returned no ingredient result. Try a brighter photo with the food separated.',
+        code: 'EMPTY_VISION_RESPONSE',
+        provider,
         finishReason,
       }, 502);
     }
 
-    const candidate = envelope?.candidates?.[0];
-    const finishReason = String(candidate?.finishReason ?? 'UNKNOWN');
-    const usage = envelope?.usageMetadata ?? {};
     let parsed: Record<string, unknown>;
     try {
       parsed = parseModelJson(answer);
@@ -282,17 +388,17 @@ Deno.serve(async (req) => {
           parsed = { ingredients: recovered, confidence: 0.5 };
           console.warn('[recognize-ingredients] recovered complete names from truncated JSON', { finishReason, recoveredCount: recovered.length });
         } else {
-          return reply({ error: 'Gemini stopped before completing the ingredient list. Please try again.', code: 'GEMINI_OUTPUT_TRUNCATED', retryable: true, finishReason, usage }, 502);
+          return reply({ error: 'The vision provider stopped before completing the ingredient list. Please try again.', code: 'VISION_OUTPUT_TRUNCATED', retryable: true, provider, finishReason, usage }, 502);
         }
       } else {
-        console.error('[recognize-ingredients] invalid model JSON', { finishReason, detail: parseError instanceof Error ? parseError.message : String(parseError), answerPreview: answer.slice(0, 300) });
-        return reply({ error: 'Gemini returned an incomplete ingredient result. Please try again.', code: 'GEMINI_INVALID_JSON', retryable: true, finishReason, usage }, 502);
+        console.error('[recognize-ingredients] invalid vision JSON', { finishReason, detail: parseError instanceof Error ? parseError.message : String(parseError), answerPreview: answer.slice(0, 300) });
+        return reply({ error: 'The vision provider returned an incomplete ingredient result. Please try again.', code: 'VISION_INVALID_JSON', retryable: true, provider, finishReason, usage }, 502);
       }
     }
     if (!Array.isArray(parsed.ingredients)) {
       console.error('[recognize-ingredients] invalid schema', Object.keys(parsed));
       return reply({
-        error: 'Gemini could not return a valid ingredient list. Please try the photo again.',
+        error: 'The vision provider could not return a valid ingredient list. Please try the photo again.',
         code: 'INVALID_INGREDIENT_SCHEMA',
         retryable: true,
       }, 502);
@@ -319,7 +425,7 @@ Deno.serve(async (req) => {
       ingredients,
       confidence,
       ...(ingredients.length === 0 ? { reason: 'no_food_detected' } : {}),
-      provider: 'google-gemini',
+      provider,
       model,
     });
   } catch (error) {
