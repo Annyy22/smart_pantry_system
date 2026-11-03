@@ -1143,8 +1143,11 @@ class SmartPantryRepository {
     final granted = await _healthConnectService.requestAccess();
     if (!granted) {
       await setHealthConnectEnabled(false);
+      final missing = await _healthConnectService.missingRequiredMetrics();
       throw Exception(
-        'Health Connect permission was not granted. Connect Health Connect and allow the requested permissions.',
+        missing.isEmpty
+            ? 'Health Connect permissions were not granted.'
+            : 'Allow all four Health Connect permissions to continue: ${missing.join(', ')}.',
       );
     }
     await setHealthConnectEnabled(true);
@@ -1158,8 +1161,11 @@ class SmartPantryRepository {
   Future<int> syncHealthConnect() async {
     final granted = await _healthConnectService.requestAccess();
     if (!granted) {
+      final missing = await _healthConnectService.missingRequiredMetrics();
       throw Exception(
-        'No Health Connect read permission is available. Allow at least one data type, then try Sync again.',
+        missing.isEmpty
+            ? 'Health Connect permissions are unavailable. Open Health Connect settings and check access.'
+            : 'Some required Health Connect permissions are missing: ${missing.join(', ')}. Allow all four metrics, then sync again.',
       );
     }
     return _syncHealthData();
