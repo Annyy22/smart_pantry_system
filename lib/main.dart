@@ -95,10 +95,9 @@ class _AuthGateState extends State<AuthGate> {
     required bool recovery,
     required bool signedIn,
   }) {
-    if (!mounted ||
-        (_showRecovery == recovery && _showSignedIn == signedIn)) {
-      return;
-    }
+    if (!mounted) return;
+    // Rebuild even when the recovery screen is already visible: a later
+    // email-link callback changes the verification status shown on the form.
     setState(() {
       _showRecovery = recovery;
       _showSignedIn = signedIn;
