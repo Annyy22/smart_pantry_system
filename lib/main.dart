@@ -95,10 +95,9 @@ class _AuthGateState extends State<AuthGate> {
     required bool recovery,
     required bool signedIn,
   }) {
-    if (!mounted ||
-        (_showRecovery == recovery && _showSignedIn == signedIn)) {
-      return;
-    }
+    if (!mounted) return;
+    // Rebuild even when the recovery screen is already visible: a later
+    // email-link callback changes the verification status shown on the form.
     setState(() {
       _showRecovery = recovery;
       _showSignedIn = signedIn;
@@ -120,8 +119,11 @@ class _AuthGateState extends State<AuthGate> {
     // down inherited dependencies during the password-recovery handoff.
     return IndexedStack(
       index: _showRecovery ? 1 : 0,
-      children: const [
-        AuthScreen(),
+      children: [
+        AuthScreen(
+          onPasswordResetRequested: () =>
+              _setDestination(recovery: true, signedIn: false),
+        ),
         PasswordRecoveryScreen(),
       ],
     );

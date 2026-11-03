@@ -4,10 +4,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../viewmodels/viewmodels.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../widgets/common_widgets.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+  const AuthScreen({this.onPasswordResetRequested, super.key});
+
+  final VoidCallback? onPasswordResetRequested;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -104,7 +107,7 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Enter your email and we will send a secure reset link.',
+              'Enter your email. After sending the reset link, you can enter your new password here immediately. You can verify the reset link from your email before saving.',
             ),
             const SizedBox(height: 20),
             TextField(
@@ -127,8 +130,9 @@ class _AuthScreenState extends State<AuthScreen> {
     final ok = await vm.resetPassword(email);
     if (!mounted) return;
     if (ok) {
+      widget.onPasswordResetRequested?.call();
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Password reset email sent. Check your email to continue.')));
+          .showSnackBar(const SnackBar(content: Text('Reset email sent. Enter your new password below, then verify the email link before saving.')));
     } else {
       showError(context, vm.error);
     }
@@ -246,8 +250,8 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
 
   Future<void> _save() async {
     if (!_key.currentState!.validate()) return;
-    if (Supabase.instance.client.auth.currentSession == null) {
-      showError(context, 'Please open the password reset link from your email first.');
+    if (!context.read<AuthRepository>().isPasswordRecoveryActive) {
+      showError(context, 'Open the reset link in your email to verify your identity. Your entered passwords will stay here; tap Update password again after verification.');
       return;
     }
     final vm = context.read<AuthViewModel>();
@@ -290,9 +294,11 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                               ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          'Your reset link was verified. Enter your new password below.',
-                          style: TextStyle(color: AppColors.muted),
+                        Text(
+                          context.read<AuthRepository>().isPasswordRecoveryActive
+                              ? 'Your email is verified. Set your new password here in Smart Pantry.'
+                              : 'Enter your new password now. You can do this before opening the email; verify the reset link before you tap Update password.',
+                          style: const TextStyle(color: AppColors.muted),
                         ),
                         const SizedBox(height: 20),
                         TextFormField(
