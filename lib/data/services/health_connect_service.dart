@@ -119,6 +119,7 @@ class HealthConnectService {
     await _ensureConfigured();
     final end = DateTime.now();
     final start = end.subtract(const Duration(hours: 24));
+    final sleepStart = end.subtract(const Duration(hours: 36));
     final imports = <HealthImport>[];
     final pointsByType = <HealthDataType, List<HealthDataPoint>>{};
 
@@ -127,9 +128,10 @@ class HealthConnectService {
     for (final type in _types) {
       try {
         if (!await _hasTypeAccess(type)) continue;
+        final isSleepType = type.name.startsWith('SLEEP_');
         final points = await _health.getHealthDataFromTypes(
           types: [type],
-          startTime: start,
+          startTime: isSleepType ? sleepStart : start,
           endTime: end,
         );
         pointsByType[type] = _health.removeDuplicates(points);
