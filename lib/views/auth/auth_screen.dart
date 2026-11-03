@@ -44,12 +44,7 @@ class _AuthScreenState extends State<AuthScreen> {
       });
       showError(context, vm.error);
     } else if (!_isSignUp) {
-      // Navigate immediately after signIn succeeds. Do not rely solely on
-      // an asynchronous auth-stream event to replace the login screen.
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        '/signed-in',
-        (route) => false,
-      );
+      // AuthGate owns route changes and reacts to the Supabase signedIn event.
     } else if (_isSignUp) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -302,6 +297,10 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                         TextFormField(
                           controller: _password,
                           obscureText: _obscure,
+                          keyboardType: TextInputType.visiblePassword,
+                          textInputAction: TextInputAction.next,
+                          enableSuggestions: false,
+                          autocorrect: false,
                           decoration: InputDecoration(
                             labelText: 'New password',
                             suffixIcon: IconButton(
@@ -322,6 +321,10 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
                         TextFormField(
                           controller: _confirmation,
                           obscureText: true,
+                          keyboardType: TextInputType.visiblePassword,
+                          textInputAction: TextInputAction.done,
+                          enableSuggestions: false,
+                          autocorrect: false,
                           decoration: const InputDecoration(
                             labelText: 'Confirm new password',
                           ),
