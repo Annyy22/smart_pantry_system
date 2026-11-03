@@ -1,9 +1,28 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthRepository {
-  AuthRepository(this._client);
+  AuthRepository(this._client) {
+    // Capture recovery events before the widget tree is mounted. Supabase
+    // completes the initial deep-link exchange immediately after initialize.
+    _authSubscription = _client.auth.onAuthStateChange.listen((state) {
+      if (state.event == AuthChangeEvent.passwordRecovery) {
+        _passwordRecoveryActive = true;
+      } else if (state.event == AuthChangeEvent.signedOut) {
+        _passwordRecoveryActive = false;
+      }
+    });
+  }
+
   final SupabaseClient _client;
+  late final StreamSubscription<AuthState> _authSubscription;
+  bool _passwordRecoveryActive = false;
+
+  bool get isPasswordRecoveryActive => _passwordRecoveryActive;
+
+  void dispose() => _authSubscription.cancel();
 
   User? get currentUser => _client.auth.currentUser;
   Stream<AuthState> get authChanges => _client.auth.onAuthStateChange;
@@ -103,6 +122,11 @@ class AuthRepository {
       );
 
   Future<void> updatePassword(String password) async {
+    if (!_passwordRecoveryActive) {
+      throw const AuthException(
+        'Open a valid password recovery link from your email before updating your password.',
+      );
+    }
     await _client.auth.updateUser(UserAttributes(password: password));
   }
 
@@ -118,7 +142,7 @@ class AuthRepository {
       email: email,
       password: currentPassword,
     );
-    await updatePassword(newPassword);
+    await _client.auth.updateUser(UserAttributes(password: newPassword));
   }
 
   Future<void> signOut() => _client.auth.signOut();
