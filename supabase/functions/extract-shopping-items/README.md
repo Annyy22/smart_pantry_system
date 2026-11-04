@@ -1,11 +1,59 @@
 # Voice Shopping List Extraction
 
-Deploy from the repository root:
+This Edge Function converts the final speech transcript from the Flutter Voice Shopping List flow into a validated ingredient preview. The Flutter client invokes the function named `extract-shopping-items`.
+
+## Deploy to the Smart Pantry Supabase project
+
+Run these commands from the repository root:
 
 ```bash
-supabase functions deploy extract-shopping-items
+supabase login
+supabase link --project-ref jgcfonrkmseuvoojbkvi
+supabase functions deploy extract-shopping-items --project-ref jgcfonrkmseuvoojbkvi
+supabase functions list --project-ref jgcfonrkmseuvoojbkvi
 ```
 
-The function uses the existing `GEMINI_API_KEY` Edge Function secret and the Supabase-provided `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` runtime secrets. Keep JWT verification enabled; requests are invoked by the signed-in Flutter client.
+Keep JWT verification enabled. Do not deploy this function with `--no-verify-jwt`; the Flutter app invokes it using the signed-in user's Supabase session.
 
-The function reads the existing `ingredients.name` catalogue as a strict allow-list. Gemini can only return names present in that catalogue; non-food speech and unknown names are discarded. The app previews the extracted items and saves them only after the user confirms.
+## Required Edge Function secrets
+
+The function requires the Gemini API key. Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the Edge Function runtime.
+
+If the function returns `MISSING_SECRETS`, configure the key without committing it to Git:
+
+```bash
+supabase secrets set GEMINI_API_KEY=YOUR_GEMINI_API_KEY --project-ref jgcfonrkmseuvoojbkvi
+```
+
+Never put the actual API key in this repository, app source, or commit history.
+
+## Extraction and save behavior
+
+- Reads the existing `ingredients.name` catalogue as a strict allow-list.
+- Gemini may return only ingredient names present in that catalogue.
+- Ignores greetings, chit-chat, unrelated speech, and non-food products.
+- Supports English, Mandarin Chinese, and Bahasa Malaysia input; output names use the catalogue's English form.
+- Preserves spoken quantities and compatible units, merges duplicate items, and filters low-confidence or invalid results.
+- Returns a preview to Flutter. Items must only be saved to the shopping list after the user confirms **Add Items to Shopping List**.
+
+## Smoke test
+
+With a valid signed-in session, say:
+
+```text
+I want six eggs and two bottles of milk.
+```
+
+Expected extraction preview (assuming Egg and Milk exist in the ingredient catalogue):
+
+- Egg — 6 pieces
+- Milk — 2 bottles
+
+Then confirm the preview in the app and verify that both rows appear in the Shopping List. A successful deployment alone does not prove the complete microphone-to-database flow; test it on the target device.
+
+## Troubleshooting
+
+- `404 NOT_FOUND`: deploy the function to the same Supabase project referenced by the Flutter app.
+- `MISSING_SECRETS`: configure `GEMINI_API_KEY` as shown above.
+- `401` / `403`: confirm the user is signed in and the request includes a current Supabase access token. Keep JWT verification enabled.
+- `AI_PROVIDER_ERROR`: check the Gemini API key, quota, and provider response in Edge Function logs.
