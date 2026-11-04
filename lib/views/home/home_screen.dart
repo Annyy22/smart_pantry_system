@@ -60,6 +60,7 @@ class HomeScreen extends StatelessWidget {
     final recipes = context.watch<RecipeViewModel>();
     final shopping = context.watch<ShoppingViewModel>();
     final health = context.watch<HealthViewModel>();
+    final profile = context.watch<ProfileViewModel>().profile;
     final expiringCount = pantry.items
         .where((item) => item.expiryStatus == ExpiryStatus.expiringSoon)
         .length;
@@ -234,10 +235,17 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 4),
           if (recipes.lastRecommendationRefresh != null)
             Text(
-              'Based on your pantry, health goal and today\'s activity • Recalculated ${DateFormat('d MMM, h:mm a').format(recipes.lastRecommendationRefresh!.toLocal())}',
+              'Recalculated ${DateFormat('d MMM, h:mm a').format(recipes.lastRecommendationRefresh!.toLocal())}',
               style: const TextStyle(color: AppColors.muted, fontSize: 11),
             ),
           const SizedBox(height: 8),
+          _RecommendationContextCard(
+            weather: recipes.weather,
+            health: health,
+            healthConnectEnabled: profile?.healthConnectEnabled == true,
+            healthGoal: profile?.healthGoal ?? 'maintenance',
+          ),
+          const SizedBox(height: 10),
           SizedBox(
             height: 235,
             child: recommendations.isEmpty
@@ -252,7 +260,7 @@ class HomeScreen extends StatelessWidget {
                       final recipe = recommendations[index];
                       return _RecipeCard(
                         recipe: recipe,
-                        reason: recipes.insightFor(recipe)?.reasons.firstOrNull,
+                        reason: recipes.insightFor(recipe)?.reasons.take(3).join(' • '),
                         onTap: () => _openRecipe(context, recipe),
                       );
                     },
@@ -550,6 +558,99 @@ class _QuickAction extends StatelessWidget {
           ),
         ),
       );
+}
+
+class _RecommendationContextCard extends StatelessWidget {
+  const _RecommendationContextCard({
+    required this.weather,
+    required this.health,
+    required this.healthConnectEnabled,
+    required this.healthGoal,
+  });
+
+  final WeatherSnapshot? weather;
+  final HealthViewModel health;
+  final bool healthConnectEnabled;
+  final String healthGoal;
+
+  String _metric(HealthRecord? record, String suffix) {
+    if (record == null) return 'No data';
+    final value = record.value;
+    final shown = value == value.roundToDouble()
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(1);
+    return '$shown $suffix';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = health.latestToday('steps');
+    final calories = health.latestToday('calories_burned');
+    final sleep = health.latestToday('sleep');
+    final hasHealthData = steps != null || calories != null || sleep != null;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.lightbulb_outline, size: 18, color: AppColors.primary),
+                const SizedBox(width: 7),
+                const Expanded(
+                  child: Text(
+                    'Why these recipes are recommended',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 9),
+            if (weather != null)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.wb_cloudy_outlined, size: 17, color: AppColors.primary),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      'Weather • ${weather!.locationName}: ${weather!.condition}, ${weather!.temperatureC.toStringAsFixed(0)}°C, ${weather!.humidityPercent.toStringAsFixed(0)}% humidity. Weather tags and suitable quick/comfort recipes can receive a recommendation boost.',
+                      style: const TextStyle(fontSize: 11, height: 1.35),
+                    ),
+                  ),
+                ],
+              )
+            else
+              const Text(
+                'Weather • Current weather is unavailable, so weather is not influencing this refresh.',
+                style: TextStyle(fontSize: 11, color: AppColors.muted),
+              ),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.favorite_border, size: 17, color: AppColors.primary),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    healthConnectEnabled
+                        ? hasHealthData
+                            ? 'Health Connect • Steps: ${_metric(steps, 'steps')}; burned: ${_metric(calories, 'kcal')}; sleep: ${_metric(sleep, 'h')}. Available signals can influence protein, energy-replenishment and energizing recipe suggestions. Your health goal (${healthGoal.replaceAll('_', ' ')}) is also considered.'
+                            : 'Health Connect is connected, but no measurements are available for today yet. Missing values are not treated as zero. Your health goal (${healthGoal.replaceAll('_', ' ')}) is still considered.'
+                        : 'Health Connect is disconnected. Activity, calories and sleep are not used. Your health goal (${healthGoal.replaceAll('_', ' ')}) still guides recipe suggestions.',
+                    style: const TextStyle(fontSize: 11, height: 1.35),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _RecipeCard extends StatelessWidget {
