@@ -23,6 +23,50 @@ function normalize(value: string): string {
   return aliases[key] ?? key.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+
+const numberWords: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  a: 1, an: 1,
+};
+const fallbackUnits = new Set(['pcs', 'piece', 'pieces', 'g', 'kg', 'ml', 'l', 'bottle', 'bottles', 'carton', 'cartons', 'pack', 'packs', 'bunch', 'bunches', 'dozen', 'item']);
+
+function extractFromTranscript(transcript: string, allowedNames: string[]) {
+  const tokens = transcript.toLowerCase().match(/[a-z]+|\\d+(?:\\.\\d+)?/g) ?? [];
+  const candidates = allowedNames.map((name) => ({
+    name,
+    words: name.toLowerCase().match(/[a-z]+/g) ?? [],
+  })).filter((entry) => entry.words.length > 0)
+    .sort((a, b) => b.words.length - a.words.length || b.name.length - a.name.length);
+  const found = new Map<string, { name: string; quantity: number; unit: string; confidence: number }>();
+
+  for (let i = 0; i < tokens.length; i++) {
+    let match: typeof candidates[number] | undefined;
+    let consumed = 0;
+    for (const candidate of candidates) {
+      const variants = [candidate.words, candidate.words.map((word, index) =>
+        index === candidate.words.length - 1 && !word.endsWith('s') ? word + 's' : word)];
+      const variant = variants.find((words) => words.every((word, offset) => tokens[i + offset] === word));
+      if (variant) { match = candidate; consumed = variant.length; break; }
+    }
+    if (!match) continue;
+
+    const rawQuantity = tokens[i - 1];
+    const quantity = rawQuantity && /^\\d+(?:\\.\\d+)?$/.test(rawQuantity)
+      ? Number(rawQuantity)
+      : numberWords[rawQuantity] ?? 1;
+    if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 10000) continue;
+
+    const possibleUnit = tokens[i + consumed];
+    const unit = possibleUnit && fallbackUnits.has(possibleUnit) ? possibleUnit : 'item';
+    const key = match.name.toLowerCase() + '|' + unit;
+    const previous = found.get(key);
+    if (previous) previous.quantity += quantity;
+    else found.set(key, { name: match.name, quantity, unit, confidence: 1 });
+    i += consumed - 1;
+  }
+  return [...found.values()].slice(0, 20);
+}
+
 function parseObject(raw: string): Record<string, unknown> {
   const clean = raw.trim().replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
   const start = clean.indexOf('{');
@@ -120,6 +164,13 @@ Transcript: ${transcript}`;
           : response.status >= 500
             ? 'AI_PROVIDER_UNAVAILABLE'
             : 'AI_PROVIDER_ERROR';
+      // Keep voice shopping usable during Gemini outages. The fallback only accepts
+      // exact ingredient names (or simple plurals) from the database catalogue.
+      const fallbackItems = extractFromTranscript(transcript, allowedNames);
+      if (fallbackItems.length > 0) {
+        console.warn('[extract-shopping-items] using catalogue-only transcript fallback', code);
+        return reply({ items: fallbackItems, extractionMode: 'catalogue_fallback' });
+      }
       return reply({ error: 'AI extraction is temporarily unavailable. Please try again.', code }, 503);
     }
 
