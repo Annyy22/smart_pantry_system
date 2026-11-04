@@ -31,7 +31,7 @@ const numberWords: Record<string, number> = {
 const fallbackUnits = new Set(['pcs', 'piece', 'pieces', 'g', 'kg', 'ml', 'l', 'bottle', 'bottles', 'carton', 'cartons', 'pack', 'packs', 'bunch', 'bunches', 'dozen', 'item']);
 
 function extractFromTranscript(transcript: string, allowedNames: string[]) {
-  const tokens = transcript.toLowerCase().match(/[a-z]+|\\d+(?:\\.\\d+)?/g) ?? [];
+  const tokens = transcript.toLowerCase().match(/[a-z]+|\d+(?:\.\d+)?/g) ?? [];
   const candidates = allowedNames.map((name) => ({
     name,
     words: name.toLowerCase().match(/[a-z]+/g) ?? [],
@@ -43,15 +43,23 @@ function extractFromTranscript(transcript: string, allowedNames: string[]) {
     let match: typeof candidates[number] | undefined;
     let consumed = 0;
     for (const candidate of candidates) {
-      const variants = [candidate.words, candidate.words.map((word, index) =>
-        index === candidate.words.length - 1 && !word.endsWith('s') ? word + 's' : word)];
+      const lastWord = candidate.words[candidate.words.length - 1];
+      const plural = lastWord === 'tomato' || lastWord === 'potato'
+        ? lastWord + 'es'
+        : lastWord.endsWith('y')
+          ? lastWord.slice(0, -1) + 'ies'
+          : /(?:s|x|ch|sh)$/.test(lastWord) ? lastWord + 'es' : lastWord + 's';
+      const variants = [
+        candidate.words,
+        candidate.words.map((word, index) => index === candidate.words.length - 1 ? plural : word),
+      ];
       const variant = variants.find((words) => words.every((word, offset) => tokens[i + offset] === word));
       if (variant) { match = candidate; consumed = variant.length; break; }
     }
     if (!match) continue;
 
     const rawQuantity = tokens[i - 1];
-    const quantity = rawQuantity && /^\\d+(?:\\.\\d+)?$/.test(rawQuantity)
+    const quantity = rawQuantity && /^\d+(?:\.\d+)?$/.test(rawQuantity)
       ? Number(rawQuantity)
       : numberWords[rawQuantity] ?? 1;
     if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 10000) continue;
