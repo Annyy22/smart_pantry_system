@@ -29,6 +29,9 @@ class RecommendationEngine {
     final restrictions = profile.dietaryRestrictions
         .map((value) => value.trim().toLowerCase())
         .toSet();
+    if (profile.dietaryLifestyle.toLowerCase() == 'vegetarian') {
+      restrictions.add('vegetarian');
+    }
 
     HealthRecord? latestToday(String type) {
       final now = DateTime.now();
@@ -195,6 +198,47 @@ class RecommendationEngine {
         score -= 8;
       }
 
+      if (profile.goals.contains('save_money') && available > 0) {
+        score += match * 8;
+        reasons.add(
+          'Uses ${available} ingredient${available == 1 ? '' : 's'} already in your pantry, reducing extra purchases',
+        );
+      }
+      if (profile.goals.contains('learn_to_cook') &&
+          (recipe.difficulty.toLowerCase() == 'easy' ||
+              recipe.difficulty.toLowerCase() == 'beginner')) {
+        score += 6;
+        reasons.add('Beginner-friendly recipe for your learn-to-cook goal');
+      }
+      if (profile.goals.contains('eat_healthier') &&
+          ((recipe.calories != null && recipe.calories! <= 500) ||
+              (recipe.protein ?? 0) >= 20 ||
+              tags.contains('balanced'))) {
+        score += 6;
+        reasons.add('Matches your eat-healthier goal');
+      }
+
+      final spiceTags = tags;
+      if (profile.spiceLevel == 'mild' &&
+          spiceTags.any((tag) => {'mild', 'non-spicy', 'not-spicy'}.contains(tag))) {
+        score += 3;
+        reasons.add('Matches your mild-spice preference');
+      } else if (profile.spiceLevel == 'hot' &&
+          spiceTags.any((tag) => {'hot', 'spicy', 'very-spicy'}.contains(tag))) {
+        score += 3;
+        reasons.add('Matches your hot-spice preference');
+      }
+      if (profile.oilLevel == 'low' &&
+          (tags.contains('low-oil') || tags.contains('low-fat'))) {
+        score += 3;
+        reasons.add('Matches your low-oil preference');
+      }
+      if (profile.saltLevel == 'low' &&
+          (tags.contains('low-sodium') || tags.contains('low-salt'))) {
+        score += 3;
+        reasons.add('Matches your low-salt preference');
+      }
+
       if (profile.healthGoal == 'weight_loss' &&
           recipe.calories != null &&
           recipe.calories! <= 500) {
@@ -248,13 +292,15 @@ class RecommendationEngine {
           reasons.add(
             'Matches ${weather.condition.toLowerCase()} weather at ${weather.temperatureC.toStringAsFixed(0)}°C',
           );
-        } else if (warm && totalMinutes <= 30) {
+        }
+        if (warm && totalMinutes > 0 && totalMinutes <= 30) {
           score += 4;
           reasons.add(
             'Quick $totalMinutes-minute option for ${weather.temperatureC.toStringAsFixed(0)}°C weather',
           );
-        } else if ((rainy || weather.temperatureC < 24) &&
-            recipe.mealType == 'dinner') {
+        }
+        if ((rainy || weather.temperatureC < 24) &&
+            recipe.mealType.toLowerCase() == 'dinner') {
           score += 4;
           reasons.add(
             'Comforting dinner for ${rainy ? 'rainy' : 'cool'} weather',
