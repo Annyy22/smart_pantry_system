@@ -276,35 +276,63 @@ class RecommendationEngine {
       }
 
       if (weather != null) {
-        final condition = weather.condition.toLowerCase();
-        final rainy =
-            condition.contains('rain') || condition.contains('drizzle');
-        final warm = weather.temperatureC >= 28;
-        final weatherWords = {
-          condition,
-          warm ? 'hot' : 'cool',
-          rainy ? 'rainy' : '',
+        // Derive weather conditions from the live snapshot, then compare them
+        // only with explicit recipe.weatherTags. Cooking time and meal type
+        // must not be treated as evidence that a recipe suits the weather.
+        final condition = weather.condition.trim().toLowerCase();
+        final weatherCategories = <String>{};
+
+        if (condition.contains('rain') ||
+            condition.contains('drizzle') ||
+            condition.contains('thunderstorm') ||
+            condition.contains('shower')) {
+          weatherCategories.add('rainy');
+        }
+        if (weather.temperatureC >= 28) weatherCategories.add('hot');
+        if (weather.temperatureC <= 22) weatherCategories.add('cool');
+        if (weather.humidityPercent >= 75) weatherCategories.add('humid');
+        if (condition.contains('sun') || condition.contains('clear')) {
+          weatherCategories.add('sunny');
+        }
+        if (condition.contains('cloud') || condition.contains('overcast')) {
+          weatherCategories.add('cloudy');
+        }
+        if (condition.contains('wind')) weatherCategories.add('windy');
+
+        final recipeWeatherTags = recipe.weatherTags
+            .map((value) => value
+                .trim()
+                .toLowerCase()
+                .replaceAll(RegExp(r'[_\\s]+'), '-'))
+            .where((value) => value.isNotEmpty)
+            .toSet();
+
+        const weatherTagAliases = <String, Set<String>>{
+          'rainy': {'rainy', 'rain', 'rainy-weather', 'rain-weather'},
+          'hot': {'hot', 'warm', 'hot-weather', 'warm-weather'},
+          'cool': {'cool', 'cold', 'cool-weather', 'cold-weather'},
+          'humid': {'humid', 'humidity', 'humid-weather', 'high-humidity'},
+          'sunny': {'sunny', 'sun', 'sunny-weather', 'clear-weather'},
+          'cloudy': {'cloudy', 'cloud', 'overcast', 'cloudy-weather'},
+          'windy': {'windy', 'wind', 'windy-weather'},
         };
-        if (recipe.weatherTags
-            .map((value) => value.toLowerCase())
-            .any(weatherWords.contains)) {
-          score += 8;
-          reasons.add(
-            'Matches ${weather.condition.toLowerCase()} weather at ${weather.temperatureC.toStringAsFixed(0)}°C',
-          );
-        }
-        if (warm && totalMinutes > 0 && totalMinutes <= 30) {
-          score += 4;
-          reasons.add(
-            'Quick $totalMinutes-minute option for ${weather.temperatureC.toStringAsFixed(0)}°C weather',
-          );
-        }
-        if ((rainy || weather.temperatureC < 24) &&
-            recipe.mealType.toLowerCase() == 'dinner') {
-          score += 4;
-          reasons.add(
-            'Comforting dinner for ${rainy ? 'rainy' : 'cool'} weather',
-          );
+
+        for (final category in weatherCategories) {
+          final aliases = weatherTagAliases[category] ?? {category};
+          if (recipeWeatherTags.any(aliases.contains)) {
+            score += 8;
+            final label = switch (category) {
+              'rainy' => 'rainy weather',
+              'hot' => 'hot weather (28°C or above)',
+              'cool' => 'cool weather (22°C or below)',
+              'humid' => 'humid weather (75% humidity or above)',
+              'sunny' => 'sunny weather',
+              'cloudy' => 'cloudy weather',
+              'windy' => 'windy weather',
+              _ => '$category weather',
+            };
+            reasons.add('Tagged as suitable for $label');
+          }
         }
       }
 
