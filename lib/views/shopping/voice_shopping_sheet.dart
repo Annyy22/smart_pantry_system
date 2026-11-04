@@ -147,18 +147,19 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
       _status = 'Adding confirmed items…';
     });
     final vm = context.read<ShoppingViewModel>();
+    final total = _drafts.length;
     var saved = 0;
-    for (final item in _drafts) {
+    for (final item in List<_VoiceItemDraft>.from(_drafts)) {
       final ok = await vm.add(item.name, item.quantity, item.unit);
       if (!ok) break;
       saved++;
     }
     if (!mounted) return;
-    setState(() => _processing = false);
-    if (saved > 0 && saved < _drafts.length) {
-      setState(() => _drafts.removeRange(0, saved));
-    }
-    if (saved == _drafts.length || (saved > 0 && _drafts.isEmpty)) {
+    setState(() {
+      _processing = false;
+      if (saved > 0 && saved < total) _drafts.removeRange(0, saved);
+    });
+    if (saved == total) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('$saved item(s) added to your shopping list.')),
