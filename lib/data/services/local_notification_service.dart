@@ -44,7 +44,7 @@ class LocalNotificationService {
     if (age.isNegative || age > const Duration(minutes: 3)) return;
 
     final compactId = notification.id.replaceAll('-', '');
-    final id = int.tryParse(compactId.substring(0, 8), radix: 16) ?? 1;
+    final id = (int.tryParse(compactId.substring(0, 8), radix: 16) ?? 1) & 0x7fffffff;
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
         'pantry_expiry_alerts',
