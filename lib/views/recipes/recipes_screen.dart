@@ -711,6 +711,58 @@ class _RecipeTile extends StatelessWidget {
   final Recipe recipe;
   final RecommendationInsight? insight;
 
+  void _showRecommendationDetails(BuildContext context) {
+    final reasons = insight?.reasons ?? const <String>[];
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.paper,
+        title: Text('Why ${recipe.title} is recommended'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                insight == null
+                    ? 'A recommendation explanation is not available yet. Refresh recommendations and try again.'
+                    : 'Recommendation score: ${insight!.score.toStringAsFixed(0)} / 100',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 10),
+              if (reasons.isEmpty)
+                const Text('No matching profile or context factors were recorded for this recipe.')
+              else
+                for (final reason in reasons)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.check_circle_outline, size: 17, color: AppColors.green),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(reason)),
+                      ],
+                    ),
+                  ),
+              const SizedBox(height: 8),
+              const Text(
+                'Only matched factors are listed. Estimated RM savings and cooking-style preferences without recipe tags cannot yet be measured reliably.',
+                style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.35),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _toggleLike(BuildContext context) async {
     final vm = context.read<RecipeLibraryViewModel>();
     final ok = await vm.toggleLiked(recipe.id);
@@ -870,6 +922,20 @@ class _RecipeTile extends StatelessWidget {
                           fontSize: 10,
                         ),
                       ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => _showRecommendationDetails(context),
+                        icon: const Icon(Icons.help_outline, size: 14),
+                        label: const Text('Why recommended?'),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
                   ] else
                     Text(
                       recipe.description.isEmpty
