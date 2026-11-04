@@ -126,6 +126,24 @@ class AuthViewModel extends LoadableViewModel {
   // authentication/email operation in flight at a time so a single user
   // action can never fan out into multiple signup/recovery email requests.
   bool _authRequestInFlight = false;
+  DateTime? _lastEmailRequestAt;
+
+  Future<bool> _runEmailRequest(Future<void> Function() action) async {
+    final lastRequest = _lastEmailRequestAt;
+    if (lastRequest != null) {
+      final remaining = const Duration(seconds: 60) -
+          DateTime.now().difference(lastRequest);
+      if (remaining > Duration.zero) {
+        error =
+            'Please wait ${remaining.inSeconds + 1} seconds before requesting another email.';
+        notifyListeners();
+        return false;
+      }
+    }
+    if (_authRequestInFlight) return false;
+    _lastEmailRequestAt = DateTime.now();
+    return _runAuthRequest(action);
+  }
 
   Future<bool> _runAuthRequest(Future<void> Function() action) async {
     if (_authRequestInFlight) return false;
@@ -150,13 +168,13 @@ class AuthViewModel extends LoadableViewModel {
       );
 
   Future<bool> resetPassword(String email) =>
-      _runAuthRequest(() => _repository.sendPasswordReset(email));
+      _runEmailRequest(() => _repository.sendPasswordReset(email));
 
   Future<bool> verifyPasswordResetOtp(String email, String token) =>
       _runAuthRequest(() => _repository.verifyPasswordResetOtp(email, token));
 
   Future<bool> resendConfirmation(String email) =>
-      _runAuthRequest(() => _repository.resendConfirmation(email));
+      _runEmailRequest(() => _repository.resendConfirmation(email));
 
   Future<bool> updateRecoveredPassword(String newPassword) =>
       _runAuthRequest(() => _repository.updatePassword(newPassword));
