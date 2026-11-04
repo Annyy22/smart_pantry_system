@@ -117,7 +117,10 @@ class AuthRepository {
 
   /// Sends a recovery email whose Supabase template displays the one-time code.
   Future<void> sendPasswordReset(String email) => _client.auth
-      .resetPasswordForEmail(_canonicalEmail(email));
+      .resetPasswordForEmail(
+        _canonicalEmail(email),
+        redirectTo: _emailRedirectTo,
+      );
 
   /// Verifies the recovery OTP and establishes the restricted password-recovery session.
   Future<void> verifyPasswordResetOtp(String email, String token) async {
