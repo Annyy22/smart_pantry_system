@@ -922,20 +922,6 @@ class _RecipeTile extends StatelessWidget {
                           fontSize: 10,
                         ),
                       ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: () => _showRecommendationDetails(context),
-                        icon: const Icon(Icons.help_outline, size: 14),
-                        label: const Text('Why recommended?'),
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
                   ] else
                     Text(
                       recipe.description.isEmpty
@@ -948,6 +934,20 @@ class _RecipeTile extends StatelessWidget {
                         fontSize: 12,
                       ),
                     ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => _showRecommendationDetails(context),
+                      icon: const Icon(Icons.help_outline, size: 14),
+                      label: const Text('Why recommended?'),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 3),
                   Row(
                     children: [
