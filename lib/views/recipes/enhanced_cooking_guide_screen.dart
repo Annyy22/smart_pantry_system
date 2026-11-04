@@ -138,20 +138,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     });
   }
 
-  List<RecipeIngredient> get _mentionedIngredients {
-    final instruction = _normaliseIngredient(_instruction);
-    final matches = _recipe.ingredients.where((ingredient) {
-      final searchableName = '${ingredient.name} ${ingredient.note ?? ''}';
-      return _stepMentionsIngredient(instruction, searchableName);
-    }).toList()
-      ..sort((a, b) => b.name.length.compareTo(a.name.length));
-    if (matches.isNotEmpty) return matches;
-
-    // Never attach an unrelated ingredient just to fill the illustration.
-    // If a step uses a pronoun or ambiguous wording, omit ingredient chips.
-    return const <RecipeIngredient>[];
-  }
-
   Future<void> _deductPantryIngredients() async {
     final pantry = context.read<PantryViewModel>();
     await pantry.load();
