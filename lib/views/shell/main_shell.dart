@@ -54,7 +54,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           if (!recentHistory.isLoading) recentHistory.load(),
           if (!history.isLoading) history.load(),
           if (!health.isLoading) health.load(),
-          if (!notifications.isLoading) notifications.load(generate: false),
+          if (!notifications.isLoading) notifications.load(generate: true),
         ]);
         await recipes.refreshRecommendations(
           refreshCatalogue: refreshCatalogue,
