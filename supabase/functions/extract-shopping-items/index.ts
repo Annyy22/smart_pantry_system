@@ -78,15 +78,16 @@ Rules:
 Return strict JSON: { "items": [{ "name": string, "quantity": number, "unit": string, "confidence": number }] }.
 Transcript: ${transcript}`;
 
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0,
-          responseMimeType: 'application/json',
-          responseJsonSchema: {
+        model: 'gemini-3.8-flash',
+        input: prompt,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
             type: 'object',
             properties: {
               items: {
@@ -105,18 +106,34 @@ Transcript: ${transcript}`;
             },
             required: ['items'],
           },
-          maxOutputTokens: 1200,
         },
+        generation_config: { max_output_tokens: 1200 },
       }),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(20000),
     });
     if (!response.ok) {
-      console.error('[extract-shopping-items] Gemini error', response.status, (await response.text()).slice(0, 500));
-      return reply({ error: 'AI extraction is temporarily unavailable. Please try again.', code: 'AI_PROVIDER_ERROR' }, 503);
+      const providerError = (await response.text()).slice(0, 1000);
+      console.error('[extract-shopping-items] Gemini Interactions API error', response.status, providerError);
+      const code = response.status === 404
+        ? 'AI_MODEL_UNAVAILABLE'
+        : response.status === 429
+          ? 'AI_RATE_LIMITED'
+          : 'AI_PROVIDER_ERROR';
+      return reply({ error: 'AI extraction is temporarily unavailable. Please try again.', code }, 503);
     }
 
     const envelope = await response.json();
-    const answer = envelope?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? '').join('') ?? '';
+    const interactionText = Array.isArray(envelope?.steps)
+      ? envelope.steps
+          .filter((step: { type?: string }) => step?.type === 'model_output')
+          .flatMap((step: { content?: Array<{ type?: string; text?: string }> }) => Array.isArray(step.content) ? step.content : [])
+          .filter((part: { type?: string; text?: string }) => part?.type === 'text' && typeof part.text === 'string')
+          .map((part: { text?: string }) => part.text ?? '')
+          .join('')
+      : '';
+    const answer = typeof envelope?.output_text === 'string'
+      ? envelope.output_text
+      : interactionText || envelope?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? '').join('') ?? '';
     if (!answer) return reply({ items: [] });
 
     const parsed = parseObject(answer);
