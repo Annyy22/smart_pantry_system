@@ -17,7 +17,7 @@ Keep JWT verification enabled. Do not deploy this function with `--no-verify-jwt
 
 ## Required Edge Function secrets
 
-The function requires the Gemini API key. Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the Edge Function runtime.
+The function requires the Gemini API key and currently calls the stable `gemini-3.8-flash` model through the Gemini `generateContent` REST endpoint with JSON structured output. Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the Edge Function runtime.
 
 If the function returns `MISSING_SECRETS`, configure the key without committing it to Git:
 
@@ -32,7 +32,7 @@ Never put the actual API key in this repository, app source, or commit history.
 - Reads the existing `ingredients.name` catalogue as a strict allow-list.
 - Gemini may return only ingredient names present in that catalogue.
 - Ignores greetings, chit-chat, unrelated speech, and non-food products.
-- Supports English, Mandarin Chinese, and Bahasa Malaysia input; output names use the catalogue's English form.
+- Accepts English speech only. The Flutter speech recognizer is locked to an installed English locale, and the Edge Function instructs Gemini to reject non-English transcripts.
 - Preserves spoken quantities and compatible units, merges duplicate items, and filters low-confidence or invalid results.
 - Returns a preview to Flutter. Items must only be saved to the shopping list after the user confirms **Add Items to Shopping List**.
 
