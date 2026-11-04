@@ -587,7 +587,8 @@ class _RecommendationContextCard extends StatelessWidget {
     final steps = health.latestToday('steps');
     final calories = health.latestToday('calories_burned');
     final sleep = health.latestToday('sleep');
-    final hasHealthData = steps != null || calories != null || sleep != null;
+    final heartRate = health.latestToday('heart_rate');
+    final hasHealthData = steps != null || calories != null || sleep != null || heartRate != null;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -617,7 +618,7 @@ class _RecommendationContextCard extends StatelessWidget {
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(
-                      'Weather • ${weather!.locationName}: ${weather!.condition}, ${weather!.temperatureC.toStringAsFixed(0)}°C, ${weather!.humidityPercent.toStringAsFixed(0)}% humidity. Weather tags and suitable quick/comfort recipes can receive a recommendation boost.',
+                      'Weather • ${weather!.locationName}: ${weather!.condition}, ${weather!.temperatureC.toStringAsFixed(0)}°C, ${weather!.humidityPercent.toStringAsFixed(0)}% humidity. Matching weather tags add 8 points; at 28°C or above, a recipe taking 30 minutes or less can add 4; rainy/cool-weather dinners can add 4.',
                       style: const TextStyle(fontSize: 11, height: 1.35),
                     ),
                   ),
@@ -638,7 +639,7 @@ class _RecommendationContextCard extends StatelessWidget {
                   child: Text(
                     healthConnectEnabled
                         ? hasHealthData
-                            ? 'Health Connect • Steps: ${_metric(steps, 'steps')}; burned: ${_metric(calories, 'kcal')}; sleep: ${_metric(sleep, 'h')}. Available signals can influence protein, energy-replenishment and energizing recipe suggestions. Your health goal (${healthGoal.replaceAll('_', ' ')}) is also considered.'
+                            ? 'Health Connect • Steps: ${_metric(steps, 'steps')}; burned: ${_metric(calories, 'kcal')}; sleep: ${_metric(sleep, 'h')}; heart rate: ${_metric(heartRate, 'bpm')}. Rules: 8,000+ steps plus 20g+ protein adds 6; 400+ kcal burned plus a 600+ kcal recipe adds 4; under 6 hours sleep plus an energizing tag adds 5. Heart rate is displayed but does not change recipe scores. Your ${healthGoal.replaceAll('_', ' ')} goal is also considered.'
                             : 'Health Connect is connected, but no measurements are available for today yet. Missing values are not treated as zero. Your health goal (${healthGoal.replaceAll('_', ' ')}) is still considered.'
                         : 'Health Connect is disconnected. Activity, calories and sleep are not used. Your health goal (${healthGoal.replaceAll('_', ' ')}) still guides recipe suggestions.',
                     style: const TextStyle(fontSize: 11, height: 1.35),
