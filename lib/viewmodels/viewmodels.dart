@@ -314,6 +314,18 @@ class PantryViewModel extends LoadableViewModel {
       guard(() => _repository.recognizeIngredient(bytes, mimeType));
 }
 
+class VoiceShoppingItemResult {
+  const VoiceShoppingItemResult({
+    required this.name,
+    required this.quantity,
+    required this.unit,
+  });
+
+  final String name;
+  final double quantity;
+  final String unit;
+}
+
 class ShoppingViewModel extends LoadableViewModel {
   ShoppingViewModel(this._repository);
   final SmartPantryRepository _repository;
@@ -347,6 +359,39 @@ class ShoppingViewModel extends LoadableViewModel {
     if (!succeeded) return false;
     await load();
     return true;
+  }
+
+  Future<List<VoiceShoppingItemResult>> extractVoiceItems(
+    String transcript,
+  ) async {
+    final response = await Supabase.instance.client.functions.invoke(
+      'extract-shopping-items',
+      body: {'transcript': transcript},
+    );
+    if (response.status < 200 || response.status >= 300) {
+      final data = response.data;
+      final message = data is Map
+          ? (data['error']?.toString() ?? 'AI voice extraction failed.')
+          : 'AI voice extraction failed.';
+      throw Exception(message);
+    }
+
+    final data = response.data;
+    if (data is! Map || data['items'] is! List) return const [];
+    final results = <VoiceShoppingItemResult>[];
+    for (final raw in data['items'] as List) {
+      if (raw is! Map || raw['name'] is! String) continue;
+      final name = (raw['name'] as String).trim();
+      final quantity = (raw['quantity'] as num?)?.toDouble() ?? 1;
+      final unit = (raw['unit'] as String?)?.trim() ?? 'item';
+      if (name.isEmpty || quantity <= 0 || quantity > 10000) continue;
+      results.add(VoiceShoppingItemResult(
+        name: name,
+        quantity: quantity,
+        unit: unit.isEmpty ? 'item' : unit,
+      ));
+    }
+    return results;
   }
 
   Future<bool> edit(ShoppingItem item) async {
