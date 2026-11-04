@@ -53,28 +53,6 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
       ..repeat();
   }
 
-  Widget _fallbackIllustration(
-    String instruction,
-    CulinaryStepPlan plan,
-  ) {
-    final ingredient = plan.ingredients.isEmpty ? null : plan.ingredients.first;
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) => CustomPaint(
-        painter: CookingActionPainter(
-          progress: _controller.value,
-          action: plan.action,
-          instruction: instruction,
-          ingredientName: ingredient?.name,
-          ingredientQuantity: ingredient?.quantity,
-          ingredientUnit: ingredient?.unit,
-          foodState: plan.foodState,
-        ),
-        child: const SizedBox.expand(),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final instructions = widget.recipe.instructions;
