@@ -159,7 +159,7 @@ class AuthViewModel extends LoadableViewModel {
       _runAuthRequest(() => _repository.signIn(email, password));
 
   Future<bool> signUp(String name, String email, String password) =>
-      _runAuthRequest(
+      _runEmailRequest(
         () => _repository.signUp(
           email: email,
           password: password,
