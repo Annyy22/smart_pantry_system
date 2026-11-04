@@ -96,8 +96,8 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const geminiKey = Deno.env.get('GEMINI_API_KEY');
-    if (!supabaseUrl || !serviceKey || !geminiKey) {
-      return reply({ error: 'Configure SUPABASE_SERVICE_ROLE_KEY and GEMINI_API_KEY in Edge Function secrets.', code: 'MISSING_SECRETS' }, 503);
+    if (!supabaseUrl || !serviceKey) {
+      return reply({ error: 'Configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Edge Function secrets.', code: 'MISSING_SECRETS' }, 503);
     }
 
     // The ingredient catalogue is the allow-list. The model cannot add arbitrary nouns.
@@ -112,6 +112,17 @@ Deno.serve(async (req) => {
       .map((row: { name?: unknown }) => typeof row.name === 'string' ? normalize(row.name) : '')
       .filter((name: string) => name.length > 1))].slice(0, 2500);
     if (allowedNames.length === 0) return reply({ items: [], reason: 'empty_ingredient_catalogue' });
+
+    // Gemini is optional for simple voice shopping requests. A missing or unavailable
+    // provider must not block exact catalogue matches from being added.
+    if (!geminiKey) {
+      const fallbackItems = extractFromTranscript(transcript, allowedNames);
+      if (fallbackItems.length > 0) {
+        console.warn('[extract-shopping-items] Gemini key missing; using catalogue fallback');
+        return reply({ items: fallbackItems, extractionMode: 'catalogue_fallback' });
+      }
+      return reply({ error: 'AI extraction is not configured and no catalogue ingredient was recognized.', code: 'AI_NOT_CONFIGURED' }, 503);
+    }
 
     const prompt = `You extract grocery ingredients from a short spoken shopping request.
 Only select ingredient names from this exact allowed catalogue:
