@@ -6,9 +6,7 @@ class RecommendationHelpButton extends StatelessWidget {
   const RecommendationHelpButton({super.key});
 
   @override
-  Widget build(BuildContext context) => IconButton(
-        tooltip: 'How recommendations work',
-        visualDensity: VisualDensity.compact,
+  Widget build(BuildContext context) => TextButton.icon(
         onPressed: () => showDialog<void>(
           context: context,
           builder: (dialogContext) => AlertDialog(
@@ -85,7 +83,12 @@ class RecommendationHelpButton extends StatelessWidget {
             ],
           ),
         ),
-        icon: const Icon(Icons.help_outline, color: AppColors.primary),
+        icon: const Icon(Icons.help_outline, size: 18),
+        label: const Text('How it works'),
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        ),
       );
 }
 
