@@ -1226,10 +1226,16 @@ class _PantryItemFormState extends State<PantryItemForm> {
         DateTime(date.year, date.month, date.day, time.hour, time.minute);
     setState(() {
       if (expiry) {
+        // A manually selected package expiry date is authoritative.
         _expiryDate = value;
         _autoTrackExpiry = false;
       } else {
         _purchaseDate = value;
+        // Recalculate the linked expiry estimate whenever the purchase date
+        // changes while automatic tracking is enabled.
+        if (_autoTrackExpiry) {
+          _expiryDate = _pantryEstimatedExpiry(_name.text, value);
+        }
       }
     });
   }
@@ -1460,7 +1466,7 @@ class _PantryItemFormState extends State<PantryItemForm> {
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: const Text(
-                  'Estimate a shelf life from the ingredient name when no expiry date is entered.',
+                  'Expiry is recalculated from the latest purchase date and estimated shelf life. Turn this off to enter a package expiry date manually.',
                   style: TextStyle(fontSize: 12, color: AppColors.muted),
                 ),
                 onChanged: (enabled) => setState(() {
@@ -1482,8 +1488,8 @@ class _PantryItemFormState extends State<PantryItemForm> {
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     _estimatedExpiryDate == null
-                        ? 'Expiry will be estimated when a supported ingredient and purchase date are available.'
-                        : 'An expiry estimate is available. Verify it against the package label.',
+                        ? 'No estimate is available for this ingredient. Enter the expiry date manually.'
+                        : 'Estimated expiry: ${DateFormat('d MMM yyyy').format(_estimatedExpiryDate!.toLocal())}. This date updates when you change the purchase date.',
                     style: const TextStyle(fontSize: 11, color: AppColors.muted),
                   ),
                 ),
