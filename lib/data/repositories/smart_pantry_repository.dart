@@ -1254,7 +1254,7 @@ class SmartPantryRepository {
     }
     try {
       final current = await _weatherService.fetchCurrentWeather();
-      if (current == null) return getLatestWeather();
+      if (current == null) return await getLatestWeather();
       final inserted = await _client
           .from('weather_data')
           .insert({
