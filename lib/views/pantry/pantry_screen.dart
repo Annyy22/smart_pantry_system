@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -26,6 +27,7 @@ class PantryScreen extends StatefulWidget {
 class _PantryScreenState extends State<PantryScreen> {
   bool _autoTrackExpiry = true;
   bool _expiryPreferenceLoaded = false;
+  bool _scanInProgress = false;
 
   @override
   void initState() {
@@ -37,6 +39,7 @@ class _PantryScreenState extends State<PantryScreen> {
       final profile = context.read<ProfileViewModel>();
       if (profile.profile == null && !profile.isLoading) profile.load();
       if (widget.autoStartScan) _scan(context, directCamera: true);
+      _recoverLostPickerData();
     });
   }
 
@@ -253,104 +256,167 @@ class _PantryScreenState extends State<PantryScreen> {
     }
   }
 
+  Future<void> _recoverLostPickerData() async {
+    try {
+      final response = await ImagePicker().retrieveLostData();
+      final files = response.files;
+      if (!mounted || files == null || files.isEmpty) return;
+      await _processPickedImage(files.first);
+    } catch (error) {
+      debugPrint('Could not recover the interrupted Pantry photo: $error');
+    }
+  }
+
   Future<void> _scan(BuildContext context, {bool directCamera = false}) async {
-    final source = directCamera
-        ? ImageSource.camera
-        : await showModalBottomSheet<ImageSource>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Wrap(
-          children: [
-            const ListTile(
-              title: Text(
-                'AI Ingredient Scan',
-                style: TextStyle(fontWeight: FontWeight.w800),
+    if (_scanInProgress) return;
+    _scanInProgress = true;
+    try {
+      final source = directCamera
+          ? ImageSource.camera
+          : await showModalBottomSheet<ImageSource>(
+              context: context,
+              showDragHandle: true,
+              builder: (context) => SafeArea(
+                child: Wrap(
+                  children: [
+                    const ListTile(
+                      title: Text(
+                        'AI Ingredient Scan',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: Text(
+                        'Take a photo of your groceries. AI will identify visible food items for you to review.',
+                      ),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.camera_alt_outlined),
+                      title: const Text('Take a photo'),
+                      onTap: () => Navigator.pop(context, ImageSource.camera),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.photo_library_outlined),
+                      title: const Text('Choose from gallery'),
+                      onTap: () => Navigator.pop(context, ImageSource.gallery),
+                    ),
+                  ],
+                ),
               ),
-              subtitle: Text(
-                'Take a photo of your groceries. AI will identify visible food items for you to review.',
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.camera_alt_outlined),
-              title: const Text('Take a photo'),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from gallery'),
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (source == null) {
-      _closeScanOnly(context);
-      return;
-    }
-
-    final image =
-        await ImagePicker().pickImage(source: source, imageQuality: 80);
-    if (image == null || !context.mounted) {
-      _closeScanOnly(context);
-      return;
-    }
-
-    final vm = context.read<PantryViewModel>();
-    final recognized = await vm.recognize(
-      await image.readAsBytes(),
-      image.mimeType ?? 'image/jpeg',
-    );
-    if (!context.mounted) return;
-
-    if (recognized == null || recognized.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            vm.error ??
-                'AI could not identify any food in this photo. Try a clearer photo.',
-          ),
-        ),
-      );
-      _closeScanOnly(context);
-      return;
-    }
-
-    final selected = await _reviewScanResults(
-      context,
-      recognized,
-      image.name,
-    );
-    if (!context.mounted || selected == null || selected.isEmpty) {
-      _closeScanOnly(context);
-      return;
-    }
-
-    var savedCount = 0;
-    for (final name in selected) {
-      final item = _scanDefaults(name, image.name);
-      if (await vm.save(item, isNew: true)) {
-        savedCount++;
+            );
+      if (source == null) {
+        _closeScanOnly(context);
+        return;
       }
-    }
 
-    if (!context.mounted) return;
-    if (savedCount > 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '$savedCount ${savedCount == 1 ? 'item' : 'items'} added to your pantry. You can edit quantity or expiry anytime.',
-          ),
-        ),
+      final image = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 80,
+        requestFullMetadata: false,
       );
-      context.read<RecipeViewModel>().refreshRecommendations();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(vm.error ?? 'Could not save the scanned items.')),
-      );
+      if (image == null || !mounted) {
+        _closeScanOnly(context);
+        return;
+      }
+      await _processPickedImage(image);
+    } on PlatformException catch (error) {
+      if (mounted) {
+        final message = error.code == 'camera_access_denied'
+            ? 'Camera permission is denied. Allow Smart Pantry to use the camera in Android Settings.'
+            : error.code == 'photo_access_denied'
+                ? 'Photo access is denied. Allow Smart Pantry to access photos in Android Settings.'
+                : 'Could not open the camera or photo gallery. Please try again.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      }
+      _closeScanOnly(context);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Pantry photo scan failed: $error')),
+        );
+      }
+      _closeScanOnly(context);
+    } finally {
+      _scanInProgress = false;
     }
-    _closeScanOnly(context);
+  }
+
+  Future<void> _processPickedImage(XFile image) async {
+    if (!mounted) return;
+    final vm = context.read<PantryViewModel>();
+    try {
+      final bytes = await image.readAsBytes();
+      if (bytes.isEmpty) {
+        throw const FormatException('The selected photo is empty. Please choose another photo.');
+      }
+      if (bytes.length > 9 * 1024 * 1024) {
+        throw const FormatException('This photo is too large. Choose a smaller photo and try again.');
+      }
+      final mimeType = image.mimeType ??
+          switch (image.name.split('.').last.toLowerCase()) {
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            'heic' || 'heif' => 'image/heic',
+            'gif' => 'image/gif',
+            _ => 'image/jpeg',
+          };
+
+      final recognized = await vm.recognize(bytes, mimeType);
+      if (!mounted) return;
+      if (recognized == null || recognized.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              vm.error ??
+                  'AI could not identify any food in this photo. Try a clearer photo.',
+            ),
+          ),
+        );
+        _closeScanOnly(context);
+        return;
+      }
+
+      final selected = await _reviewScanResults(
+        context,
+        recognized,
+        image.name,
+      );
+      if (!mounted || selected == null || selected.isEmpty) {
+        _closeScanOnly(context);
+        return;
+      }
+
+      var savedCount = 0;
+      for (final name in selected) {
+        final item = _scanDefaults(name, image.name);
+        if (await vm.save(item, isNew: true)) savedCount++;
+      }
+
+      if (!mounted) return;
+      if (savedCount > 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '$savedCount ${savedCount == 1 ? 'item' : 'items'} added to your pantry. You can edit quantity or expiry anytime.',
+            ),
+          ),
+        );
+        context.read<RecipeViewModel>().refreshRecommendations();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(vm.error ?? 'Could not save the scanned items.')),
+        );
+      }
+      _closeScanOnly(context);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not process this photo: $error')),
+      );
+      _closeScanOnly(context);
+    }
   }
 
   Future<List<String>?> _reviewScanResults(
