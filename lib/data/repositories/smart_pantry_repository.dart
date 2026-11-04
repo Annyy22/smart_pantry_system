@@ -489,7 +489,7 @@ class SmartPantryRepository {
         },
       ),
     ).timeout(
-      const Duration(seconds: 35),
+      const Duration(seconds: 50),
       onTimeout: () => throw TimeoutException(
         'Food recognition is taking longer than expected. Please try again.',
       ),
