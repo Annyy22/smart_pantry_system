@@ -7,6 +7,7 @@ import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
+import 'voice_shopping_sheet.dart';
 
 class ShoppingScreen extends StatefulWidget {
   const ShoppingScreen({super.key});
@@ -45,6 +46,20 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
       builder: (_) => ChangeNotifierProvider.value(
         value: shopping,
         child: _ShoppingItemEditor(item: item),
+      ),
+    );
+  }
+
+  Future<void> _openVoiceShopping(BuildContext context) async {
+    final shopping = context.read<ShoppingViewModel>();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => ChangeNotifierProvider.value(
+        value: shopping,
+        child: const VoiceShoppingSheet(),
       ),
     );
   }
@@ -267,6 +282,19 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
         RefreshIndicator(
           onRefresh: vm.load,
           child: body,
+        ),
+        Positioned(
+          left: 18,
+          bottom: 18,
+          child: FilledButton.tonalIcon(
+            onPressed: () => _openVoiceShopping(context),
+            icon: const Icon(Icons.mic_none_rounded),
+            label: const Text('Voice'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(112, 56),
+              shape: const StadiumBorder(),
+            ),
+          ),
         ),
         Positioned(
           right: 18,
