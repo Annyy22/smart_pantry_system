@@ -8,6 +8,7 @@ import 'core/config/supabase_config.dart';
 import 'core/theme/app_theme.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/smart_pantry_repository.dart';
+import 'data/services/local_notification_service.dart';
 import 'viewmodels/viewmodels.dart';
 import 'views/auth/auth_screen.dart';
 import 'views/profile/profile_setup_screen.dart';
@@ -24,6 +25,7 @@ Future<void> main() async {
       authFlowType: AuthFlowType.pkce,
     ),
   );
+  await LocalNotificationService.initialize();
   // Construct the auth listener before runApp so a recovery deep-link event
   // cannot be lost while AuthGate is being mounted.
   final authRepository = AuthRepository(Supabase.instance.client);
@@ -255,7 +257,7 @@ class _FeatureProviders extends StatelessWidget {
         ChangeNotifierProvider(
           create: (context) =>
               NotificationViewModel(context.read<SmartPantryRepository>())
-                ..load(generate: false),
+                ..load(generate: true),
         ),
       ],
       child: const MainShell(),
