@@ -73,21 +73,20 @@ Rules:
 - Preserve the spoken quantity and compatible unit (pcs, g, kg, ml, L, bottle, carton, pack, bunch, dozen, item).
 - Resolve corrections: if the speaker says to cancel/remove an item, do not include it.
 - Merge repeated mentions of the same ingredient and unit by adding quantities.
-- Support English, Mandarin Chinese and Bahasa Malaysia input; output ingredient names in the catalogue's English form.
+- Accept English speech only. If the transcript is not English or is too unclear to understand reliably, return an empty items array.
+- Always return ingredient names and units in English.
 - If no clear food ingredient is requested, return an empty items array.
 Return strict JSON: { "items": [{ "name": string, "quantity": number, "unit": string, "confidence": number }] }.
 Transcript: ${transcript}`;
 
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
       body: JSON.stringify({
-        model: 'gemini-3.8-flash',
-        input: prompt,
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseJsonSchema: {
             type: 'object',
             properties: {
               items: {
@@ -106,34 +105,28 @@ Transcript: ${transcript}`;
             },
             required: ['items'],
           },
+          maxOutputTokens: 1200,
         },
-        generation_config: { max_output_tokens: 1200 },
       }),
       signal: AbortSignal.timeout(20000),
     });
     if (!response.ok) {
       const providerError = (await response.text()).slice(0, 1000);
-      console.error('[extract-shopping-items] Gemini Interactions API error', response.status, providerError);
+      console.error('[extract-shopping-items] Gemini generateContent error', response.status, providerError);
       const code = response.status === 404
         ? 'AI_MODEL_UNAVAILABLE'
         : response.status === 429
           ? 'AI_RATE_LIMITED'
-          : 'AI_PROVIDER_ERROR';
+          : response.status >= 500
+            ? 'AI_PROVIDER_UNAVAILABLE'
+            : 'AI_PROVIDER_ERROR';
       return reply({ error: 'AI extraction is temporarily unavailable. Please try again.', code }, 503);
     }
 
     const envelope = await response.json();
-    const interactionText = Array.isArray(envelope?.steps)
-      ? envelope.steps
-          .filter((step: { type?: string }) => step?.type === 'model_output')
-          .flatMap((step: { content?: Array<{ type?: string; text?: string }> }) => Array.isArray(step.content) ? step.content : [])
-          .filter((part: { type?: string; text?: string }) => part?.type === 'text' && typeof part.text === 'string')
-          .map((part: { text?: string }) => part.text ?? '')
-          .join('')
-      : '';
-    const answer = typeof envelope?.output_text === 'string'
-      ? envelope.output_text
-      : interactionText || envelope?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? '').join('') ?? '';
+    const answer = envelope?.candidates?.[0]?.content?.parts
+      ?.map((part: { text?: string }) => typeof part.text === 'string' ? part.text : '')
+      .join('') ?? '';
     if (!answer) return reply({ items: [] });
 
     const parsed = parseObject(answer);
