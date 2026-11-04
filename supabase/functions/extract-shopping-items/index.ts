@@ -19,8 +19,8 @@ const aliases: Record<string, string> = {
 };
 
 function normalize(value: string): string {
-  const key = value.trim().toLowerCase().replace(/\\s+/g, ' ');
-  return aliases[key] ?? key.replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+  const key = value.trim().toLowerCase().replace(/\s+/g, ' ');
+  return aliases[key] ?? key.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function parseObject(raw: string): Record<string, unknown> {
