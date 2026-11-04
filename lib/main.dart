@@ -25,7 +25,11 @@ Future<void> main() async {
       authFlowType: AuthFlowType.pkce,
     ),
   );
-  await LocalNotificationService.initialize();
+  try {
+    await LocalNotificationService.initialize();
+  } catch (error) {
+    debugPrint('Local notifications could not be initialized: $error');
+  }
   // Construct the auth listener before runApp so a recovery deep-link event
   // cannot be lost while AuthGate is being mounted.
   final authRepository = AuthRepository(Supabase.instance.client);
