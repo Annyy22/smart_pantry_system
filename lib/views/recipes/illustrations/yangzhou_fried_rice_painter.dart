@@ -213,68 +213,6 @@ class YangzhouFriedRicePainter extends CustomPainter {
     c.restore();
   }
 
-  void _wash(Canvas c) {
-    rr(c, const Rect.fromLTWH(55, 155, 300, 112), 25, const Color(0xFFB9C7C6), border: ink);
-    rr(c, const Rect.fromLTWH(72, 165, 266, 88), 22, const Color(0xFFE7EEEE), border: const Color(0xFF829492));
-    // Faucet.
-    line(c, const Offset(278, 150), const Offset(278, 65), const Color(0xFF75817F), 14);
-    line(c, const Offset(278, 65), const Offset(335, 65), const Color(0xFF75817F), 14);
-    line(c, const Offset(278, 150), const Offset(278, 65), const Color(0xFFD9E0DC), 7);
-    for (var i=0;i<5;i++) line(c, Offset(280+i*5.0, 83), Offset(260+i*5.0, 185), const Color(0xFF76BBD4), 2.5);
-    _colander(c, 190, 198, true);
-    _hand(c, 85, 180, 1); _hand(c, 276, 195, -1);
-    for (var i=0;i<6;i++) oval(c, Rect.fromCenter(center: Offset(250+i*10.0, 225+(i%2)*8), width: 5, height: 8), const Color(0xFF79C2D8));
-  }
-  void _beat(Canvas c) {
-    _egg(c, 78, 210); _egg(c, 116, 216);
-    oval(c, const Rect.fromLTWH(138, 158, 170, 95), const Color(0xFFB9D0D0), border: ink, width: 3);
-    oval(c, const Rect.fromLTWH(150, 160, 146, 40), egg, border: const Color(0xFFD89B37));
-    for(var i=0;i<4;i++) {
-      final a = i * .55;
-      line(c, Offset(220+math.cos(a)*8, 168+math.sin(a)*6), Offset(250+math.cos(a)*25, 210+math.sin(a)*12), const Color(0xFF8A603D), 3);
-    }
-    _hand(c, 285, 105, -1);
-    for(var i=0;i<3;i++) oval(c, Rect.fromCenter(center: Offset(210+i*14.0, 192), width: 28, height: 7), const Color(0xFFFFE38A));
-  }
-  void _chop(Canvas c) {
-    rr(c, const Rect.fromLTWH(35, 130, 350, 140), 20, const Color(0xFFD5A36E), border: ink);
-    rr(c, const Rect.fromLTWH(46, 140, 328, 120), 14, const Color(0xFFF0D5AA), border: const Color(0xFFB78250));
-    _carrots(c, 105, 190); _ham(c, 215, 185); _peas(c, 315, 190); _scallions(c, 110, 150);
-    // Knife with visible blade and handle.
-    final blade=Path()..moveTo(240,145)..lineTo(333,115)..lineTo(347,129)..lineTo(258,164)..close();
-    c.drawPath(blade,p(const Color(0xFFDDE3E1))); c.drawPath(blade,p(ink,stroke:2,style:PaintingStyle.stroke));
-    line(c,const Offset(337,123),const Offset(376,110),const Color(0xFF62432E),12);
-  }
-  void _scramble(Canvas c) {
-    _wok(c, 205, 213); _eggCurds(c, 205, 195); _spatula(c, 295, 105, 220, 190); _flames(c);
-    _steam(c, 150, 130);
-  }
-  void _stirFilling(Canvas c) {
-    _wok(c, 205, 213); _carrots(c, 150, 190); _ham(c, 215, 190); _peas(c, 265, 185);
-    _scallions(c, 175, 174); _spatula(c, 300, 100, 225, 190); _flames(c); _steam(c, 145, 126);
-  }
-  void _addRice(Canvas c) {
-    _wok(c, 205, 215); _carrots(c, 155, 210); _ham(c, 220, 210); _peas(c, 270, 205);
-    _riceBowl(c, 83, 90); 
-    for(var i=0;i<15;i++) {
-      final t=i/14;
-      oval(c,Rect.fromCenter(center:Offset(125+t*65,120+t*67+math.sin(i*2.0)*6),width:7,height:5),const Color(0xFFFFF4D7));
-    }
-    _rice(c, 205, 192); _spatula(c, 300, 105, 225, 198); _flames(c);
-  }
-  void _season(Canvas c) {
-    _wok(c, 205, 215); _friedRice(c, 205, 193);
-    rr(c,const Rect.fromLTWH(85,65,36,70),8,const Color(0xFF704326),border:ink);
-    rr(c,const Rect.fromLTWH(96,50,14,20),3,const Color(0xFFB88A55),border:ink);
-    line(c,const Offset(117,130),const Offset(194,185),const Color(0xFF60371F),5);
-    _spatula(c, 310, 100, 225, 198); _flames(c);
-  }
-  void _serve(Canvas c) {
-    oval(c,const Rect.fromLTWH(65,145,290,120),const Color(0xFFD8DFDB),border:ink,width:3);
-    oval(c,const Rect.fromLTWH(83,151,254,96),const Color(0xFFFFFEF8),border:const Color(0xFFB8B1A5),width:2);
-    _friedRice(c,210,190); _scallions(c,310,105);
-  }
-
   void _wok(Canvas c,double x,double y) {
     // A deep curved wok bowl, not just a flat oval: the lower silhouette
     // makes it immediately read as a pan viewed from a slightly raised angle.
