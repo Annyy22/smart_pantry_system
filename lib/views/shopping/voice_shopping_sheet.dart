@@ -44,8 +44,11 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
     final available = await _speech.initialize(
       onStatus: (status) {
         if (!mounted) return;
-        if (status == 'notListening' && _listening) {
-          setState(() => _listening = false);
+        // Do not clear _listening here. speech_to_text can emit
+        // "notListening" before the user's long-press is released.
+        // _stopListening() owns the transition and transcript extraction.
+        if (status == 'listening' && !_listening && !_processing) {
+          setState(() => _status = 'Listening… release the button when you finish.');
         }
       },
       onError: (error) {
@@ -94,6 +97,8 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
   Future<void> _stopListening() async {
     if (!_listening) return;
     await _speech.stop();
+    // Allow the final recognition result callback to update _recognizedText.
+    await Future<void>.delayed(const Duration(milliseconds: 250));
     if (!mounted) return;
     setState(() => _listening = false);
     final transcript = _recognizedText.trim();
