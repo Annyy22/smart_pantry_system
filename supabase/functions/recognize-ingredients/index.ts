@@ -181,7 +181,7 @@ Deno.serve(async (req) => {
 
     if (apiKey) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 14_000);
+      const timer = setTimeout(() => controller.abort(), 25_000);
       try {
         response = await fetch(
           'https://generativelanguage.googleapis.com/v1beta/models/' +
@@ -304,23 +304,38 @@ Deno.serve(async (req) => {
             openAiResponse = true;
           } else {
             const detail = (await fallbackResponse.text()).slice(0, 800);
+            let providerErrorCode = '';
+            try {
+              providerErrorCode = String(
+                (JSON.parse(detail) as Record<string, unknown>)?.error &&
+                ((JSON.parse(detail) as Record<string, unknown>).error as Record<string, unknown>)?.code || '',
+              );
+            } catch {
+              providerErrorCode = '';
+            }
+            const creditsExhausted = providerErrorCode === 'insufficient_quota' ||
+              providerErrorCode === 'credit_balance_exhausted';
             console.error('[recognize-ingredients] OpenAI fallback HTTP', fallbackResponse.status, detail);
             return reply({
-              error: fallbackResponse.status === 401 || fallbackResponse.status === 403
+              error: creditsExhausted
+                ? 'The OpenAI fallback API has no available credits. Restore API billing or wait for Gemini recognition to become available.'
+                : fallbackResponse.status === 401 || fallbackResponse.status === 403
                 ? 'OpenAI fallback authentication failed. Check the OPENAI_API_KEY secret.'
                 : fallbackResponse.status === 429
                 ? 'Both recognition providers are rate-limited. Please wait and try again.'
                 : 'Gemini and OpenAI recognition services are currently unavailable.',
-              code: fallbackResponse.status === 401 || fallbackResponse.status === 403
+              code: creditsExhausted
+                ? 'OPENAI_CREDITS_EXHAUSTED'
+                : fallbackResponse.status === 401 || fallbackResponse.status === 403
                 ? 'OPENAI_AUTH_FAILED'
                 : fallbackResponse.status === 429
                 ? 'VISION_PROVIDERS_RATE_LIMITED'
                 : 'VISION_PROVIDERS_UNAVAILABLE',
-              retryable: fallbackResponse.status === 429 || fallbackResponse.status >= 500,
+              retryable: !creditsExhausted && (fallbackResponse.status === 429 || fallbackResponse.status >= 500),
               geminiStatus: geminiStatus || undefined,
               openAiStatus: fallbackResponse.status,
               detail,
-            }, fallbackResponse.status === 429 ? 429 : 503);
+            }, 503);
           }
         } catch (error) {
           const detail = error instanceof Error ? error.message : String(error);
