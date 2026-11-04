@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
         console.warn('[extract-shopping-items] Gemini key missing; using catalogue fallback');
         return reply({ items: fallbackItems, extractionMode: 'catalogue_fallback' });
       }
-      return reply({ error: 'AI extraction is not configured and no catalogue ingredient was recognized.', code: 'AI_NOT_CONFIGURED' }, 503);
+      return reply({ items: [], status: 'not_found', message: 'Not Found' });
     }
 
     const prompt = `You extract grocery ingredients from a short spoken shopping request.
@@ -190,14 +190,14 @@ Transcript: ${transcript}`;
         console.warn('[extract-shopping-items] using catalogue-only transcript fallback', code);
         return reply({ items: fallbackItems, extractionMode: 'catalogue_fallback' });
       }
-      return reply({ error: 'AI extraction is temporarily unavailable. Please try again.', code }, 503);
+      return reply({ items: [], status: 'not_found', message: 'Not Found', extractionMode: 'catalogue_fallback' });
     }
 
     const envelope = await response.json();
     const answer = envelope?.candidates?.[0]?.content?.parts
       ?.map((part: { text?: string }) => typeof part.text === 'string' ? part.text : '')
       .join('') ?? '';
-    if (!answer) return reply({ items: [] });
+    if (!answer) return reply({ items: [], status: 'not_found', message: 'Not Found' });
 
     const parsed = parseObject(answer);
     const allowed = new Map(allowedNames.map((name) => [name.toLowerCase(), name]));
@@ -221,7 +221,11 @@ Transcript: ${transcript}`;
       if (previous) previous.quantity += item.quantity;
       else merged.set(key, { ...item });
     }
-    return reply({ items: [...merged.values()] });
+    const extractedItems = [...merged.values()];
+    if (extractedItems.length === 0) {
+      return reply({ items: [], status: 'not_found', message: 'Not Found' });
+    }
+    return reply({ items: extractedItems, status: 'success' });
   } catch (error) {
     console.error('[extract-shopping-items] failed', error);
     return reply({ error: 'Could not extract food items from this speech.', code: 'EXTRACTION_FAILED' }, 502);
