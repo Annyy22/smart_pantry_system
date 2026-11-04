@@ -10,6 +10,7 @@ class LocalNotificationService {
       FlutterLocalNotificationsPlugin();
   static bool _initialized = false;
   static bool _permissionRequested = false;
+  static bool _enabled = true;
 
   static Future<void> initialize() async {
     if (_initialized) return;
@@ -20,8 +21,15 @@ class LocalNotificationService {
     _initialized = true;
   }
 
+  static Future<void> setEnabled(bool enabled) async {
+    _enabled = enabled;
+    if (!enabled && _initialized) {
+      await _plugin.cancelAll();
+    }
+  }
+
   static Future<void> requestPermission() async {
-    if (!_initialized || _permissionRequested || kIsWeb) return;
+    if (!_initialized || !_enabled || _permissionRequested || kIsWeb) return;
     _permissionRequested = true;
     try {
       await _plugin
@@ -38,7 +46,7 @@ class LocalNotificationService {
   static Future<void> showNewExpiryAlert(
     PantryNotification notification,
   ) async {
-    if (!_initialized || notification.type != 'expired' || notification.isRead) {
+    if (!_initialized || !_enabled || notification.type != 'expired' || notification.isRead) {
       return;
     }
 
