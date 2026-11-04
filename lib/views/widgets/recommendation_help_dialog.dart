@@ -33,22 +33,12 @@ class RecommendationHelpButton extends StatelessWidget {
                   SizedBox(height: 8),
                   _HelpRule(
                     points: '+8',
-                    title: 'Weather tag match',
-                    description: 'Added when a recipe has tags matching current conditions, such as rainy, hot, humid or cool weather.',
-                  ),
-                  _HelpRule(
-                    points: '+4',
-                    title: 'Hot weather and quick cooking',
-                    description: 'Added when the temperature is 28°C or higher and the recipe takes 30 minutes or less.',
-                  ),
-                  _HelpRule(
-                    points: '+4',
-                    title: 'Rainy or cool-weather dinner',
-                    description: 'Added when a dinner recipe is tagged as suitable for rainy or cool conditions.',
+                    title: 'Explicit weather-tag match',
+                    description: 'A recipe receives +8 for each matching weather category when its saved weather tags match the current conditions: rainy (rain, drizzle or showers), hot (28°C or above), cool (22°C or below), humid (75% humidity or above), sunny, cloudy or windy.',
                   ),
                   SizedBox(height: 8),
                   Text(
-                    'A recipe can receive more than one bonus when it meets multiple rules. For example, a quick dinner with matching rainy-weather tags may receive +8, +4 and +4. Each rule only applies when its conditions are met.',
+                    'Weather points are based on the recipe\'s explicit weather tags. A quick cooking time or the fact that a recipe is dinner does not automatically make it weather-suitable. Different matching categories can add together; for example, a recipe tagged for both hot and humid weather can receive +16 when both conditions are present. If a recipe has no matching weather tag, it receives no weather bonus.',
                     style: TextStyle(height: 1.4),
                   ),
                   SizedBox(height: 16),
