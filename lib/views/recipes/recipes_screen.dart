@@ -903,7 +903,7 @@ class _RecipeTile extends StatelessWidget {
                   const SizedBox(height: 3),
                   if (insight != null && insight!.score > 0) ...[
                     Text(
-                      '${insight!.score.toStringAsFixed(0)}% match • ${reason ?? 'Recommended'}',
+                      'Score ${insight!.score.toStringAsFixed(0)} • ${reason ?? 'Recommended'}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
