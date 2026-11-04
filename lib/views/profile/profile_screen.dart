@@ -75,7 +75,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ..addAll(profile.preferredMealTypes);
     _goals
       ..clear()
-      ..addAll(profile.goals.where((goal) => goal != 'save_money'));
+      ..addAll(profile.goals);
   }
 
   List<String> _list(String value) => value
@@ -103,12 +103,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       avatarUrl: avatarUrl,
       preferences: {...current.preferences}..remove('bio'),
       displayName: _name.text.trim(),
-      favoriteFoods: const [],
-      dislikedFoods: const [],
+      favoriteFoods: current.favoriteFoods,
+      dislikedFoods: current.dislikedFoods,
       allergies: [..._selectedAllergies, ..._list(_allergies.text)],
-      dietaryRestrictions: const [],
+      dietaryRestrictions: _selectedRestrictions.isEmpty
+          ? current.dietaryRestrictions
+          : _selectedRestrictions.toList(),
       dietaryLifestyle: _dietaryLifestyle,
-      preferredCuisines: const [],
+      preferredCuisines: _cuisines.isEmpty
+          ? current.preferredCuisines
+          : _cuisines.toList(),
       preferredMealTypes: _meals.toList(),
       goals: _goals.toList(),
       healthGoal: _goal,
@@ -484,6 +488,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       'reduce_waste': 'Reduce Waste',
                       'learn_to_cook': 'Learn to Cook',
                       'save_time': 'Save Time',
+                      'save_money': 'Save Money',
                     }.entries)
                       _profilePill(
                         entry.value,
