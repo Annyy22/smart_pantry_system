@@ -303,7 +303,7 @@ class RecommendationEngine {
             .map((value) => value
                 .trim()
                 .toLowerCase()
-                .replaceAll(RegExp(r'[_\\s]+'), '-'))
+                .replaceAll(RegExp(r'[_\s]+'), '-'))
             .where((value) => value.isNotEmpty)
             .toSet();
 
