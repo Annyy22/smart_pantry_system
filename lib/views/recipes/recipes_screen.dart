@@ -373,46 +373,59 @@ class _RecipesScreenState extends State<RecipesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Keep the page heading independent from secondary actions.
+                  // A single horizontal row caused overflow on narrow phones when
+                  // the help label, weather badge and refresh indicator appeared.
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Recipe Discovery',
-                              style: TextStyle(
-                                fontSize: 25,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            Text(
-                              'Pantry, health and weather recommendations',
-                              style: TextStyle(color: AppColors.muted),
-                            ),
-                          ],
+                        child: Text(
+                          'Recipe Discovery',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 25,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
                       ),
-                      const RecommendationHelpButton(),
-                      if (vm.weather != null) ...[
-                        const SizedBox(width: 8),
-                        _WeatherDiscoveryBadge(weather: vm.weather!),
-                      ],
                       if (vm.isRefreshingRecommendations) ...[
                         const SizedBox(width: 8),
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8),
-                          child: SizedBox(
-                            width: 20,
-                            height: 20,
-                            child:
-                                CircularProgressIndicator(strokeWidth: 2.4),
-                          ),
+                        const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2.2),
                         ),
                       ],
                     ],
                   ),
+                  const SizedBox(height: 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Pantry, health and weather recommendations',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const RecommendationHelpButton(),
+                    ],
+                  ),
+                  if (vm.weather != null) ...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: _WeatherDiscoveryBadge(weather: vm.weather!),
+                    ),
+                  ],
                   if (vm.lastRecommendationRefresh != null) ...[
                     const SizedBox(height: 8),
                     Text(
