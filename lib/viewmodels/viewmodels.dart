@@ -200,6 +200,7 @@ class ProfileViewModel extends LoadableViewModel {
     final loaded = await guard(() => _repository.getProfile(forceRefresh));
     if (loaded != null) {
       profile = loaded;
+      await LocalNotificationService.setEnabled(loaded.notificationEnabled);
       notifyListeners();
     }
   }
@@ -211,6 +212,7 @@ class ProfileViewModel extends LoadableViewModel {
     final saved = await guard(() => _repository.saveProfile(value));
     if (saved != null) {
       profile = saved;
+      await LocalNotificationService.setEnabled(saved.notificationEnabled);
       notifyListeners();
     }
     return saved != null;
@@ -220,6 +222,7 @@ class ProfileViewModel extends LoadableViewModel {
     final saved = await guard(() => _repository.completeOnboarding(value));
     if (saved != null) {
       profile = saved;
+      await LocalNotificationService.setEnabled(saved.notificationEnabled);
       notifyListeners();
     }
     return saved != null;
