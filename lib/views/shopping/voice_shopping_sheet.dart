@@ -155,7 +155,10 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
     }
     if (!mounted) return;
     setState(() => _processing = false);
-    if (saved == _drafts.length) {
+    if (saved > 0 && saved < _drafts.length) {
+      setState(() => _drafts.removeRange(0, saved));
+    }
+    if (saved == _drafts.length || (saved > 0 && _drafts.isEmpty)) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('$saved item(s) added to your shopping list.')),
