@@ -38,12 +38,14 @@ class LocalNotificationService {
   static Future<void> showNewExpiryAlert(
     PantryNotification notification,
   ) async {
-    if (!_initialized || notification.type != 'expired') return;
+    if (!_initialized || notification.type != 'expired' || notification.isRead) {
+      return;
+    }
 
-    final age = DateTime.now().difference(notification.createdAt.toLocal());
-    if (age.isNegative || age > const Duration(minutes: 3)) return;
-
-    final compactId = notification.id.replaceAll('-', '');
+    // Reuse the Pantry item ID so an existing scheduled/system alert is
+    // updated instead of creating a second tray notification for the same item.
+    final stableId = notification.pantryItemId ?? notification.id;
+    final compactId = stableId.replaceAll('-', '');
     final id = (int.tryParse(compactId.substring(0, 8), radix: 16) ?? 1) & 0x7fffffff;
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
@@ -59,6 +61,8 @@ class LocalNotificationService {
     );
 
     try {
+      final active = await _plugin.getActiveNotifications();
+      if (active.any((entry) => entry.id == id)) return;
       await _plugin.show(
         id,
         notification.title,
