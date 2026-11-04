@@ -60,10 +60,41 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
       },
     );
     if (!mounted) return;
+
+    // Lock speech recognition to an English locale. Prefer US English, then
+    // another installed English locale so devices without en_US still work.
+    var englishLocale = 'en_US';
+    if (available) {
+      try {
+        final locales = await _speech.locales();
+        final englishLocales = locales
+            .where((locale) => locale.localeId.toLowerCase().startsWith('en'))
+            .toList();
+        if (englishLocales.isNotEmpty) {
+          englishLocale = englishLocales.firstWhere(
+            (locale) => locale.localeId.toLowerCase() == 'en_us',
+            orElse: () => englishLocales.first,
+          ).localeId;
+        } else {
+          setState(() {
+            _available = false;
+            _status = 'English speech recognition is not installed on this device. Install an English speech language pack and try again.';
+          });
+          return;
+        }
+      } catch (_) {
+        // Keep the platform-standard English locale as a safe fallback.
+      }
+    }
+
+    if (!mounted) return;
     setState(() {
       _available = available;
+      _localeId = englishLocale;
       if (!available) {
         _status = 'Speech recognition is unavailable. Check microphone permission and device speech services.';
+      } else {
+        _status = 'English speech recognition is ready. Press and hold the microphone to speak.';
       }
     });
   }
@@ -194,17 +225,13 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
           const Text('Speak naturally. Only recognized food ingredients and quantities can be added.',
               style: TextStyle(color: AppColors.muted)),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
-            value: _localeId,
-            decoration: const InputDecoration(labelText: 'Recognition language'),
-            items: const [
-              DropdownMenuItem(value: 'en_US', child: Text('English')),
-              DropdownMenuItem(value: 'zh_CN', child: Text('中文（普通话）')),
-              DropdownMenuItem(value: 'ms_MY', child: Text('Bahasa Malaysia')),
+          const Row(
+            children: [
+              Icon(Icons.language_rounded, size: 17, color: AppColors.muted),
+              SizedBox(width: 6),
+              Text('English speech recognition only',
+                  style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
             ],
-            onChanged: _listening || _processing ? null : (value) {
-              if (value != null) setState(() => _localeId = value);
-            },
           ),
           const SizedBox(height: 18),
           Center(
