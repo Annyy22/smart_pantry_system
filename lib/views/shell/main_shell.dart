@@ -92,7 +92,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   Future<void> _showNotifications() async {
     final notifications = context.read<NotificationViewModel>();
-    await notifications.load(generate: false);
+    await notifications.load(generate: true);
     if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
