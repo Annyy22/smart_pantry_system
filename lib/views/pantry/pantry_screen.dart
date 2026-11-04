@@ -351,7 +351,7 @@ class _PantryScreenState extends State<PantryScreen> {
       if (bytes.isEmpty) {
         throw const FormatException('The selected photo is empty. Please choose another photo.');
       }
-      if (bytes.length > 9 * 1024 * 1024) {
+      if (bytes.length > 8 * 1024 * 1024) {
         throw const FormatException('This photo is too large. Choose a smaller photo and try again.');
       }
       final mimeType = image.mimeType ??
