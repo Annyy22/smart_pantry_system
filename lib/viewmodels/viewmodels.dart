@@ -120,28 +120,48 @@ class AuthViewModel extends LoadableViewModel {
   AuthViewModel(this._repository);
   final AuthRepository _repository;
 
-  Future<bool> signIn(String email, String password) =>
-      command(() => _repository.signIn(email, password));
+  // A disabled button is useful UI feedback, but it is not a sufficient
+  // concurrency guard: two taps can arrive before Flutter rebuilds. Keep one
+  // authentication/email operation in flight at a time so a single user
+  // action can never fan out into multiple signup/recovery email requests.
+  bool _authRequestInFlight = false;
 
-  Future<bool> signUp(String name, String email, String password) => command(
+  Future<bool> _runAuthRequest(Future<void> Function() action) async {
+    if (_authRequestInFlight) return false;
+    _authRequestInFlight = true;
+    try {
+      return await command(action);
+    } finally {
+      _authRequestInFlight = false;
+    }
+  }
+
+  Future<bool> signIn(String email, String password) =>
+      _runAuthRequest(() => _repository.signIn(email, password));
+
+  Future<bool> signUp(String name, String email, String password) =>
+      _runAuthRequest(
         () => _repository.signUp(
-            email: email, password: password, displayName: name),
+          email: email,
+          password: password,
+          displayName: name,
+        ),
       );
 
   Future<bool> resetPassword(String email) =>
-      command(() => _repository.sendPasswordReset(email));
+      _runAuthRequest(() => _repository.sendPasswordReset(email));
 
   Future<bool> verifyPasswordResetOtp(String email, String token) =>
-      command(() => _repository.verifyPasswordResetOtp(email, token));
+      _runAuthRequest(() => _repository.verifyPasswordResetOtp(email, token));
 
   Future<bool> resendConfirmation(String email) =>
-      command(() => _repository.resendConfirmation(email));
+      _runAuthRequest(() => _repository.resendConfirmation(email));
 
   Future<bool> updateRecoveredPassword(String newPassword) =>
-      command(() => _repository.updatePassword(newPassword));
+      _runAuthRequest(() => _repository.updatePassword(newPassword));
 
   Future<bool> changePassword(String currentPassword, String newPassword) =>
-      command(
+      _runAuthRequest(
         () => _repository.changePassword(
           currentPassword: currentPassword,
           newPassword: newPassword,
