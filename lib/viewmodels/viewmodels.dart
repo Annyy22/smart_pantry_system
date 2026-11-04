@@ -7,6 +7,7 @@ import '../data/models/models.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/smart_pantry_repository.dart';
 import '../data/services/recommendation_engine.dart';
+import '../data/services/local_notification_service.dart';
 
 abstract class LoadableViewModel extends ChangeNotifier {
   bool isLoading = false;
@@ -812,12 +813,16 @@ class NotificationViewModel extends LoadableViewModel {
       notifications.where((notification) => !notification.isRead).length;
 
   Future<void> load({bool generate = true}) async {
+    await LocalNotificationService.requestPermission();
     final loaded = await guard(
       () => _repository.getNotifications(generate: generate),
     );
     if (loaded != null) {
       notifications = loaded;
       notifyListeners();
+      for (final notification in loaded) {
+        await LocalNotificationService.showNewExpiryAlert(notification);
+      }
     }
   }
 
