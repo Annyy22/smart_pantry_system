@@ -12,6 +12,7 @@ import '../pantry/pantry_screen.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
 import '../widgets/recipe_image.dart';
+import '../widgets/recommendation_help_dialog.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({required this.onNavigate, super.key});
@@ -607,6 +608,7 @@ class _RecommendationContextCard extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                   ),
                 ),
+                const RecommendationHelpButton(),
               ],
             ),
             const SizedBox(height: 9),
@@ -618,7 +620,7 @@ class _RecommendationContextCard extends StatelessWidget {
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(
-                      'Weather • ${weather!.locationName}: ${weather!.condition}, ${weather!.temperatureC.toStringAsFixed(0)}°C, ${weather!.humidityPercent.toStringAsFixed(0)}% humidity. Matching weather tags add 8 points; at 28°C or above, a recipe taking 30 minutes or less can add 4; rainy/cool-weather dinners can add 4.',
+                      'Weather • ${weather!.locationName}: ${weather!.condition}, ${weather!.temperatureC.toStringAsFixed(0)}°C, ${weather!.humidityPercent.toStringAsFixed(0)}% humidity. Weather can influence recipe suggestions.',
                       style: const TextStyle(fontSize: 11, height: 1.35),
                     ),
                   ),
