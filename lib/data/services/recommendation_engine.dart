@@ -44,9 +44,17 @@ class RecommendationEngine {
       return null;
     }
 
-    final todaySteps = latestToday('steps')?.value ?? 0;
-    final todayBurn = latestToday('calories_burned')?.value ?? 0;
-    final todaySleep = latestToday('sleep')?.value ?? 0;
+    // Only use imported activity when Health Connect is enabled. Missing
+    // measurements remain null; they must never be presented as zero.
+    final todaySteps = profile.healthConnectEnabled
+        ? latestToday('steps')?.value
+        : null;
+    final todayBurn = profile.healthConnectEnabled
+        ? latestToday('calories_burned')?.value
+        : null;
+    final todaySleep = profile.healthConnectEnabled
+        ? latestToday('sleep')?.value
+        : null;
 
     final ranked = <String, RecommendationInsight>{};
     for (final recipe in recipes) {
@@ -202,13 +210,13 @@ class RecommendationEngine {
         reasons.add('Matches your low-fat dietary goal');
       }
 
-      if (todaySteps >= 8000 && (recipe.protein ?? 0) >= 20) {
+      if (todaySteps != null && todaySteps >= 8000 && (recipe.protein ?? 0) >= 20) {
         score += 6;
         reasons.add(
           'Higher-protein choice after ${todaySteps.round()} steps today',
         );
       }
-      if (todayBurn >= 400 &&
+      if (todayBurn != null && todayBurn >= 400 &&
           recipe.calories != null &&
           recipe.calories! > 600) {
         score += 4;
@@ -216,7 +224,7 @@ class RecommendationEngine {
           'Helps replenish energy after ${todayBurn.round()} kcal burned today',
         );
       }
-      if (todaySleep > 0 && todaySleep < 6 && tags.contains('energizing')) {
+      if (todaySleep != null && todaySleep > 0 && todaySleep < 6 && tags.contains('energizing')) {
         score += 5;
         reasons.add(
           'Energizing choice after ${todaySleep.toStringAsFixed(1)} h sleep',
