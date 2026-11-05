@@ -30,7 +30,7 @@ Future<void> main() async {
   } catch (error) {
     debugPrint('Local notifications could not be initialized: $error');
   }
-  // Construct the auth listener before runApp so a recovery deep-link event
+  // Construct the auth listener before runApp so a recovery verification event
   // cannot be lost while AuthGate is being mounted.
   final authRepository = AuthRepository(Supabase.instance.client);
   runApp(SmartPantryApp(authRepository: authRepository));
@@ -104,8 +104,8 @@ class _AuthGateState extends State<AuthGate> {
     String? recoveryEmail,
   }) {
     if (!mounted) return;
-    // Rebuild even when the recovery screen is already visible: a later
-    // email-link callback changes the verification status shown on the form.
+    // Rebuild even when the recovery screen is already visible: OTP
+    // verification changes the status shown on the password form.
     setState(() {
       _showRecovery = recovery;
       _showSignedIn = signedIn;
