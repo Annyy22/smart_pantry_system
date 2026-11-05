@@ -115,12 +115,15 @@ class AuthRepository {
     );
   }
 
-  /// Sends a recovery email whose Supabase template displays the one-time code.
+  /// Requests a password-recovery email.
+  ///
+  /// The hosted Supabase **Reset Password** template must render
+  /// {{ .Token }} (and must not render {{ .ConfirmationURL }}) so this
+  /// request delivers the six-digit recovery code entered by the app.
+  /// A redirect URL is intentionally omitted: this flow verifies the code
+  /// in-app with OtpType.recovery and does not use a recovery deep link.
   Future<void> sendPasswordReset(String email) => _client.auth
-      .resetPasswordForEmail(
-        _canonicalEmail(email),
-        redirectTo: _emailRedirectTo,
-      );
+      .resetPasswordForEmail(_canonicalEmail(email));
 
   /// Verifies the recovery OTP and establishes the restricted password-recovery session.
   Future<void> verifyPasswordResetOtp(String email, String token) async {
@@ -135,7 +138,7 @@ class AuthRepository {
   Future<void> updatePassword(String password) async {
     if (!_passwordRecoveryActive) {
       throw const AuthException(
-        'Open a valid password recovery link from your email before updating your password.',
+        'Verify the six-digit recovery code from your email before updating your password.',
       );
     }
     await _client.auth.updateUser(UserAttributes(password: password));
