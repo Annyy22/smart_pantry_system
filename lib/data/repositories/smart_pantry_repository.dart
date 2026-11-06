@@ -1172,10 +1172,21 @@ class SmartPantryRepository {
   }
 
   Future<int> _syncHealthData() async {
-    final imports = await _healthConnectService.readLast24Hours();
+    final imports = await _healthConnectService.readCurrentDay();
     if (imports.isNotEmpty) {
-      final now = DateTime.now().toUtc();
-      final startOfDay = DateTime.utc(now.year, now.month, now.day);
+      final localNow = DateTime.now();
+      final localDayStart = DateTime(
+        localNow.year,
+        localNow.month,
+        localNow.day,
+      );
+      final localNextDayStart = DateTime(
+        localNow.year,
+        localNow.month,
+        localNow.day + 1,
+      );
+      final startOfDay = localDayStart.toUtc();
+      final startOfNextDay = localNextDayStart.toUtc();
       // Replace only the metric types returned by this sync. If a wearable
       // has no heart-rate/sleep sample in this window, do not erase a valid
       // previously imported value for that metric.
@@ -1186,7 +1197,8 @@ class SmartPantryRepository {
             .eq('user_id', _userId)
             .eq('source', 'health_connect')
             .eq('record_type', record.type)
-            .gte('recorded_at', startOfDay.toIso8601String());
+            .gte('recorded_at', startOfDay.toIso8601String())
+            .lt('recorded_at', startOfNextDay.toIso8601String());
         await _client.from('health_records').insert({
           'user_id': _userId,
           'record_type': record.type,
@@ -1194,7 +1206,10 @@ class SmartPantryRepository {
           'unit': record.unit,
           'source': 'health_connect',
           'recorded_at': record.recordedAt.toIso8601String(),
-          'metadata': {'sync_window': 'last_24_hours'},
+          'metadata': {
+            'sync_window': 'local_calendar_day',
+            'local_day': '${localDayStart.year.toString().padLeft(4, '0')}-${localDayStart.month.toString().padLeft(2, '0')}-${localDayStart.day.toString().padLeft(2, '0')}',
+          },
         });
       }
     }
