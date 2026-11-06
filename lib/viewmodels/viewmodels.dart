@@ -67,11 +67,29 @@ abstract class LoadableViewModel extends ChangeNotifier {
           return 'New account registration is currently unavailable.';
         case 'email_address_invalid':
           return 'Please enter a valid email address.';
+        case 'unexpected_failure':
+          final detail = exception.message.toLowerCase();
+          if (detail.contains('recovery email')) {
+            return 'We could not send your password reset email. Please try again shortly. If this keeps happening, contact support.';
+          }
+          if (detail.contains('confirmation email')) {
+            return 'We could not send your confirmation email. Please try again shortly. If this keeps happening, contact support.';
+          }
+          return 'The email service could not complete this request. Please try again shortly.';
       }
       return exception.message;
     }
 
-    if (exception is AuthException) return exception.message;
+    if (exception is AuthException) {
+      final detail = exception.message.toLowerCase();
+      if (detail.contains('error sending recovery email')) {
+        return 'We could not send your password reset email. Please try again shortly. If this keeps happening, contact support.';
+      }
+      if (detail.contains('error sending confirmation email')) {
+        return 'We could not send your confirmation email. Please try again shortly. If this keeps happening, contact support.';
+      }
+      return exception.message;
+    }
 
     if (exception is PostgrestException) {
       if (exception.code == '42703' &&
@@ -91,26 +109,37 @@ abstract class LoadableViewModel extends ChangeNotifier {
 
     final str = exception.toString();
     if (str.contains('TimeoutException')) {
-      return 'Food recognition took too long. Please try the scan again.';
+      return 'Ingredient recognition took too long. Please try again with a clearer photo.';
     }
     if (str.contains('ClientFailed to fetch')) {
       return 'Cannot connect to the AI recognition service. Check your internet connection and try again.';
     }
-    if (str.contains('recognize-ingredients') ||
+    if (str.contains('OPENAI_CREDITS_EXHAUSTED') ||
+        str.toLowerCase().contains('no available credits')) {
+      return 'Ingredient recognition is temporarily unavailable. Please try again later, or add the ingredient manually.';
+    }
+    if (str.contains('VISION_PROVIDERS_RATE_LIMITED') ||
+        str.contains('GEMINI_QUOTA_EXCEEDED') ||
+        str.contains('429') ||
+        str.toLowerCase().contains('rate limit')) {
+      return 'Ingredient recognition is busy right now. Please wait a moment and try again.';
+    }
+    if (str.contains('MISSING_VISION_PROVIDER_KEYS') ||
+        str.contains('OPENAI_FALLBACK_NOT_CONFIGURED') ||
+        str.contains('OPENAI_AUTH_FAILED') ||
+        str.contains('GEMINI_API_KEY') ||
+        str.contains('OPENAI_API_KEY')) {
+      return 'Ingredient recognition is not configured correctly right now. Please add the item manually or contact support.';
+    }
+    if (str.contains('VISION_PROVIDERS_UNAVAILABLE') ||
+        str.contains('GEMINI_PROVIDER_UNAVAILABLE') ||
+        str.contains('GEMINI_NETWORK_UNAVAILABLE') ||
+        str.contains('GEMINI_PROVIDER_ERROR') ||
+        str.contains('OPENAI_PROVIDER_ERROR') ||
+        str.contains('FunctionException') ||
         str.contains('FunctionsException') ||
-        str.contains('FunctionException')) {
-      // Keep the useful server-side error where the SDK exposes it instead
-      // of turning every provider failure into the misleading "no food" UI.
-      final cleaned = str
-          .replaceFirst('Exception: ', '')
-          .replaceFirst('FunctionException: ', '')
-          .trim();
-      if (cleaned.length > 240) {
-        return 'AI recognition failed. Please try again. Details: ${cleaned.substring(0, 240)}';
-      }
-      return cleaned.isEmpty
-          ? 'AI recognition failed. Please try again.'
-          : cleaned;
+        str.contains('recognize-ingredients')) {
+      return 'We could not connect to the ingredient recognition service. Check your internet connection and try again, or add the item manually.';
     }
 
     return str.replaceFirst('Exception: ', '');
@@ -129,9 +158,12 @@ class AuthViewModel extends LoadableViewModel {
   DateTime? _lastEmailRequestAt;
 
   Future<bool> _runEmailRequest(Future<void> Function() action) async {
+    // Supabase enforces its own email-send rate limit. Keep only a short
+    // client-side guard after a successful send; failed SMTP attempts must not
+    // start a local cooldown that prevents the user from retrying.
     final lastRequest = _lastEmailRequestAt;
     if (lastRequest != null) {
-      final remaining = const Duration(seconds: 60) -
+      final remaining = const Duration(seconds: 30) -
           DateTime.now().difference(lastRequest);
       if (remaining > Duration.zero) {
         error =
@@ -141,8 +173,9 @@ class AuthViewModel extends LoadableViewModel {
       }
     }
     if (_authRequestInFlight) return false;
-    _lastEmailRequestAt = DateTime.now();
-    return _runAuthRequest(action);
+    final succeeded = await _runAuthRequest(action);
+    if (succeeded) _lastEmailRequestAt = DateTime.now();
+    return succeeded;
   }
 
   Future<bool> _runAuthRequest(Future<void> Function() action) async {
