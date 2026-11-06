@@ -155,27 +155,12 @@ class AuthViewModel extends LoadableViewModel {
   // authentication/email operation in flight at a time so a single user
   // action can never fan out into multiple signup/recovery email requests.
   bool _authRequestInFlight = false;
-  DateTime? _lastEmailRequestAt;
-
-  Future<bool> _runEmailRequest(Future<void> Function() action) async {
-    // Supabase enforces its own email-send rate limit. Keep only a short
-    // client-side guard after a successful send; failed SMTP attempts must not
-    // start a local cooldown that prevents the user from retrying.
-    final lastRequest = _lastEmailRequestAt;
-    if (lastRequest != null) {
-      final remaining = const Duration(seconds: 30) -
-          DateTime.now().difference(lastRequest);
-      if (remaining > Duration.zero) {
-        error =
-            'Please wait ${remaining.inSeconds + 1} seconds before requesting another email.';
-        notifyListeners();
-        return false;
-      }
-    }
-    if (_authRequestInFlight) return false;
-    final succeeded = await _runAuthRequest(action);
-    if (succeeded) _lastEmailRequestAt = DateTime.now();
-    return succeeded;
+  Future<bool> _runEmailRequest(Future<void> Function() action) {
+    // Supabase owns the email-send cooldown and returns the exact remaining
+    // wait time. Do not add a second local timer: failed SMTP attempts must
+    // remain retryable, and successful requests must use Supabase's actual
+    // per-user rate limit rather than a guessed client-side duration.
+    return _runAuthRequest(action);
   }
 
   Future<bool> _runAuthRequest(Future<void> Function() action) async {
