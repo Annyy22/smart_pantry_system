@@ -16,7 +16,7 @@ sample count. The app does not read the watch directly.
 - Activity summaries are calculated for the current local calendar day, not a rolling 24-hour window.
 - Steps use the platform total-step interval API.
 - Android active calories and sleep use Health Connect aggregate reads when available.
-- Heart rate remains an average of the accessible samples returned by the platform.
+- Android heart rate uses the platform aggregate average when available; other platforms fall back to averaging the returned samples.
 - Supabase replaces only the imported metric rows for the current local day and metric type.
 
 ## Source priority and limitations
@@ -28,7 +28,8 @@ Activity and Sleep records according to the user's priority order. Other
 measurement types, including heart-rate samples, may still include records from
 multiple contributing apps. The app stores the contributing source app names
 when the platform exposes them so the Health History can show where the samples
-came from.
+came from. Heart-rate aggregation can still combine samples from multiple apps;
+source priority is not a universal de-duplication rule for every metric.
 
 The phone's dashboard may use different date boundaries, selected source apps,
 or aggregation rules. Compare the same local date and the same metric in both
