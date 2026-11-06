@@ -178,7 +178,7 @@ class HealthConnectService {
         type: 'steps',
         value: total,
         unit: 'steps',
-        recordedAt: start.toUtc(),
+        recordedAt: end.toUtc(),
         sourceNames: steps.map((p) => p.sourceName).where((name) => name.isNotEmpty).toSet().toList(),
         sampleCount: steps.length,
       ));
@@ -213,7 +213,7 @@ class HealthConnectService {
         type: 'calories_burned',
         value: total,
         unit: 'kcal',
-        recordedAt: start.toUtc(),
+        recordedAt: end.toUtc(),
         sourceNames: rawCalories.map((p) => p.sourceName).where((name) => name.isNotEmpty).toSet().toList(),
         sampleCount: rawCalories.length,
       ));
@@ -253,7 +253,7 @@ class HealthConnectService {
           type: 'heart_rate',
           value: sum / count,
           unit: 'bpm',
-          recordedAt: start.toUtc(),
+          recordedAt: end.toUtc(),
           sourceNames: rawHeartRate.map((p) => p.sourceName).where((name) => name.isNotEmpty).toSet().toList(),
           sampleCount: rawHeartRate.length,
         ));
@@ -310,7 +310,7 @@ class HealthConnectService {
           type: 'sleep',
           value: totalMinutes / 60,
           unit: 'hours',
-          recordedAt: start.toUtc(),
+          recordedAt: end.toUtc(),
           sourceNames: sleep.map((p) => p.sourceName).where((name) => name.isNotEmpty).toSet().toList(),
           sampleCount: sleep.length,
         ));
