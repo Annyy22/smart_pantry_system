@@ -1209,6 +1209,8 @@ class SmartPantryRepository {
           'metadata': {
             'sync_window': 'local_calendar_day',
             'local_day': '${localDayStart.year.toString().padLeft(4, '0')}-${localDayStart.month.toString().padLeft(2, '0')}-${localDayStart.day.toString().padLeft(2, '0')}',
+            'source_names': record.sourceNames,
+            'sample_count': record.sampleCount,
           },
         });
       }
