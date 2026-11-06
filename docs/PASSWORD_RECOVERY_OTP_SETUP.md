@@ -57,3 +57,34 @@ change the Signup Confirmation template; it is a separate flow.
 The hosted Dashboard template change is required before the end-to-end test can
 pass. Source changes alone cannot force Supabase to send a code while the hosted
 template still renders `{{ .ConfirmationURL }}`.
+
+
+## Brevo SMTP and Smart Pantry sender identity
+
+Configure this in the hosted Supabase Dashboard under **Project Settings → Authentication → SMTP Settings** (the exact menu label may vary):
+
+| Field | Value |
+|---|---|
+| Enable Custom SMTP | On |
+| Sender name | `Smart Pantry` |
+| Sender email | A sender address verified in Brevo |
+| Host | `smtp-relay.brevo.com` |
+| Port | `587` |
+| Username | `c1ba75001@smtp-brevo.com` |
+| Password | The Brevo SMTP key (not the Brevo account password or API key) |
+
+The sender name is controlled by Supabase SMTP configuration and applies to both signup confirmation and password recovery emails. The Flutter signup `display_name` is account metadata; it does not control the email's From name.
+
+For the **Confirm Signup** email template, use the branded template stored at
+`supabase/templates/confirmation.html`. Copy its HTML into **Authentication → Email Templates → Confirm Signup** in the hosted Dashboard. It uses `{{ .ConfirmationURL }}` for the signup confirmation link and `{{ .Data.display_name }}` for the user's display name.
+
+For the **Reset Password** template, use
+`supabase/templates/reset_password.html` and copy its HTML into the hosted
+**Reset Password** template. It must use `{{ .Token }}` and must not use
+`{{ .ConfirmationURL }}`.
+
+**Hosted-dashboard limitation:** files committed to GitHub do not automatically
+update Supabase's hosted SMTP settings or email templates. After saving the
+Dashboard settings, send one test signup and one test password reset. Check
+that the inbox shows **Smart Pantry** as the sender and that password recovery
+contains a code rather than a clickable reset link. Never commit the SMTP key.
