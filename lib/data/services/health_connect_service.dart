@@ -164,7 +164,7 @@ class HealthConnectService {
     }
     if ((aggregateSteps ?? 0) > 0 || steps.isNotEmpty) {
       double total = aggregateSteps?.toDouble() ?? 0;
-      if (aggregateSteps == null) {
+      if ((aggregateSteps ?? 0) == 0 && steps.isNotEmpty) {
         for (final p in steps) {
           final v = p.value;
           if (v is NumericHealthValue) total += v.numericValue.toDouble();
@@ -187,11 +187,12 @@ class HealthConnectService {
     List<HealthDataPoint> caloriePoints = rawCalories;
     if (defaultTargetPlatform == TargetPlatform.android) {
       try {
-        caloriePoints = await _health.getHealthAggregateDataFromTypes(
+        final aggregated = await _health.getHealthAggregateDataFromTypes(
           types: [HealthDataType.ACTIVE_ENERGY_BURNED],
           startDate: start,
           endDate: end,
         );
+        if (aggregated.isNotEmpty) caloriePoints = aggregated;
       } catch (error) {
         debugPrint('Health Connect aggregate calories read failed: $error');
       }
@@ -262,12 +263,12 @@ class HealthConnectService {
     }
     var sleep = sleepPoints.where((p) => stagedTypes.contains(p.type)).toList();
     if (sleep.isEmpty) {
-      sleep = cleanPoints
+      sleep = sleepPoints
           .where((p) => p.type == HealthDataType.SLEEP_ASLEEP)
           .toList();
     }
     if (sleep.isEmpty) {
-      sleep = cleanPoints
+      sleep = sleepPoints
           .where((p) => p.type == HealthDataType.SLEEP_SESSION)
           .toList();
     }
@@ -282,7 +283,7 @@ class HealthConnectService {
           type: 'sleep',
           value: totalMinutes / 60,
           unit: 'hours',
-          recordedAt: end.toUtc(),
+          recordedAt: start.toUtc(),
         ));
       }
     }
