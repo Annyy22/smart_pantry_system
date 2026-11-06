@@ -7,12 +7,16 @@ class HealthImport {
     required this.value,
     required this.unit,
     required this.recordedAt,
+    this.sourceNames = const [],
+    this.sampleCount = 0,
   });
 
   final String type;
   final double value;
   final String unit;
   final DateTime recordedAt;
+  final List<String> sourceNames;
+  final int sampleCount;
 }
 
 class HealthConnectService {
@@ -175,6 +179,8 @@ class HealthConnectService {
         value: total,
         unit: 'steps',
         recordedAt: start.toUtc(),
+        sourceNames: steps.map((p) => p.sourceName).where((name) => name.isNotEmpty).toSet().toList(),
+        sampleCount: steps.length,
       ));
     }
 
@@ -208,6 +214,8 @@ class HealthConnectService {
         value: total,
         unit: 'kcal',
         recordedAt: start.toUtc(),
+        sourceNames: rawCalories.map((p) => p.sourceName).where((name) => name.isNotEmpty).toSet().toList(),
+        sampleCount: rawCalories.length,
       ));
     }
 
@@ -229,6 +237,8 @@ class HealthConnectService {
           value: sum / count,
           unit: 'bpm',
           recordedAt: start.toUtc(),
+          sourceNames: heartRate.map((p) => p.sourceName).where((name) => name.isNotEmpty).toSet().toList(),
+          sampleCount: count,
         ));
       }
     }
@@ -284,6 +294,8 @@ class HealthConnectService {
           value: totalMinutes / 60,
           unit: 'hours',
           recordedAt: start.toUtc(),
+          sourceNames: sleep.map((p) => p.sourceName).where((name) => name.isNotEmpty).toSet().toList(),
+          sampleCount: sleep.length,
         ));
       }
     }
