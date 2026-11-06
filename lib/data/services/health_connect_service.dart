@@ -263,6 +263,9 @@ class HealthConnectService {
     // Aggregate Sleep. Many Android wearables publish staged sleep
     // (deep/light/REM) rather than SLEEP_ASLEEP. Prefer staged records to avoid
     // counting the same sleep interval twice; fall back to asleep or session.
+    final rawSleepPoints = cleanPoints
+        .where((p) => p.type.name.startsWith('SLEEP_'))
+        .toList();
     final stagedTypes = {
       HealthDataType.SLEEP_DEEP,
       HealthDataType.SLEEP_LIGHT,
@@ -311,8 +314,8 @@ class HealthConnectService {
           value: totalMinutes / 60,
           unit: 'hours',
           recordedAt: end.toUtc(),
-          sourceNames: sleep.map((p) => p.sourceName).where((name) => name.isNotEmpty).toSet().toList(),
-          sampleCount: sleep.length,
+          sourceNames: rawSleepPoints.map((p) => p.sourceName).where((name) => name.isNotEmpty).toSet().toList(),
+          sampleCount: rawSleepPoints.length,
         ));
       }
     }
