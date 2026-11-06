@@ -205,9 +205,14 @@ class _AuthScreenState extends State<AuthScreen> {
                       TextButton.icon(onPressed: vm.isLoading ? null : _resendConfirmation,
                         icon: const Icon(Icons.mark_email_unread_outlined), label: const Text('Resend confirmation email')),
                     ],
-                    const SizedBox(height: 18),
-                    const Text('Your food preferences can be personalized after creating your account.',
-                      textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                    if (_isSignUp) ...[
+                      const SizedBox(height: 18),
+                      const Text(
+                        'Your food preferences can be personalized after creating your account.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppColors.muted, fontSize: 12),
+                      ),
+                    ],
                   ],
                 ),
               ),
