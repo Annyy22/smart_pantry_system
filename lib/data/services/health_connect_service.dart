@@ -219,12 +219,29 @@ class HealthConnectService {
       ));
     }
 
-    // Aggregate Heart Rate (average)
-    final heartRate = cleanPoints.where((p) => p.type == HealthDataType.HEART_RATE);
-    if (heartRate.isNotEmpty) {
+    // Heart rate: prefer the platform aggregate average on Android. Averaging
+    // every raw point equally can bias the result toward whichever source
+    // writes samples most frequently.
+    final rawHeartRate = cleanPoints
+        .where((p) => p.type == HealthDataType.HEART_RATE)
+        .toList();
+    List<HealthDataPoint> heartRatePoints = rawHeartRate;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        final aggregated = await _health.getHealthAggregateDataFromTypes(
+          types: [HealthDataType.HEART_RATE],
+          startDate: start,
+          endDate: end,
+        );
+        if (aggregated.isNotEmpty) heartRatePoints = aggregated;
+      } catch (error) {
+        debugPrint('Health Connect aggregate heart-rate read failed: $error');
+      }
+    }
+    if (heartRatePoints.isNotEmpty) {
       double sum = 0;
       int count = 0;
-      for (final p in heartRate) {
+      for (final p in heartRatePoints) {
         final v = p.value;
         if (v is NumericHealthValue) {
           sum += v.numericValue.toDouble();
@@ -237,8 +254,8 @@ class HealthConnectService {
           value: sum / count,
           unit: 'bpm',
           recordedAt: start.toUtc(),
-          sourceNames: heartRate.map((p) => p.sourceName).where((name) => name.isNotEmpty).toSet().toList(),
-          sampleCount: count,
+          sourceNames: rawHeartRate.map((p) => p.sourceName).where((name) => name.isNotEmpty).toSet().toList(),
+          sampleCount: rawHeartRate.length,
         ));
       }
     }
