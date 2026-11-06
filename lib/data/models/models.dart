@@ -705,6 +705,7 @@ class HealthRecord {
     required this.unit,
     required this.recordedAt,
     this.source = 'manual',
+    this.metadata = const {},
   });
   final String id;
   final String type;
@@ -712,6 +713,7 @@ class HealthRecord {
   final String unit;
   final DateTime recordedAt;
   final String source;
+  final Map<String, dynamic> metadata;
 
   factory HealthRecord.fromJson(Map<String, dynamic> json) => HealthRecord(
         id: json['id'] as String,
@@ -720,5 +722,8 @@ class HealthRecord {
         unit: json['unit'] as String,
         recordedAt: DateTime.parse(json['recorded_at'] as String),
         source: (json['source'] ?? 'manual') as String,
+        metadata: Map<String, dynamic>.from(
+          (json['metadata'] as Map?) ?? const {},
+        ),
       );
 }
