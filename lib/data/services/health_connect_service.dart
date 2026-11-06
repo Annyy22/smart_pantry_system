@@ -168,7 +168,7 @@ class HealthConnectService {
     }
     if ((aggregateSteps ?? 0) > 0 || steps.isNotEmpty) {
       double total = aggregateSteps?.toDouble() ?? 0;
-      if ((aggregateSteps ?? 0) == 0 && steps.isNotEmpty) {
+      if (aggregateSteps == null && steps.isNotEmpty) {
         for (final p in steps) {
           final v = p.value;
           if (v is NumericHealthValue) total += v.numericValue.toDouble();
