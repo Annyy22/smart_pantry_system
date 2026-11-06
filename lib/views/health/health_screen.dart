@@ -520,6 +520,17 @@ class _HealthRecordTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final local = record.recordedAt.toLocal();
+    final rawSources = record.metadata['source_names'];
+    final sourceNames = rawSources is List
+        ? rawSources.map((value) => value.toString()).where((value) => value.isNotEmpty).toList()
+        : <String>[];
+    final sourceDetail = sourceNames.isEmpty
+        ? ''
+        : ' • From: ${sourceNames.join(', ')}';
+    final sampleCount = record.metadata['sample_count'];
+    final sampleDetail = sampleCount is num && sampleCount > 0
+        ? ' • ${sampleCount} samples'
+        : '';
     return Card(
       child: ListTile(
         leading: CircleAvatar(
@@ -541,7 +552,7 @@ class _HealthRecordTile extends StatelessWidget {
           ],
         ),
         subtitle: Text(
-          '${DateFormat('d MMM yyyy • h:mm a').format(local)}\n${record.source == 'health_connect' ? 'Health Connect' : 'Manual entry'}',
+          '${DateFormat('d MMM yyyy').format(local)}\n${record.source == 'health_connect' ? 'Health Connect' : 'Manual entry'}$sourceDetail$sampleDetail',
         ),
         isThreeLine: true,
         trailing: PopupMenuButton<String>(
