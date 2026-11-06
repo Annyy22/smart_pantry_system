@@ -412,8 +412,13 @@ class _PantryScreenState extends State<PantryScreen> {
       _closeScanOnly(context);
     } catch (error) {
       if (!mounted) return;
+      final message = error is FormatException
+          ? error.message
+          : error.toString().contains('TimeoutException')
+              ? 'Ingredient recognition took too long. Please try again with a clearer photo.'
+              : 'We could not process this photo. Check your connection and try again, or add the ingredient manually.';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not process this photo: $error')),
+        SnackBar(content: Text(message)),
       );
       _closeScanOnly(context);
     }
