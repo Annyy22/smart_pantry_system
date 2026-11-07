@@ -144,10 +144,7 @@ class AuthRepository {
     await _client.auth.updateUser(UserAttributes(password: password));
   }
 
-  Future<void> changePassword({
-    required String currentPassword,
-    required String newPassword,
-  }) async {
+  Future<void> verifyCurrentPassword(String currentPassword) async {
     final email = currentEmail;
     if (email == null) {
       throw const AuthException('Please sign in again.');
@@ -156,6 +153,12 @@ class AuthRepository {
       email: email,
       password: currentPassword,
     );
+  }
+
+  Future<void> setNewPassword(String newPassword) async {
+    if (_client.auth.currentSession == null) {
+      throw const AuthException('Your session has expired. Please sign in again.');
+    }
     await _client.auth.updateUser(UserAttributes(password: newPassword));
   }
 
