@@ -197,13 +197,11 @@ class AuthViewModel extends LoadableViewModel {
   Future<bool> updateRecoveredPassword(String newPassword) =>
       _runAuthRequest(() => _repository.updatePassword(newPassword));
 
-  Future<bool> changePassword(String currentPassword, String newPassword) =>
-      _runAuthRequest(
-        () => _repository.changePassword(
-          currentPassword: currentPassword,
-          newPassword: newPassword,
-        ),
-      );
+  Future<bool> verifyCurrentPassword(String currentPassword) =>
+      _runAuthRequest(() => _repository.verifyCurrentPassword(currentPassword));
+
+  Future<bool> setNewPassword(String newPassword) =>
+      _runAuthRequest(() => _repository.setNewPassword(newPassword));
 
   Future<void> signOut() => _repository.signOut();
 }
