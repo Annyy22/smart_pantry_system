@@ -25,16 +25,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _favoriteFoods = TextEditingController();
   final _dislikedFoods = TextEditingController();
   bool _initialized = false;
-  String _goal = 'maintenance';
-  String _dietaryLifestyle = 'omnivore';
-  String _spiceLevel = 'medium';
-  String _oilLevel = 'medium';
-  String _saltLevel = 'medium';
-  int _servingPreference = 2;
+  String _goal = '';
+  String _dietaryLifestyle = '';
+  String _spiceLevel = '';
+  String _oilLevel = '';
+  String _saltLevel = '';
+  int _servingPreference = 0;
   bool _dailyMealReminders = true;
   int _warningDays = 3;
   bool _notifications = true;
-  int _maxPrepTime = 60;
+  int _maxPrepTime = 0;
   final Set<String> _cuisines = {};
   final Set<String> _meals = {};
   final Set<String> _goals = {};
@@ -62,7 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _spiceLevel = profile.spiceLevel;
     _oilLevel = profile.oilLevel;
     _saltLevel = profile.saltLevel;
-    _servingPreference = profile.servingPreference.clamp(1, 6).toInt();
+    _servingPreference = profile.servingPreference;
     _dailyMealReminders = profile.dailyMealReminders;
     _warningDays = profile.expiryWarningDays;
     _notifications = profile.notificationEnabled;
@@ -140,100 +140,153 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final current = TextEditingController();
     final next = TextEditingController();
     final confirmation = TextEditingController();
-    final key = GlobalKey<FormState>();
+    final currentKey = GlobalKey<FormState>();
+    final newKey = GlobalKey<FormState>();
+    var step = 0;
+    var busy = false;
+    String? formError;
 
-    final submitted = await showDialog<bool>(
+    final changed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        scrollable: true,
-        title: const Text('Change password'),
-        content: Form(
-          key: key,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'You can change your password here without requesting an email reset link. '
-                'For security, your current password is required.',
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: current,
-                obscureText: true,
-                keyboardType: TextInputType.visiblePassword,
-                textInputAction: TextInputAction.next,
-                enableSuggestions: false,
-                autocorrect: false,
-                decoration: const InputDecoration(
-                  labelText: 'Current password',
-                ),
-                validator: (value) => (value?.isEmpty ?? true)
-                    ? 'Enter your current password'
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: next,
-                obscureText: true,
-                keyboardType: TextInputType.visiblePassword,
-                textInputAction: TextInputAction.next,
-                enableSuggestions: false,
-                autocorrect: false,
-                decoration: const InputDecoration(labelText: 'New password'),
-                validator: (value) => (value?.length ?? 0) < 8
-                    ? 'Use at least 8 characters'
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: confirmation,
-                obscureText: true,
-                keyboardType: TextInputType.visiblePassword,
-                textInputAction: TextInputAction.done,
-                enableSuggestions: false,
-                autocorrect: false,
-                decoration: const InputDecoration(
-                  labelText: 'Confirm new password',
-                ),
-                validator: (value) =>
-                    value != next.text ? 'Passwords do not match' : null,
-              ),
-            ],
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          scrollable: true,
+          title: Text(step == 0 ? 'Verify current password' : 'Set new password'),
+          content: Form(
+            key: step == 0 ? currentKey : newKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (step == 0) ...[
+                  const Text('Enter your current password to continue.'),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: current,
+                    obscureText: true,
+                    keyboardType: TextInputType.visiblePassword,
+                    textInputAction: TextInputAction.done,
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    decoration: const InputDecoration(labelText: 'Current password'),
+                    validator: (value) => (value?.isEmpty ?? true)
+                        ? 'Enter your current password'
+                        : null,
+                  ),
+                ] else ...[
+                  const Text('Your current password is verified. Enter your new password below.'),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: next,
+                    obscureText: true,
+                    keyboardType: TextInputType.visiblePassword,
+                    textInputAction: TextInputAction.next,
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    decoration: const InputDecoration(labelText: 'New password'),
+                    validator: (value) => (value?.length ?? 0) < 8
+                        ? 'Use at least 8 characters'
+                        : value == current.text
+                            ? 'New password must be different from your current password'
+                            : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: confirmation,
+                    obscureText: true,
+                    keyboardType: TextInputType.visiblePassword,
+                    textInputAction: TextInputAction.done,
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    decoration: const InputDecoration(labelText: 'Confirm new password'),
+                    validator: (value) => value != next.text
+                        ? 'Passwords do not match'
+                        : null,
+                  ),
+                ],
+                if (formError != null) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      formError!,
+                      style: TextStyle(color: Theme.of(dialogContext).colorScheme.error),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
+          actions: [
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: busy ? null : () => Navigator.pop(dialogContext, false),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            final form = step == 0 ? currentKey : newKey;
+                            if (!form.currentState!.validate()) return;
+                            setDialogState(() {
+                              busy = true;
+                              formError = null;
+                            });
+                            final auth = context.read<AuthViewModel>();
+                            if (step == 0) {
+                              final verified = await auth.verifyCurrentPassword(current.text);
+                              if (!dialogContext.mounted) return;
+                              setDialogState(() {
+                                busy = false;
+                                if (verified) {
+                                  step = 1;
+                                } else {
+                                  formError = auth.error ?? 'Current password is incorrect. Please try again.';
+                                }
+                              });
+                            } else {
+                              final updated = await auth.setNewPassword(next.text);
+                              if (!dialogContext.mounted) return;
+                              if (updated) {
+                                Navigator.pop(dialogContext, true);
+                              } else {
+                                setDialogState(() {
+                                  busy = false;
+                                  formError = auth.error ?? 'Could not update your password. Please try again.';
+                                });
+                              }
+                            }
+                          },
+                    child: busy
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(step == 0 ? 'Continue' : 'Change Password'),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (key.currentState!.validate()) {
-                Navigator.pop(dialogContext, true);
-              }
-            },
-            child: const Text('Change password'),
-          ),
-        ],
       ),
     );
-
-    if (submitted == true && mounted) {
-      final vm = context.read<AuthViewModel>();
-      final ok = await vm.changePassword(current.text, next.text);
-      if (!mounted) return;
-      if (ok) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Password changed successfully.')),
-        );
-      } else {
-        showError(context, vm.error);
-      }
-    }
 
     current.dispose();
     next.dispose();
     confirmation.dispose();
+
+    if (changed == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Password changed successfully.')),
+      );
+    }
   }
 
   Future<void> _pickPhoto() async {
