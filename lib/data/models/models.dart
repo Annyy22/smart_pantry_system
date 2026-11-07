@@ -124,6 +124,7 @@ class Profile {
       maxPrepTime: _int(json['max_prep_time'], defaultValue: 60),
       servingPreference: switch (
           (json['serving_preference'] ?? '2').toString()) {
+        '0' => 0,
         '1' => 1,
         '2' => 2,
         '3-4' => 4,
@@ -201,9 +202,11 @@ class Profile {
         'notification_enabled': notificationEnabled,
         'health_connect_enabled': healthConnectEnabled,
         'max_prep_time': maxPrepTime,
-        'serving_preference': servingPreference <= 1
-            ? '1'
-            : servingPreference == 2
+        'serving_preference': servingPreference <= 0
+            ? '0'
+            : servingPreference == 1
+                ? '1'
+                : servingPreference == 2
                 ? '2'
                 : servingPreference <= 4
                     ? '3-4'
