@@ -30,13 +30,13 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   bool _initialized = false;
   int _step = 0;
-  String _dietaryLifestyle = 'omnivore';
-  String _healthGoal = 'maintenance';
-  String _spiceLevel = 'medium';
-  String _oilLevel = 'medium';
-  String _saltLevel = 'medium';
-  int _maxPrepTime = 60;
-  int _servingPreference = 2;
+  String _dietaryLifestyle = '';
+  String _healthGoal = '';
+  String _spiceLevel = '';
+  String _oilLevel = '';
+  String _saltLevel = '';
+  int _maxPrepTime = 0;
+  int _servingPreference = 0;
   int _warningDays = 3;
   bool _healthConnect = false;
   bool _dailyMealReminders = true;
@@ -99,7 +99,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     _oilLevel = profile.oilLevel;
     _saltLevel = profile.saltLevel;
     _maxPrepTime = profile.maxPrepTime;
-    _servingPreference = profile.servingPreference.clamp(1, 6).toInt();
+    _servingPreference = profile.servingPreference;
     _warningDays = profile.expiryWarningDays;
     _healthConnect = profile.healthConnectEnabled;
     _dailyMealReminders = profile.dailyMealReminders;
@@ -147,6 +147,38 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOut,
     );
+  }
+
+  Future<void> _skip(Profile current) async {
+    final skipped = current.copyWith(
+      favoriteFoods: const [],
+      dislikedFoods: const [],
+      allergies: const [],
+      dietaryRestrictions: const [],
+      dietaryLifestyle: '',
+      preferredCuisines: const [],
+      preferredMealTypes: const [],
+      goals: const [],
+      healthGoal: '',
+      spiceLevel: '',
+      oilLevel: '',
+      saltLevel: '',
+      maxPrepTime: 0,
+      servingPreference: 0,
+      preferences: {
+        ...current.preferences,
+        'goals': <String>[],
+        'onboarding_completed': true,
+      },
+    );
+    final vm = context.read<ProfileViewModel>();
+    final completed = await vm.completeOnboarding(skipped);
+    if (!mounted) return;
+    if (completed) {
+      widget.onCompleted();
+    } else {
+      showError(context, vm.error);
+    }
   }
 
   Future<void> _finish(Profile current) async {
@@ -345,7 +377,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   ),
                   if (_step < 2)
                     TextButton(
-                      onPressed: vm.isLoading ? null : _next,
+                      onPressed: vm.isLoading ? null : () => _skip(profile),
                       child: const Text('Skip for now'),
                     ),
                   if (_step == 2)
