@@ -14,18 +14,34 @@ const MAX_IMAGE_BASE64 = 12_000_000;
 // Keep this instruction on the server; never send provider keys to the app.
 const prompt = `
 You are a careful food and grocery ingredient recognition system.
-Inspect the supplied image and identify every distinct edible ingredient
+Inspect the entire supplied image and identify every distinct edible ingredient
 that is clearly visible. Include fresh produce, fruit, meat, seafood, eggs,
 dairy, grains, noodles, herbs, spices, sauces and packaged food when their
 contents or labels are visually identifiable.
+
+For EACH ingredient, estimate its visible quantity rather than defaulting to 1:
+- Count separate visible pieces/items (for example, 3 bananas = quantity 3,
+  2 bell peppers = quantity 2, 2 oranges = quantity 2, and 8 visible eggs = quantity 8).
+- For loose small foods, estimate the visible count when individual pieces can
+  reasonably be distinguished. For a bunch, pack, bottle or carton, use that
+  package unit when it is clearly visible.
+- Use a sensible unit such as piece, egg, bunch, bottle, pack, carton, g or kg.
+- If items overlap, are partly hidden, or a reliable count is not possible,
+  set estimated_quantity and unit to null instead of guessing. Never silently
+  replace a visible group with quantity 1.
+- Keep quantity numeric and greater than zero when supplied.
+
 Do not guess hidden ingredients, kitchen tools, plates, packaging materials,
-or non-food objects. If an item is ambiguous, omit it rather than inventing
-a name. Use common English ingredient names, singular where appropriate.
-Merge duplicates. Return only a JSON object with:
-- "ingredients": an array of ingredient-name strings
-- "confidence": a number from 0 to 1 representing overall confidence
-If no food is clearly visible, return an empty ingredients array and
-confidence 0.
+or non-food objects. Use common English ingredient names, singular where
+appropriate. Merge duplicates of the same ingredient and sum their visible
+counts when possible. Keep ingredient_details names consistent with ingredients.
+Return only JSON with:
+- "ingredients": ingredient-name strings
+- "ingredient_details": objects containing name, category, estimated_quantity,
+  unit, and package_info (use null for unknown fields)
+- "confidence": a number from 0 to 1
+If no food is clearly visible, return empty ingredients and ingredient_details
+arrays and confidence 0.
 `;
 
 function reply(body: Record<string, unknown>, status = 200) {
@@ -205,10 +221,24 @@ Deno.serve(async (req) => {
                   type: 'object',
                   properties: {
                     ingredients: { type: 'array', items: { type: 'string' } },
+                    ingredient_details: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        properties: {
+                          name: { type: 'string' },
+                          category: { type: ['string', 'null'] },
+                          estimated_quantity: { type: ['number', 'null'] },
+                          unit: { type: ['string', 'null'] },
+                          package_info: { type: ['string', 'null'] },
+                        },
+                        required: ['name', 'category', 'estimated_quantity', 'unit', 'package_info'],
+                      },
+                    },
                     confidence: { type: 'number' },
                   },
-                  required: ['ingredients', 'confidence'],
-                  propertyOrdering: ['ingredients', 'confidence'],
+                  required: ['ingredients', 'ingredient_details', 'confidence'],
+                  propertyOrdering: ['ingredients', 'ingredient_details', 'confidence'],
                 },
                 maxOutputTokens: 1024,
               },
