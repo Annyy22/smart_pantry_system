@@ -25,7 +25,8 @@ function normalize(value: string): string {
 
 
 const numberWords: Record<string, number> = {
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+  sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20,
   a: 1, an: 1,
 };
 const fallbackUnits = new Set(['pcs', 'piece', 'pieces', 'g', 'kg', 'ml', 'l', 'bottle', 'bottles', 'carton', 'cartons', 'pack', 'packs', 'bunch', 'bunches', 'dozen', 'item']);
@@ -58,19 +59,28 @@ function extractFromTranscript(transcript: string, allowedNames: string[]) {
     }
     if (!match) continue;
 
-    const rawQuantity = tokens[i - 1];
+    // Accept natural speech in either order: "3 tomatoes" and
+    // "tomatoes 3". Consume a trailing number so it cannot be read as
+    // another item on the next loop iteration.
+    const beforeQuantity = tokens[i - 1];
+    const afterQuantity = tokens[i + consumed];
+    const isQuantity = (value: string | undefined) =>
+      value != null && (/^\d+(?:\.\d+)?$/.test(value) || numberWords[value] != null);
+    const quantityAfterName = !isQuantity(beforeQuantity) && isQuantity(afterQuantity);
+    const rawQuantity = quantityAfterName ? afterQuantity : beforeQuantity;
     const quantity = rawQuantity && /^\d+(?:\.\d+)?$/.test(rawQuantity)
       ? Number(rawQuantity)
-      : numberWords[rawQuantity] ?? 1;
+      : numberWords[rawQuantity ?? ''] ?? 1;
     if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 10000) continue;
 
-    const possibleUnit = tokens[i + consumed];
+    const unitIndex = i + consumed + (quantityAfterName ? 1 : 0);
+    const possibleUnit = tokens[unitIndex];
     const unit = possibleUnit && fallbackUnits.has(possibleUnit) ? possibleUnit : 'item';
     const key = match.name.toLowerCase() + '|' + unit;
     const previous = found.get(key);
     if (previous) previous.quantity += quantity;
     else found.set(key, { name: match.name, quantity, unit, confidence: 1 });
-    i += consumed - 1;
+    i += consumed - 1 + (quantityAfterName ? 1 : 0);
   }
   return [...found.values()].slice(0, 20);
 }
