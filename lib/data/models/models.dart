@@ -2,6 +2,24 @@ import '../../core/utils/recipe_sanitizer.dart';
 
 enum ExpiryStatus { fresh, expiringSoon, expired, unknown }
 
+/// A visible ingredient detected in a pantry photo, including cautious
+/// quantity and unit estimates when the image provides enough evidence.
+class RecognizedPantryIngredient {
+  const RecognizedPantryIngredient({
+    required this.name,
+    this.estimatedQuantity,
+    this.unit,
+    this.category,
+    this.packageInfo,
+  });
+
+  final String name;
+  final double? estimatedQuantity;
+  final String? unit;
+  final String? category;
+  final String? packageInfo;
+}
+
 double _double(dynamic value) {
   if (value == null) return 0;
   if (value is num) return value.toDouble();
