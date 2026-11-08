@@ -153,7 +153,8 @@ class _PantryScreenState extends State<PantryScreen> {
     }
   }
 
-  PantryItem _scanDefaults(String name, String imageName) {
+  PantryItem _scanDefaults(RecognizedPantryIngredient detected, String imageName) {
+    final name = detected.name;
     final lower = name.trim().toLowerCase();
     var category = 'other';
     var unit = 'piece';
@@ -240,8 +241,8 @@ class _PantryScreenState extends State<PantryScreen> {
     return PantryItem(
       id: 'new',
       name: name,
-      quantity: 1,
-      unit: unit,
+      quantity: detected.estimatedQuantity ?? 1,
+      unit: detected.unit ?? unit,
       purchaseDate: now,
       expiryDate: _autoTrackExpiry ? estimatedExpiry : null,
       category: category,
@@ -389,8 +390,8 @@ class _PantryScreenState extends State<PantryScreen> {
       }
 
       var savedCount = 0;
-      for (final name in selected) {
-        final item = _scanDefaults(name, image.name);
+      for (final detectedItem in selected) {
+        final item = _scanDefaults(detectedItem, image.name);
         if (await vm.save(item, isNew: true)) savedCount++;
       }
 
@@ -424,13 +425,13 @@ class _PantryScreenState extends State<PantryScreen> {
     }
   }
 
-  Future<List<String>?> _reviewScanResults(
+  Future<List<RecognizedPantryIngredient>?> _reviewScanResults(
     BuildContext context,
-    List<String> detected,
+    List<RecognizedPantryIngredient> detected,
     String imageName,
   ) async {
-    final selected = {...detected};
-    return showModalBottomSheet<List<String>>(
+    final selected = detected.map((item) => item.name).toSet();
+    return showModalBottomSheet<List<RecognizedPantryIngredient>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -463,26 +464,26 @@ class _PantryScreenState extends State<PantryScreen> {
                           (name) => Card(
                             margin: const EdgeInsets.only(bottom: 8),
                             child: CheckboxListTile(
-                              value: selected.contains(name),
+                              value: selected.contains(item.name),
                               onChanged: (value) {
                                 setState(() {
                                   if (value == true) {
-                                    selected.add(name);
+                                    selected.add(item.name);
                                   } else {
-                                    selected.remove(name);
+                                    selected.remove(item.name);
                                   }
                                 });
                               },
                               secondary: IngredientThumbnail(
-                                name: name,
+                                name: item.name,
                                 size: 44,
                                 borderRadius: 14,
                               ),
                               title: Text(
-                                name,
+                                item.name,
                                 style: const TextStyle(fontWeight: FontWeight.w700),
                               ),
-                              subtitle: const Text('Quantity starts at 1 piece'),
+                              subtitle: Text('Detected: ${quantityLabel(item.estimatedQuantity ?? 1)} ${item.unit ?? 'piece'}${item.packageInfo?.isNotEmpty == true ? ' • ${item.packageInfo}' : ''}'),
                               controlAffinity: ListTileControlAffinity.trailing,
                             ),
                           ),
@@ -497,7 +498,7 @@ class _PantryScreenState extends State<PantryScreen> {
                 child: FilledButton.icon(
                   onPressed: selected.isEmpty
                       ? null
-                      : () => Navigator.pop(context, selected.toList()),
+                      : () => Navigator.pop(context, detected.where((item) => selected.contains(item.name)).toList()),
                   icon: const Icon(Icons.add),
                   label: Text(
                     'Add ${selected.length} ${selected.length == 1 ? 'item' : 'items'} to Pantry',
