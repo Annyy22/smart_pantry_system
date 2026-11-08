@@ -152,37 +152,50 @@ Rules:
 Return strict JSON: { "items": [{ "name": string, "quantity": number, "unit": string, "confidence": number }] }.
 Transcript: ${transcript}`;
 
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseJsonSchema: {
-            type: 'object',
-            properties: {
-              items: {
-                type: 'array',
+    let response: Response | null = null;
+    let networkFailure = '';
+    try {
+      response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseJsonSchema: {
+              type: 'object',
+              properties: {
                 items: {
-                  type: 'object',
-                  properties: {
-                    name: { type: 'string' },
-                    quantity: { type: 'number' },
-                    unit: { type: 'string' },
-                    confidence: { type: 'number' },
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      name: { type: 'string' },
+                      quantity: { type: 'number' },
+                      unit: { type: 'string' },
+                      confidence: { type: 'number' },
+                    },
+                    required: ['name', 'quantity', 'unit', 'confidence'],
                   },
-                  required: ['name', 'quantity', 'unit', 'confidence'],
                 },
               },
+              required: ['items'],
             },
-            required: ['items'],
+            maxOutputTokens: 1200,
           },
-          maxOutputTokens: 1200,
-        },
-      }),
-      signal: AbortSignal.timeout(20000),
-    });
+        }),
+        signal: AbortSignal.timeout(20000),
+      });
+    } catch (error) {
+      networkFailure = error instanceof Error ? error.message : String(error);
+      console.warn('[extract-shopping-items] Gemini request failed; using catalogue fallback', networkFailure);
+    }
+    if (!response) {
+      const fallbackItems = extractFromTranscript(transcript, allowedNames);
+      return reply(fallbackItems.length > 0
+        ? { items: fallbackItems, extractionMode: 'catalogue_fallback' }
+        : { items: [], status: 'not_found', message: 'Not Found', extractionMode: 'catalogue_fallback' });
+    }
     if (!response.ok) {
       const providerError = (await response.text()).slice(0, 1000);
       console.error('[extract-shopping-items] Gemini generateContent error', response.status, providerError);
