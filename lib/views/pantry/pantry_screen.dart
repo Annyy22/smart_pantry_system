@@ -461,7 +461,7 @@ class _PantryScreenState extends State<PantryScreen> {
                   child: Column(
                     children: detected
                         .map(
-                          (name) => Card(
+                          (item) => Card(
                             margin: const EdgeInsets.only(bottom: 8),
                             child: CheckboxListTile(
                               value: selected.contains(item.name),
