@@ -469,7 +469,7 @@ class SmartPantryRepository {
     return fuzzy?['id'] as String?;
   }
 
-  Future<List<String>> recognizeIngredient(
+  Future<List<RecognizedPantryIngredient>> recognizeIngredient(
     Uint8List bytes,
     String mimeType,
   ) async {
@@ -522,11 +522,33 @@ class SmartPantryRepository {
         .where((name) => name.isNotEmpty)
         .toSet()
         .toList(growable: false);
+    final rawDetails = data['ingredientDetails'];
+    final detailsByName = <String, RecognizedPantryIngredient>{};
+    if (rawDetails is List) {
+      for (final raw in rawDetails) {
+        if (raw is! Map || raw['name'] is! String) continue;
+        final name = (raw['name'] as String).trim();
+        final quantity = raw['estimated_quantity'];
+        final unit = raw['unit']?.toString().trim();
+        if (name.isEmpty) continue;
+        detailsByName[name.toLowerCase()] = RecognizedPantryIngredient(
+          name: name,
+          estimatedQuantity: quantity is num && quantity > 0
+              ? quantity.toDouble()
+              : null,
+          unit: unit == null || unit.isEmpty ? null : unit,
+          category: raw['category']?.toString(),
+          packageInfo: raw['package_info']?.toString(),
+        );
+      }
+    }
 
-    // An empty list now means the model completed successfully but genuinely
-    // found no identifiable food. Provider/network failures are not converted
-    // into a misleading "no food detected" result.
-    return ingredients;
+    // Preserve every recognized name even if the vision provider cannot
+    // confidently estimate its count. The user can review/edit that default.
+    return ingredients
+        .map((name) => detailsByName[name.toLowerCase()] ??
+            RecognizedPantryIngredient(name: name))
+        .toList(growable: false);
   }
 
   Future<List<ShoppingItem>> getShoppingItems() async {
