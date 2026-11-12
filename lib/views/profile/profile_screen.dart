@@ -521,6 +521,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       'muscle_gain': 'Gain Muscle',
                       'maintenance': 'Maintain Health',
                       'low_fat': 'Lower Fat Intake',
+                      'heart_health': 'Heart Health',
+                      'better_sleep': 'Better Sleep',
+                      'energy': 'More Energy',
+                      'immunity': 'Support Immunity',
                     }.entries)
                       _profilePill(
                         entry.value,

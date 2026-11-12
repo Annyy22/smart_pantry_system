@@ -594,6 +594,10 @@ class _GoalsAndCookingStep extends StatelessWidget {
               'weight_loss': 'Eat healthier',
               'muscle_gain': 'Gain muscle',
               'low_fat': 'Lower fat intake',
+              'heart_health': 'Heart health',
+              'better_sleep': 'Better sleep',
+              'energy': 'More energy',
+              'immunity': 'Support immunity',
             }.entries.map((entry) => _setupPill(
               entry.value,
               healthGoal == entry.key,

@@ -760,7 +760,7 @@ class _RecipeTile extends StatelessWidget {
                   ),
               const SizedBox(height: 8),
               const Text(
-                'Only matched factors are listed. Estimated RM savings and cooking-style preferences without recipe tags cannot yet be measured reliably.',
+                'Only matched factors are listed. Health suggestions are general food guidance, not medical advice. Hydration and stress are not currently tracked.',
                 style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.35),
               ),
             ],
@@ -947,6 +947,8 @@ class _RecipeTile extends StatelessWidget {
                         fontSize: 12,
                       ),
                     ),
+                  if (insight != null)
+                    _RecommendationContextChips(insight: insight!),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
@@ -994,6 +996,54 @@ class _RecipeTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _RecommendationContextChips extends StatelessWidget {
+  const _RecommendationContextChips({required this.insight});
+
+  final RecommendationInsight insight;
+
+  Widget _chip(IconData icon, String label, Color color) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+        decoration: BoxDecoration(
+          color: color.withOpacity(.10),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withOpacity(.35)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 12, color: color),
+            const SizedBox(width: 4),
+            Text(label, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: color)),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final reasons = insight.reasons.map((value) => value.toLowerCase()).toList();
+    bool has(String phrase) => reasons.any((reason) => reason.contains(phrase));
+    final chips = <Widget>[
+      _chip(
+        Icons.kitchen_outlined,
+        'Pantry ${insight.availableIngredientCount}/${insight.requiredIngredientCount}',
+        AppColors.green,
+      ),
+      if (has('weather'))
+        _chip(Icons.cloud_outlined, 'Weather fit', AppColors.primary),
+      if (has('goal') || has('protein') || has('calorie'))
+        _chip(Icons.favorite_outline, 'Health goal', AppColors.red),
+      if (has('steps') || has('sleep') || has('burned'))
+        _chip(Icons.monitor_heart_outlined, 'Today health', AppColors.amber),
+      if (has('preferred') || has('preference') || has('cuisine') || has('meal type'))
+        _chip(Icons.tune, 'Preferences', AppColors.primary),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 5, bottom: 2),
+      child: Wrap(spacing: 5, runSpacing: 4, children: chips),
     );
   }
 }
