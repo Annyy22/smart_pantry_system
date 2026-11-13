@@ -26,11 +26,11 @@ class VoiceShoppingSheet extends StatefulWidget {
 
 class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
   final stt.SpeechToText _speech = stt.SpeechToText();
+  final TextEditingController _transcriptController = TextEditingController();
   final List<_VoiceItemDraft> _drafts = [];
   bool _available = false;
   bool _listening = false;
   bool _processing = false;
-  String _recognizedText = '';
   String _status = 'Press and hold the microphone, then say the food you need.';
   String _localeId = 'en_US';
 
@@ -94,7 +94,7 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
       if (!available) {
         _status = 'Speech recognition is unavailable. Check microphone permission and device speech services.';
       } else {
-        _status = 'English speech recognition is ready. Press and hold the microphone to speak.';
+        _status = 'Ready. Press and hold the microphone to speak.';
       }
     });
   }
@@ -102,7 +102,7 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
   Future<void> _startListening() async {
     if (!_available || _processing || _listening) return;
     setState(() {
-      _recognizedText = '';
+      _transcriptController.clear();
       _status = 'Listening… release the button when you finish.';
       _listening = true;
     });
@@ -113,7 +113,14 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
         pauseFor: const Duration(seconds: 4),
         onResult: (result) {
           if (!mounted) return;
-          setState(() => _recognizedText = result.recognizedWords);
+          setState(() {
+            _transcriptController.value = TextEditingValue(
+              text: result.recognizedWords,
+              selection: TextSelection.collapsed(
+                offset: result.recognizedWords.length,
+              ),
+            );
+          });
         },
       );
     } catch (error) {
@@ -128,16 +135,15 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
   Future<void> _stopListening() async {
     if (!_listening) return;
     await _speech.stop();
-    // Allow the final recognition result callback to update _recognizedText.
+    // Allow the final recognition result callback to update the editable transcript.
     await Future<void>.delayed(const Duration(milliseconds: 250));
     if (!mounted) return;
     setState(() => _listening = false);
-    final transcript = _recognizedText.trim();
-    if (transcript.isEmpty) {
+    if (_transcriptController.text.trim().isEmpty) {
       setState(() => _status = 'No speech detected. Please try again.');
       return;
     }
-    await _extractItems(transcript);
+    setState(() => _status = 'Review the words below. You can edit them before sending.');
   }
 
   Future<void> _extractItems(String transcript) async {
@@ -208,6 +214,7 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
   @override
   void dispose() {
     _speech.cancel();
+    _transcriptController.dispose();
     super.dispose();
   }
 
@@ -222,8 +229,10 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
           Text('Voice Shopping Assistant',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
           const SizedBox(height: 6),
-          const Text('Speak naturally. Only recognized food ingredients and quantities can be added.',
-              style: TextStyle(color: AppColors.muted)),
+          const Text(
+            'Press and hold to speak your shopping request. Review and correct the transcript, then send it to find the food items.',
+            style: TextStyle(color: AppColors.muted),
+          ),
           const SizedBox(height: 16),
           const Row(
             children: [
@@ -256,8 +265,14 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
             ),
           ),
           const SizedBox(height: 8),
-          Center(child: Text(_listening ? 'Release to finish' : 'Press and hold to talk',
-              style: const TextStyle(fontWeight: FontWeight.w800))),
+          Center(
+            child: Text(
+              _listening
+                  ? 'Listening… release when you finish'
+                  : 'Press and hold to talk',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
           if (_processing) const Padding(
             padding: EdgeInsets.only(top: 12),
             child: LinearProgressIndicator(),
@@ -269,10 +284,40 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
             decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_status, style: const TextStyle(fontSize: 13)),
-              if (_recognizedText.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text('Heard: “$_recognizedText”',
-                    style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              if (_transcriptController.text.trim().isNotEmpty) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  'Review and edit what you said',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _transcriptController,
+                  enabled: !_processing && !_listening,
+                  minLines: 2,
+                  maxLines: 4,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Your spoken shopping request appears here…',
+                    helperText: 'Correct any words or quantities before sending.',
+                    border: OutlineInputBorder(),
+                    filled: true,
+                    fillColor: Colors.white,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _processing || _listening ||
+                            _transcriptController.text.trim().isEmpty
+                        ? null
+                        : () => _extractItems(_transcriptController.text.trim()),
+                    icon: const Icon(Icons.send_rounded),
+                    label: const Text('Send & process'),
+                  ),
+                ),
               ],
             ]),
           ),
