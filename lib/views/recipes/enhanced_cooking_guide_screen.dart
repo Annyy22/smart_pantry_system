@@ -132,7 +132,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       }
     }
     if (mounted) {
-      await context.read<RecipeViewModel>().refreshRecommendations();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -149,16 +148,21 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     final history = context.read<CookingHistoryViewModel>();
     final saved = await history.recordCompleted(_recipe);
     if (!mounted) return;
+
+    // Finishing the meal consumes pantry stock even if saving cooking history
+    // fails; the pantry represents what was actually used in the kitchen.
+    await _deductPantryIngredients();
+    if (!mounted) return;
     if (!saved) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(history.error ?? 'Could not save this recipe to your cooking history.'),
+          content: Text(
+            'Pantry quantities were updated, but cooking history could not be saved: ${history.error ?? 'Please try again.'}',
+          ),
         ),
       );
-      return;
     }
-    await _deductPantryIngredients();
-    if (mounted) Navigator.pop(context, true);
+    Navigator.pop(context, true);
   }
 
   void _justBrowsing() {
