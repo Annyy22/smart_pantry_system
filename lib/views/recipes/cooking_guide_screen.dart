@@ -125,6 +125,9 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                             // Show only ingredients assigned to this step.
                             // Do not fall back to an unrelated first recipe item.
                             ingredientName: mainIngredient?.name,
+                            ingredientNames: plan.ingredients
+                                .map((item) => item.name)
+                                .toList(growable: false),
                             ingredientQuantity: mainIngredient?.quantity,
                             ingredientUnit: mainIngredient?.unit,
                             foodState: plan.foodState,
