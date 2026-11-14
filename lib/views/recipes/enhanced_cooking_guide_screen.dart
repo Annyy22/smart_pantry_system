@@ -359,7 +359,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                       : (_recipe.ingredients.isNotEmpty
                                           ? _recipe.ingredients.first.name
                                           : null),
-                                  ingredientNames: _recipe.ingredients
+                                  ingredientNames: plan.ingredients
                                       .map((item) => item.name)
                                       .toList(growable: false),
                                   ingredientQuantity: mainIngredient?.quantity,
