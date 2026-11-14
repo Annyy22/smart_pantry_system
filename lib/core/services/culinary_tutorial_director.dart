@@ -617,7 +617,11 @@ class CulinaryTutorialDirector {
         'This is a visual-quality reference only: never copy Yangzhou ingredients, a wok, or its cooking sequence into another recipe. '
         'Keep each recipe method, cookware, ingredient preparation, and food state specific to its own instruction. '
         'Composition: clear 3/4 bird-eye view, one central cooking action, generous white space. '
-        'Style: Japanese light-retro picture-book illustration, bold imperfect hand-drawn black outlines, '
-        'warm softly saturated colours, subtle paper grain, simple flat shadow blocks, white background.';
+        'STYLE LOCK FOR EVERY RECIPE AND EVERY STEP: hand-drawn crayon and coloured-pencil recipe illustration, '
+        'warm cream paper, visible wax-crayon grain and pencil hatching, slightly uneven dark charcoal outlines, '
+        'softly saturated tomato red, egg yellow, leafy green and toasted warm browns. '
+        'Cookware, ingredients, utensils and finished food must all use this same hand-rendered style. '
+        'Keep cookware appropriate to this recipe; never force a wok into boiling, baking or serving scenes. '
+        'No photorealism, glossy 3D, smooth vector icons, anime styling, captions or text inside the artwork.';
   }
 }
