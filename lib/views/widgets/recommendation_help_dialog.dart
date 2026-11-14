@@ -25,34 +25,79 @@ class RecommendationHelpButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _IconMeaning(
+                    icon: Icons.kitchen_outlined,
+                    title: 'Pantry Match',
+                    description: 'Shows how many recipe ingredients you already have. Ingredient labels compare pantry quantities with recipe quantities.',
+                  ),
+                  _IconMeaning(
+                    icon: Icons.warning_amber_rounded,
+                    title: 'Expiring Soon',
+                    description: 'The recipe uses one or more ingredients close to their expiry date.',
+                  ),
+                  _IconMeaning(
+                    icon: Icons.umbrella_outlined,
+                    title: 'Rainy Weather',
+                    description: 'The recipe has suitable tags or food characteristics for rainy weather.',
+                  ),
+                  _IconMeaning(
+                    icon: Icons.wb_sunny_outlined,
+                    title: 'Hot / Sunny / Humid Weather',
+                    description: 'The recipe matches current hot, sunny or humid conditions, such as a light or hydrating meal.',
+                  ),
+                  _IconMeaning(
                     icon: Icons.cloud_outlined,
-                    title: 'Weather',
-                    description: 'The recipe has weather tags that match the current weather, such as rainy, hot, cool, humid or sunny.',
+                    title: 'Cool / Cloudy / Windy Weather',
+                    description: 'The recipe matches current cool, cloudy or windy conditions.',
                   ),
                   _IconMeaning(
                     icon: Icons.fitness_center,
-                    title: 'Gain Muscle',
-                    description: 'The recipe meets the higher-protein condition for your Gain Muscle health goal.',
+                    title: 'Build Muscle',
+                    description: 'The recipe meets the higher-protein evidence used for your muscle-building goal.',
+                  ),
+                  _IconMeaning(
+                    icon: Icons.savings_outlined,
+                    title: 'Save Money',
+                    description: 'The recipe uses ingredients already in your pantry, helping reduce extra purchases.',
+                  ),
+                  _IconMeaning(
+                    icon: Icons.school_outlined,
+                    title: 'Learn to Cook',
+                    description: 'The recipe is marked easy or beginner-friendly.',
+                  ),
+                  _IconMeaning(
+                    icon: Icons.monitor_weight_outlined,
+                    title: 'Weight Goal',
+                    description: 'Recipe nutrition information supports the selected weight-loss or weight-gain goal.',
                   ),
                   _IconMeaning(
                     icon: Icons.favorite_outline,
                     title: 'Health Goal',
-                    description: 'The recipe matches a supported health goal, such as heart health, better sleep, energy or immunity.',
+                    description: 'Recipe nutrition information or explicit tags match supported goals such as healthier eating, heart health, better sleep, energy or immunity.',
+                  ),
+                  _IconMeaning(
+                    icon: Icons.directions_walk,
+                    title: 'Daily Activity',
+                    description: 'Uses available step-count and activity-calorie records from today to identify suitable recovery or energy-supporting recipes.',
+                  ),
+                  _IconMeaning(
+                    icon: Icons.local_drink_outlined,
+                    title: 'Hydration / Recovery',
+                    description: 'The recipe includes hydration- or potassium-supporting foods that may complement an active day.',
+                  ),
+                  _IconMeaning(
+                    icon: Icons.bedtime_outlined,
+                    title: 'Sleep',
+                    description: 'Uses available sleep duration to highlight suitable energy-supporting food choices. It is not medical advice.',
                   ),
                   _IconMeaning(
                     icon: Icons.monitor_heart_outlined,
-                    title: 'Daily Health',
-                    description: 'The recipe matches available activity, calories-burned or sleep information from Health Connect.',
-                  ),
-                  _IconMeaning(
-                    icon: Icons.kitchen_outlined,
-                    title: 'Pantry Match',
-                    description: 'The number beside this icon shows how many recipe ingredients you already have, regardless of the quantity needed by the recipe.',
+                    title: 'Heart-rate Data',
+                    description: 'Indicates that a heart-rate record is available today. A single reading is not used to diagnose a health condition.',
                   ),
                   _IconMeaning(
                     icon: Icons.tune,
                     title: 'Preferences',
-                    description: 'The recipe matches your saved cuisine, meal type, cooking time, spice, oil, salt or other profile preferences.',
+                    description: 'Matches saved cuisine, meal type, cooking time, spice, oil or salt preferences.',
                   ),
                 ],
               ),
