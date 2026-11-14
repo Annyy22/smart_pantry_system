@@ -138,12 +138,11 @@ class RecommendationEngine {
       for (final ingredient in recipe.ingredients) {
         final name = ingredient.name.trim().toLowerCase();
         final pantryQty = pantryByName[name] ?? 0;
-        final requiredQty = UnitConverter.toBase(
-          ingredient.quantity,
-          ingredient.unit,
-        );
 
-        if (pantryQty > 0 && pantryQty >= requiredQty) {
+        // Pantry matching is based on ingredient presence, not quantity.
+        // Quantity remains available for shopping/cooking calculations, but
+        // any positive pantry amount counts as a match for recommendations.
+        if (pantryQty > 0) {
           available++;
           if (pantryExpiry[name] == ExpiryStatus.expiringSoon) expiring++;
         }
