@@ -6,9 +6,13 @@ class RecommendationHelpButton extends StatelessWidget {
   const RecommendationHelpButton({super.key});
 
   @override
-  Widget build(BuildContext context) => IconButton(
-        tooltip: 'Recommendation icon meanings',
-        visualDensity: VisualDensity.compact,
+  Widget build(BuildContext context) => OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          side: BorderSide(color: AppColors.primary.withOpacity(.35)),
+        ),
         onPressed: () => showDialog<void>(
           context: context,
           builder: (dialogContext) => AlertDialog(
@@ -27,7 +31,7 @@ class RecommendationHelpButton extends StatelessWidget {
                   _IconMeaning(
                     icon: Icons.kitchen_outlined,
                     title: 'Pantry Match',
-                    description: 'Shows how many recipe ingredients you already have. Ingredient labels compare pantry quantities with recipe quantities.',
+                    description: 'Shows how many recipe ingredients you already have, regardless of whether the pantry quantity is enough. Ingredient labels show pantry quantity versus recipe quantity.',
                   ),
                   _IconMeaning(
                     icon: Icons.warning_amber_rounded,
@@ -77,7 +81,7 @@ class RecommendationHelpButton extends StatelessWidget {
                   _IconMeaning(
                     icon: Icons.favorite_outline,
                     title: 'Health Goal',
-                    description: 'Recipe nutrition information or explicit tags match supported goals such as healthier eating, heart health, better sleep, energy or immunity.',
+                    description: 'Recipe nutrition information or explicit tags match supported health goals.',
                   ),
                   _IconMeaning(
                     icon: Icons.directions_walk,
@@ -95,7 +99,7 @@ class RecommendationHelpButton extends StatelessWidget {
                     description: 'Uses available sleep duration to highlight suitable energy-supporting food choices. It is not medical advice.',
                   ),
                   _IconMeaning(
-                    icon: Icons.favorite_outline,
+                    icon: Icons.monitor_heart_outlined,
                     title: 'Heart-rate Data',
                     description: 'Indicates that a heart-rate record is available today. A single reading is not used to diagnose a health condition.',
                   ),
@@ -115,7 +119,8 @@ class RecommendationHelpButton extends StatelessWidget {
             ],
           ),
         ),
-        icon: const Icon(Icons.help_outline, size: 19),
+        icon: const Icon(Icons.help_outline, size: 17),
+        label: const Text('How it works', style: TextStyle(fontWeight: FontWeight.w800)),
       );
 }
 
