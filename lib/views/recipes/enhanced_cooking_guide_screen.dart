@@ -273,13 +273,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                 padding: const EdgeInsets.fromLTRB(18, 12, 18, 120),
                 children: [
                   const SizedBox(height: 4),
-                  Text(
-                    plan.title,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, color: AppColors.ink),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(plan.technique, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .9, color: AppColors.muted)),
-                  const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
                     height: 330,
