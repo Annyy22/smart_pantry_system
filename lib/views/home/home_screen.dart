@@ -61,7 +61,6 @@ class HomeScreen extends StatelessWidget {
     final recipes = context.watch<RecipeViewModel>();
     final shopping = context.watch<ShoppingViewModel>();
     final health = context.watch<HealthViewModel>();
-    final profile = context.watch<ProfileViewModel>().profile;
     final expiringCount = pantry.items
         .where((item) => item.expiryStatus == ExpiryStatus.expiringSoon)
         .length;
@@ -240,12 +239,6 @@ class HomeScreen extends StatelessWidget {
               style: const TextStyle(color: AppColors.muted, fontSize: 11),
             ),
           const SizedBox(height: 8),
-          _RecommendationContextCard(
-            weather: recipes.weather,
-            health: health,
-            healthConnectEnabled: profile?.healthConnectEnabled == true,
-            healthGoal: profile?.healthGoal ?? 'maintenance',
-          ),
           const SizedBox(height: 10),
           SizedBox(
             height: 235,
@@ -685,7 +678,7 @@ class _RecipeCard extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(11),
+                  padding: const EdgeInsets.fromLTRB(11, 11, 11, 18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -695,19 +688,6 @@ class _RecipeCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
-                      if (reason != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          reason!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.green,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ],
                       const SizedBox(height: 6),
                       Row(
                         children: [

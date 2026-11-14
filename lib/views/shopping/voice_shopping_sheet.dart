@@ -31,7 +31,7 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
   bool _available = false;
   bool _listening = false;
   bool _processing = false;
-  String _status = 'Press and hold the microphone, then say the food you need.';
+  String _status = '';
   String _localeId = 'en_US';
 
   @override
@@ -94,7 +94,7 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
       if (!available) {
         _status = 'Speech recognition is unavailable. Check microphone permission and device speech services.';
       } else {
-        _status = 'Ready. Press and hold the microphone to speak.';
+        _status = '';
       }
     });
   }
@@ -226,20 +226,25 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Voice Shopping Assistant',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
-          const SizedBox(height: 6),
-          const Text(
-            'Press and hold to speak your shopping request. Review and correct the transcript, then send it to find the food items.',
-            style: TextStyle(color: AppColors.muted),
-          ),
-          const SizedBox(height: 16),
-          const Row(
+          Row(
             children: [
-              Icon(Icons.language_rounded, size: 17, color: AppColors.muted),
-              SizedBox(width: 6),
-              Text('English speech recognition only',
-                  style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w700)),
+              Expanded(
+                child: Text('Voice Shopping',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+              ),
+              IconButton(
+                tooltip: 'How to use voice shopping',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('How to use'),
+                    content: const Text('1. Press and hold the microphone.\\n2. Say an ingredient and its quantity.\\n3. Release, review the items, then add them to your list.'),
+                    actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Got it'))],
+                  ),
+                ),
+                icon: const Icon(Icons.help_outline_rounded),
+              ),
             ],
           ),
           const SizedBox(height: 18),
@@ -278,12 +283,14 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
             child: LinearProgressIndicator(),
           ),
           const SizedBox(height: 12),
-          Container(
+          if (_status.isNotEmpty || _transcriptController.text.trim().isNotEmpty)
+            Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_status, style: const TextStyle(fontSize: 13)),
+              if (_status.isNotEmpty)
+                Text(_status, style: const TextStyle(fontSize: 13)),
               if (_transcriptController.text.trim().isNotEmpty) ...[
                 const SizedBox(height: 12),
                 const Text(
