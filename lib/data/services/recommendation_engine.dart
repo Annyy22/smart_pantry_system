@@ -1,4 +1,5 @@
 import '../models/models.dart';
+import '../../core/utils/unit_converter.dart';
 
 class RecommendationEngine {
   String _ingredientKey(String value) {
@@ -60,11 +61,12 @@ class RecommendationEngine {
     // Presence matching must not depend on whether a unit can be converted.
     final pantryNames = <String>{};
     final pantryExpiry = <String, ExpiryStatus>{};
-
+    final pantryItemsByName = <String, PantryItem>{};
     for (final item in pantry) {
       if (item.quantity <= 0) continue;
       final name = _canonicalIngredient(item.name);
       pantryNames.add(name);
+      pantryItemsByName.putIfAbsent(name, () => item);
       if (item.expiryStatus == ExpiryStatus.expiringSoon) {
         pantryExpiry[name] = ExpiryStatus.expiringSoon;
       }
@@ -186,15 +188,40 @@ class RecommendationEngine {
       final reasons = <String>[];
       var available = 0;
       var expiring = 0;
+      final pantryMatches = <PantryIngredientMatch>[];
       for (final ingredient in recipe.ingredients) {
         final name = _canonicalIngredient(ingredient.name);
-        final matchedName = pantryNames.contains(name) ||
-            pantryNames.any((stored) =>
-                stored.startsWith('$name ') || name.startsWith('$stored '));
-        if (matchedName) {
-          available++;
-          if (pantryExpiry[name] == ExpiryStatus.expiringSoon) expiring++;
+        String? matchedKey;
+        if (pantryNames.contains(name)) {
+          matchedKey = name;
+        } else {
+          for (final stored in pantryNames) {
+            if (stored.startsWith('$name ') || name.startsWith('$stored ')) {
+              matchedKey = stored;
+              break;
+            }
+          }
         }
+        if (matchedKey == null) continue;
+        final pantryItem = pantryItemsByName[matchedKey];
+        if (pantryItem == null) continue;
+        available++;
+        if (pantryItem.expiryStatus == ExpiryStatus.expiringSoon) expiring++;
+        bool? quantitySufficient;
+        if (ingredient.quantity > 0 &&
+            UnitConverter.isCompatible(pantryItem.unit, ingredient.unit)) {
+          quantitySufficient =
+              UnitConverter.toBase(pantryItem.quantity, pantryItem.unit) >=
+              UnitConverter.toBase(ingredient.quantity, ingredient.unit);
+        }
+        pantryMatches.add(PantryIngredientMatch(
+          name: ingredient.name,
+          pantryQuantity: pantryItem.quantity,
+          pantryUnit: pantryItem.unit,
+          recipeQuantity: ingredient.quantity,
+          recipeUnit: ingredient.unit,
+          quantitySufficient: quantitySufficient,
+        ));
       }
 
       final required = recipe.ingredients.length;
@@ -246,22 +273,24 @@ class RecommendationEngine {
         score -= 8;
       }
 
-      if (profile.goals.contains('save_money') && available > 0) {
+      final goals = profile.goals
+          .map((value) => value.trim().toLowerCase().replaceAll('-', '_').replaceAll(' ', '_'))
+          .where((value) => value.isNotEmpty)
+          .toSet();
+      if (goals.contains('save_money') && available > 0) {
         score += match * 8;
-        reasons.add(
-          'Uses ${available} ingredient${available == 1 ? '' : 's'} already in your pantry, reducing extra purchases',
-        );
+        reasons.add('Matches your save-money goal using $available pantry ingredients');
       }
-      if (profile.goals.contains('learn_to_cook') &&
+      if (goals.contains('learn_to_cook') &&
           (recipe.difficulty.toLowerCase() == 'easy' ||
               recipe.difficulty.toLowerCase() == 'beginner')) {
         score += 6;
         reasons.add('Beginner-friendly recipe for your learn-to-cook goal');
       }
-      if (profile.goals.contains('eat_healthier') &&
+      if (goals.contains('eat_healthier') &&
           ((recipe.calories != null && recipe.calories! <= 500) ||
               (recipe.protein ?? 0) >= 20 ||
-              tags.contains('balanced'))) {
+              tags.contains('balanced') || tags.contains('high-fiber') || tags.contains('high-fibre'))) {
         score += 6;
         reasons.add('Matches your eat-healthier goal');
       }
@@ -287,6 +316,33 @@ class RecommendationEngine {
         reasons.add('Matches your low-salt preference');
       }
 
+      if ((goals.contains('build_muscle') || goals.contains('muscle_gain')) &&
+          (recipe.protein ?? 0) >= 20) {
+        score += 10;
+        reasons.add('High-protein recipe supports your build-muscle goal');
+      }
+      if ((goals.contains('weight_loss') || goals.contains('lose_weight')) &&
+          recipe.calories != null && recipe.calories! <= 500) {
+        score += 8;
+        reasons.add('Lower-calorie recipe supports your weight-loss goal');
+      }
+      if ((goals.contains('gain_weight') || goals.contains('weight_gain')) &&
+          recipe.calories != null && recipe.calories! >= 500) {
+        score += 8;
+        reasons.add('Energy-dense recipe supports your weight-gain goal');
+      }
+      if (goals.contains('heart_health') &&
+          (tags.contains('heart-healthy') || tags.contains('low-sodium') ||
+              tags.contains('high-fiber') || tags.contains('omega-3'))) {
+        score += 8;
+        reasons.add('Matches your heart-health goal through recipe nutrition tags');
+      }
+      if (goals.contains('better_sleep') &&
+          (tags.contains('sleep-friendly') || tags.contains('magnesium-rich') ||
+              tags.contains('tryptophan-rich'))) {
+        score += 8;
+        reasons.add('Matches your better-sleep goal through recipe nutrition tags');
+      }
       if (profile.healthGoal == 'weight_loss' &&
           recipe.calories != null &&
           recipe.calories! <= 500) {
@@ -444,6 +500,7 @@ class RecommendationEngine {
             : reasons,
         availableIngredientCount: available,
         requiredIngredientCount: required,
+        pantryMatches: List.unmodifiable(pantryMatches),
       );
     }
     return ranked;
