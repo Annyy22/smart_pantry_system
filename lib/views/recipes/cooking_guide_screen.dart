@@ -130,7 +130,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                                 .map((item) => RecipeSanitizer.toEnglish(item.name, fallback: 'ingredient'))
                                 .toList(growable: false),
                             ingredientQuantity: mainIngredient?.quantity,
-                            ingredientUnit: mainIngredient?.unit,
+                            ingredientUnit: mainIngredient == null ? null : RecipeSanitizer.toEnglish(mainIngredient.unit, fallback: ''),
                             foodState: plan.foodState,
                           ),
                           child: const SizedBox.expand(),
@@ -243,9 +243,10 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                         final amount = item.quantity == item.quantity.roundToDouble()
                             ? item.quantity.toInt().toString()
                             : item.quantity.toString();
-                        final quantity = item.unit.trim().isEmpty
+                        final englishUnit = RecipeSanitizer.toEnglish(item.unit, fallback: '');
+                        final quantity = englishUnit.isEmpty
                             ? amount
-                            : '$amount ${item.unit}';
+                            : '$amount $englishUnit';
                         final note = item.note?.trim();
                         final englishName = RecipeSanitizer.toEnglish(item.name, fallback: 'Ingredient');
                         final englishNote = RecipeSanitizer.toEnglish(note ?? '', fallback: '');
