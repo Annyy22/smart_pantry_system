@@ -8,12 +8,12 @@ class RecipeSanitizer {
   /// fallback rather than showing a mixed-language or half-translated string.
   static String toEnglish(String text, {required String fallback}) {
     var result = text
-        .replaceAll(RegExp(r'!\\[[^\\]]*\\]\\([^)]*\\)'), '')
-        .replaceAll(RegExp(r'\\[([^\\]]+)\\]\\([^)]*\\)'), r'$1')
-        .replaceAll(RegExp(r'#{1,6}\\s*'), '')
-        .replaceAll(RegExp(r'\\*\\*([^*]+)\\*\\*'), r'$1')
-        .replaceAll(RegExp(r'\\*([^*]+)\\*'), r'$1')
-        .replaceAll(RegExp(r'\\s+'), ' ')
+        .replaceAll(RegExp(r'!\[[^\]]*\]\([^)]*\)'), '')
+        .replaceAll(RegExp(r'\[([^\]]+)\]\([^)]*\)'), r'$1')
+        .replaceAll(RegExp(r'#{1,6}\s*'), '')
+        .replaceAll(RegExp(r'\*\*([^*]+)\*\*'), r'$1')
+        .replaceAll(RegExp(r'\*([^*]+)\*'), r'$1')
+        .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
 
     if (!containsChinese(result)) {
@@ -23,11 +23,11 @@ class RecipeSanitizer {
     final keys = _translations.keys.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
     for (final key in keys) {
-      result = result.replaceAll(key, ' ${_translations[key]!} ');
+      result = result.replaceAll(key, ' \${_translations[key]!} ');
     }
 
     if (containsChinese(result)) return fallback;
-    result = result.replaceAll(RegExp(r'\\s+'), ' ').trim();
+    result = result.replaceAll(RegExp(r'\s+'), ' ').trim();
     return result.isEmpty ? fallback : result;
   }
 
