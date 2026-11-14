@@ -431,7 +431,16 @@ class _PantryScreenState extends State<PantryScreen> {
     String imageName,
   ) async {
     final selected = detected.map((item) => item.name).toSet();
-    return showModalBottomSheet<List<RecognizedPantryIngredient>>(
+    final quantityControllers = detected
+        .map((item) => TextEditingController(
+              text: quantityLabel(item.estimatedQuantity ?? 1),
+            ))
+        .toList();
+    final unitControllers = detected
+        .map((item) => TextEditingController(text: item.unit ?? 'piece'))
+        .toList();
+    try {
+      return await showModalBottomSheet<List<RecognizedPantryIngredient>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -459,9 +468,12 @@ class _PantryScreenState extends State<PantryScreen> {
                 ),
                 child: SingleChildScrollView(
                   child: Column(
-                    children: detected
+                    children: detected.asMap().entries
                         .map(
-                          (item) => Card(
+                          (entry) {
+                            final index = entry.key;
+                            final item = entry.value;
+                            return Card(
                             margin: const EdgeInsets.only(bottom: 8),
                             child: CheckboxListTile(
                               value: selected.contains(item.name),
@@ -483,10 +495,46 @@ class _PantryScreenState extends State<PantryScreen> {
                                 item.name,
                                 style: const TextStyle(fontWeight: FontWeight.w700),
                               ),
-                              subtitle: Text('Detected: ${quantityLabel(item.estimatedQuantity ?? 1)} ${item.unit ?? 'piece'}${item.packageInfo?.isNotEmpty == true ? ' • ${item.packageInfo}' : ''}'),
+                              subtitle: Padding(
+                                padding: const EdgeInsets.only(top: 8, right: 8),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (item.packageInfo?.isNotEmpty == true)
+                                      Text(item.packageInfo!, style: const TextStyle(fontSize: 11)),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: TextField(
+                                            controller: quantityControllers[index],
+                                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                            decoration: const InputDecoration(
+                                              labelText: 'Quantity',
+                                              isDense: true,
+                                              suffixText: 'amount',
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        SizedBox(
+                                          width: 86,
+                                          child: TextField(
+                                            controller: unitControllers[index],
+                                            decoration: const InputDecoration(
+                                              labelText: 'Unit',
+                                              isDense: true,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
                               controlAffinity: ListTileControlAffinity.trailing,
                             ),
-                          ),
+                          );
+                          },
                         )
                         .toList(),
                   ),
@@ -498,7 +546,28 @@ class _PantryScreenState extends State<PantryScreen> {
                 child: FilledButton.icon(
                   onPressed: selected.isEmpty
                       ? null
-                      : () => Navigator.pop(context, detected.where((item) => selected.contains(item.name)).toList()),
+                      : () => Navigator.pop(
+                          context,
+                          detected.asMap().entries
+                              .where((entry) => selected.contains(entry.value.name))
+                              .map((entry) {
+                                final index = entry.key;
+                                final item = entry.value;
+                                return RecognizedPantryIngredient(
+                                  name: item.name,
+                                  estimatedQuantity: double.tryParse(
+                                        quantityControllers[index].text.trim(),
+                                      ) ??
+                                      item.estimatedQuantity ??
+                                      1,
+                                  unit: unitControllers[index].text.trim().isEmpty
+                                      ? item.unit ?? 'piece'
+                                      : unitControllers[index].text.trim(),
+                                  category: item.category,
+                                  packageInfo: item.packageInfo,
+                                );
+                              }).toList(),
+                        ),
                   icon: const Icon(Icons.add),
                   label: Text(
                     'Add ${selected.length} ${selected.length == 1 ? 'item' : 'items'} to Pantry',
@@ -513,7 +582,12 @@ class _PantryScreenState extends State<PantryScreen> {
           ),
         ),
       ),
-    );
+      );
+    } finally {
+      for (final controller in [...quantityControllers, ...unitControllers]) {
+        controller.dispose();
+      }
+    }
   }
 
 
