@@ -50,6 +50,12 @@ class IngredientNameMatcher {
       if (word.endsWith('ies') && word.length > 4) {
         return '${word.substring(0, word.length - 3)}y';
       }
+      if ((word.endsWith('oes') || word.endsWith('ches') ||
+              word.endsWith('shes') || word.endsWith('xes') ||
+              word.endsWith('zes')) &&
+          word.length > 4) {
+        return word.substring(0, word.length - 2);
+      }
       if (word.endsWith('s') && !word.endsWith('ss') &&
           !word.endsWith('us') && !word.endsWith('is') && word.length > 3) {
         return word.substring(0, word.length - 1);
