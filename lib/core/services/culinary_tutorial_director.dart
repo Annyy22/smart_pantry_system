@@ -408,7 +408,7 @@ class CulinaryTutorialDirector {
   static String _conciseAction(String instruction) {
     final clean = instruction.trim();
     if (clean.isEmpty) return 'Prepare the ingredients for this step.';
-    final firstSentence = clean.split(RegExp(r'(?<=[.!?])\\s+')).first.trim();
+    final firstSentence = clean.split(RegExp(r'[.!?]')).first.trim();
     var concise = firstSentence;
     while (concise.endsWith('.') || concise.endsWith('!') || concise.endsWith('?')) {
       concise = concise.substring(0, concise.length - 1).trimRight();
@@ -416,6 +416,7 @@ class CulinaryTutorialDirector {
     if (concise.isEmpty) return 'Prepare the ingredients for this step.';
     return '${concise[0].toUpperCase()}${concise.substring(1)}.';
   }
+
   static String _whatYouAreDoing(CookingAction action, String instruction) {
     final clean = instruction.trim();
     if (clean.isNotEmpty) return clean;
