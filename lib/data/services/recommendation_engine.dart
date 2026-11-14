@@ -269,10 +269,12 @@ class RecommendationEngine {
         score -= 8;
       }
 
-      final goals = profile.goals
-          .map((value) => value.trim().toLowerCase().replaceAll('-', '_').replaceAll(' ', '_'))
-          .where((value) => value.isNotEmpty)
-          .toSet();
+      final goals = <String>{
+        ...profile.goals
+            .map((value) => value.trim().toLowerCase().replaceAll('-', '_').replaceAll(' ', '_'))
+            .where((value) => value.isNotEmpty),
+        profile.healthGoal.trim().toLowerCase().replaceAll('-', '_').replaceAll(' ', '_'),
+      };
       if (goals.contains('save_money') && available > 0) {
         score += match * 8;
         reasons.add('Matches your save-money goal using $available pantry ingredients');
@@ -338,6 +340,23 @@ class RecommendationEngine {
               tags.contains('tryptophan-rich'))) {
         score += 8;
         reasons.add('Matches your better-sleep goal through recipe nutrition tags');
+      }
+      if (goals.contains('low_fat') &&
+          (tags.contains('low-fat') || tags.contains('low-fat-diet'))) {
+        score += 8;
+        reasons.add('Matches your low-fat dietary goal');
+      }
+      if (goals.contains('energy') &&
+          (tags.contains('energizing') || tags.contains('energy-support') ||
+              tags.contains('complex-carbs'))) {
+        score += 8;
+        reasons.add('Matches your energy-support goal');
+      }
+      if (goals.contains('immunity') &&
+          (tags.contains('immune-support') || tags.contains('immunity-support') ||
+              tags.contains('vitamin-c-rich') || tags.contains('zinc-rich'))) {
+        score += 8;
+        reasons.add('Matches your immunity-support goal');
       }
       if (profile.healthGoal == 'weight_loss' &&
           recipe.calories != null &&
