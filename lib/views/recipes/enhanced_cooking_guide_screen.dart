@@ -4,13 +4,12 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/services/culinary_tutorial_director.dart';
+import '../../core/utils/recipe_sanitizer.dart';
 import '../../core/utils/unit_converter.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/smart_pantry_repository.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
-import '../widgets/ingredient_thumbnail.dart';
-import '../widgets/recipe_image.dart';
 import 'cooking_guide_screen.dart';
 
 class EnhancedCookingGuideScreen extends StatefulWidget {
@@ -271,54 +270,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(18, 12, 18, 120),
                 children: [
-                  if (_recipe.imageUrl != null && _recipe.imageUrl!.trim().isNotEmpty) ...[
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 14),
-                      height: 150,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.ink.withValues(alpha: .2), width: 1.5),
-                        boxShadow: const [
-                          BoxShadow(color: AppColors.peach, offset: Offset(2, 3), blurRadius: 0),
-                        ],
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Stack(
-                        children: [
-                          RecipeImage(
-                            title: _recipe.title,
-                            imageUrl: _recipe.imageUrl,
-                            width: double.infinity,
-                            height: 150,
-                            fit: BoxFit.cover,
-                          ),
-                          Positioned(
-                            bottom: 8,
-                            left: 12,
-                            right: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: .65),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                _recipe.title,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: 4),
                   Text(
                     plan.title,
@@ -346,9 +297,9 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                             // Every recipe uses the same hand-drawn crayon
                             // scene painter. Ingredients are selected for
                             // this step by CulinaryTutorialDirector.
-                            ingredientName: mainIngredient?.name,
+                            ingredientName: mainIngredient == null ? null : RecipeSanitizer.toEnglish(mainIngredient.name, fallback: 'ingredient'),
                             ingredientNames: plan.ingredients
-                                .map((item) => item.name)
+                                .map((item) => RecipeSanitizer.toEnglish(item.name, fallback: 'ingredient'))
                                 .toList(growable: false),
                             ingredientQuantity: mainIngredient?.quantity,
                             ingredientUnit: mainIngredient?.unit,
@@ -498,16 +449,14 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                         ),
                         child: Row(
                           children: [
-                            IngredientThumbnail(name: ingredient.name, size: 46, borderRadius: 10),
-                            const SizedBox(width: 10),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(ingredient.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                                  Text(RecipeSanitizer.toEnglish(ingredient.name, fallback: 'Ingredient'), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
                                   if (ingredient.note != null && ingredient.note!.trim().isNotEmpty)
                                     Text(
-                                      ingredient.note!.trim(),
+                                      RecipeSanitizer.toEnglish(ingredient.note!.trim(), fallback: ''),
                                       style: const TextStyle(color: AppColors.muted, fontSize: 11),
                                     ),
                                   const SizedBox(height: 2),
