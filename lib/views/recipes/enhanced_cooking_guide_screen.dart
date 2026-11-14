@@ -148,15 +148,13 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     // The guide is a child route of Recipe Details. Always return to that
     // exact details screen after the user confirms completion, even if a
     // history or pantry request fails.
-    var historySaved = false;
-    var pantryUpdated = false;
     String? failureMessage;
 
     try {
       final history = context.read<CookingHistoryViewModel>();
       try {
-        historySaved = await history.recordCompleted(_recipe);
-        if (!historySaved) {
+        final saved = await history.recordCompleted(_recipe);
+        if (!saved) {
           failureMessage = history.error ?? 'Cooking history could not be saved.';
         }
       } catch (error) {
@@ -166,7 +164,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       // Only a confirmed "Finish cooking" action consumes pantry stock.
       try {
         await _deductPantryIngredients();
-        pantryUpdated = true;
       } catch (error) {
         failureMessage = failureMessage == null
             ? 'Pantry quantities could not be updated: $error'
