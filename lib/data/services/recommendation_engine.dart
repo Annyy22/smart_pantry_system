@@ -60,16 +60,12 @@ class RecommendationEngine {
   }) {
     // Presence matching must not depend on whether a unit can be converted.
     final pantryNames = <String>{};
-    final pantryExpiry = <String, ExpiryStatus>{};
     final pantryItemsByName = <String, PantryItem>{};
     for (final item in pantry) {
       if (item.quantity <= 0) continue;
       final name = _canonicalIngredient(item.name);
       pantryNames.add(name);
       pantryItemsByName.putIfAbsent(name, () => item);
-      if (item.expiryStatus == ExpiryStatus.expiringSoon) {
-        pantryExpiry[name] = ExpiryStatus.expiringSoon;
-      }
     }
 
     final allergies = profile.allergies
