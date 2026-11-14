@@ -247,9 +247,11 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                             ? amount
                             : '$amount ${item.unit}';
                         final note = item.note?.trim();
-                        final displayName = note == null || note.isEmpty
-                            ? item.name
-                            : '${item.name} — $note';
+                        final englishName = RecipeSanitizer.toEnglish(item.name, fallback: 'Ingredient');
+                        final englishNote = RecipeSanitizer.toEnglish(note ?? '', fallback: '');
+                        final displayName = englishNote.isEmpty
+                            ? englishName
+                            : '$englishName — $englishNote';
                         return Chip(
                           label: Text('$displayName · $quantity'),
                           visualDensity: VisualDensity.compact,
