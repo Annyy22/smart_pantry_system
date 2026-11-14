@@ -1,5 +1,6 @@
 import '../../data/models/models.dart';
 import 'cooking_action.dart';
+import '../utils/recipe_sanitizer.dart';
 
 /// Produces a deterministic, recipe-aware direction for one instruction.
 /// This is a local rules engine: it does not claim that an illustration has
@@ -108,12 +109,16 @@ class CulinaryTutorialDirector {
     final cue = _completionCue(action, text);
     final technique = _recipeAwareTechnique(recipe, stepIndex, action, text);
     final safety = _safetyNote(action, text);
+    final englishInstruction = RecipeSanitizer.toEnglish(
+      instruction,
+      fallback: _englishActionTitle(action, stepIndex),
+    );
 
     return CulinaryStepPlan(
-      title: _stepTitle(action, instruction, stepIndex),
+      title: _stepTitle(action, englishInstruction, stepIndex),
       technique: technique,
       action: action,
-      whatYouAreDoing: _whatYouAreDoing(action, instruction),
+      whatYouAreDoing: englishInstruction,
       howTo: _recipeAwareHowTo(
         recipe, stepIndex, action, instruction, recipeProfile, stepIngredients,
       ),
@@ -123,7 +128,7 @@ class CulinaryTutorialDirector {
         action: action,
         ingredients: stepIngredients,
         tools: tools,
-        instruction: instruction,
+        instruction: englishInstruction,
         stepIndex: stepIndex,
       ),
       ingredients: List.unmodifiable(stepIngredients),
@@ -231,14 +236,14 @@ class CulinaryTutorialDirector {
   ) {
     if (ingredients.isEmpty) return const [];
 
-    final normalizedInstruction = _normalize(instruction);
+    final normalizedInstruction = _normalize(RecipeSanitizer.toEnglish(instruction, fallback: ''));
     final matched = <RecipeIngredient>[];
 
     for (final ingredient in ingredients) {
       // Include preparation metadata in matching. Datasets often store
       // names such as "cooked ham" while instructions say "ham", or keep
       // "finely diced" / "warm" in the preparation note.
-      final name = _normalize('${ingredient.name} ${ingredient.note ?? ''}');
+      final name = _normalize('${RecipeSanitizer.toEnglish(ingredient.name, fallback: '')} ${RecipeSanitizer.toEnglish(ingredient.note ?? '', fallback: '')}');
       if (name.isEmpty) continue;
 
       final escapedName = RegExp.escape(name);
@@ -330,6 +335,22 @@ class CulinaryTutorialDirector {
     };
   }
 
+  static String _englishActionTitle(CookingAction action, int index) => switch (action) {
+    CookingAction.crackEgg => 'Crack and prepare the egg',
+    CookingAction.pound => 'Pound the ingredients',
+    CookingAction.season => 'Season the dish',
+    CookingAction.fry => 'Cook the ingredients in the pan',
+    CookingAction.chop => 'Prepare the ingredients',
+    CookingAction.mix => 'Mix the ingredients',
+    CookingAction.pour => 'Add the ingredients',
+    CookingAction.boil => 'Boil or simmer the ingredients',
+    CookingAction.bake => 'Bake or roast the ingredients',
+    CookingAction.steam => 'Steam the ingredients',
+    CookingAction.wash => 'Wash the ingredients',
+    CookingAction.serve => 'Plate and serve the dish',
+    CookingAction.prepare => 'Complete preparation step ${index + 1}',
+  };
+
   static String _stepTitle(
     CookingAction action,
     String instruction,
@@ -390,7 +411,7 @@ class CulinaryTutorialDirector {
     CulinaryRecipeProfile profile,
     List<RecipeIngredient> ingredients,
   ) {
-    final namedIngredients = ingredients.map((item) => item.name).join(' and ');
+    final namedIngredients = ingredients\n        .map((item) => RecipeSanitizer.toEnglish(item.name, fallback: 'the ingredients'))\n        .where((name) => name.isNotEmpty)\n        .join(' and ');
     final subject = namedIngredients.isEmpty ? 'the named ingredients' : namedIngredients;
 
     if (profile.method == RecipeCookingMethod.braise) {
@@ -574,7 +595,7 @@ class CulinaryTutorialDirector {
       CookingAction.serve => 'the finished dish being transferred onto a serving plate',
       CookingAction.prepare => 'the named ingredients being prepared on a clean work surface',
     };
-    return 'RECIPE: ${recipe.title}. WHOLE-RECIPE METHOD: ${CulinaryRecipeProfile.analyse(recipe).methodLabel}. ' +
+    return 'RECIPE: ${RecipeSanitizer.toEnglish(recipe.title, fallback: 'Home-Style Recipe')}. WHOLE-RECIPE METHOD: ${CulinaryRecipeProfile.analyse(recipe).methodLabel}. ' +
         'STEP STAGE: ${_stageLabel(action, stepIndex, recipe.instructions.length)}. ' +
         'EXPECTED FOOD STATE: ${_foodState(action, instruction.toLowerCase())}. EXACT STEP: "$instruction". '
         'ONE SCENE ONLY. PRIMARY ACTION: $actionText. '
