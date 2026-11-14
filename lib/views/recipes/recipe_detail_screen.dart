@@ -163,6 +163,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     final recipe = _recipe;
     final loading =
         _loadingDetails || context.watch<RecipeViewModel>().isLoading;
+    final recommendation = context.watch<RecipeViewModel>().insightFor(recipe);
     return Scaffold(
       backgroundColor: AppColors.cream,
       appBar: AppBar(
@@ -334,30 +335,57 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                           children: [
                             for (var i = 0; i < recipe.ingredients.length; i++) ...[
                               if (i > 0) const Divider(height: 14, thickness: .5),
-                              Row(
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  IngredientThumbnail(
-                                    name: recipe.ingredients[i].name,
-                                    size: 48,
-                                    borderRadius: 12,
+                                  Row(
+                                    children: [
+                                      IngredientThumbnail(
+                                        name: recipe.ingredients[i].name,
+                                        size: 48,
+                                        borderRadius: 12,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          recipe.ingredients[i].name,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        recipe.isHowToCook
+                                            ? 'Original amount'
+                                            : '${quantityLabel(recipe.ingredients[i].quantity * _scale)} ${recipe.ingredients[i].unit}',
+                                        textAlign: TextAlign.end,
+                                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      recipe.ingredients[i].name,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontWeight: FontWeight.w700),
+                                  for (final pantryMatch in (recommendation?.pantryMatches ?? const <PantryIngredientMatch>[]).where((match) => match.name.trim().toLowerCase() == recipe.ingredients[i].name.trim().toLowerCase()))
+                                    Padding(
+                                      padding: const EdgeInsets.only(left: 60, top: 3),
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.kitchen_outlined, size: 13, color: AppColors.green),
+                                          const SizedBox(width: 5),
+                                          Expanded(
+                                            child: Text(
+                                              'In pantry: ${quantityLabel(pantryMatch.pantryQuantity)} ${pantryMatch.pantryUnit} · Recipe needs ${quantityLabel(pantryMatch.recipeQuantity * _scale)} ${pantryMatch.recipeUnit}',
+                                              style: const TextStyle(fontSize: 11, color: AppColors.green, fontWeight: FontWeight.w700),
+                                            ),
+                                          ),
+                                          if (pantryMatch.quantitySufficient != null)
+                                            Icon(
+                                              pantryMatch.quantitySufficient! ? Icons.check_circle : Icons.info_outline,
+                                              size: 14,
+                                              color: AppColors.green,
+                                            ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    recipe.isHowToCook
-                                        ? 'Original amount'
-                                        : '${quantityLabel(recipe.ingredients[i].quantity * _scale)} ${recipe.ingredients[i].unit}',
-                                    textAlign: TextAlign.end,
-                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-                                  ),
                                 ],
                               ),
                             ],
