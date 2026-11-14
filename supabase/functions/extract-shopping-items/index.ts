@@ -50,9 +50,22 @@ function extractFromTranscript(transcript: string, allowedNames: string[]) {
         : lastWord.endsWith('y')
           ? lastWord.slice(0, -1) + 'ies'
           : /(?:s|x|ch|sh)$/.test(lastWord) ? lastWord + 'es' : lastWord + 's';
+      // Catalogue entries are often stored as plural labels (for example
+      // "Eggs"), while people naturally say the singular ("four egg").
+      // Match both directions without producing malformed forms like "eggses".
+      const singular = lastWord.endsWith('ies')
+        ? lastWord.slice(0, -3) + 'y'
+        : /(?:ches|shes|xes|zes)$/.test(lastWord)
+          ? lastWord.slice(0, -2)
+          : lastWord.endsWith('oes')
+            ? lastWord.slice(0, -2)
+            : lastWord.endsWith('s') && !lastWord.endsWith('ss')
+              ? lastWord.slice(0, -1)
+              : lastWord;
       const variants = [
         candidate.words,
         candidate.words.map((word, index) => index === candidate.words.length - 1 ? plural : word),
+        candidate.words.map((word, index) => index === candidate.words.length - 1 ? singular : word),
       ];
       const variant = variants.find((words) => words.every((word, offset) => tokens[i + offset] === word));
       if (variant) { match = candidate; consumed = variant.length; break; }
@@ -250,7 +263,16 @@ Transcript: ${transcript}`;
     }
     return reply({ items: extractedItems, status: 'success' });
   } catch (error) {
-    console.error('[extract-shopping-items] failed', error);
-    return reply({ error: 'Could not extract food items from this speech.', code: 'EXTRACTION_FAILED' }, 502);
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('[extract-shopping-items] failed', message);
+    // Catalogue/database failures are service availability problems, not
+    // speech-recognition failures. Return a useful code for Flutter diagnostics.
+    const isCatalogueFailure = message.includes('ingredient catalogue');
+    return reply({
+      error: isCatalogueFailure
+        ? 'Could not load the food catalogue. Please try again shortly.'
+        : 'Could not extract food items from this speech.',
+      code: isCatalogueFailure ? 'CATALOGUE_UNAVAILABLE' : 'EXTRACTION_FAILED',
+    }, isCatalogueFailure ? 503 : 502);
   }
 });
