@@ -340,30 +340,21 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                             ? null
                             : plan.ingredients.first;
                         return CustomPaint(
-                          painter: _recipe.title.toLowerCase().contains('yangzhou') &&
-                                  _recipe.title.toLowerCase().contains('fried rice')
-                              ? YangzhouFriedRicePainter(
-                                  stepIndex: _step,
-                                  progress: progress,
-                                )
-                              : CookingActionPainter(
-                                  progress: progress,
-                                  action: plan.action,
-                                  instruction: _instruction,
-                                  // Show the whole recipe's ingredient set
-                                  // in the scene; do not hide liquids or
-                                  // seasonings merely because this sentence
-                                  // does not repeat their names.
-                                  ingredientName: plan.ingredients.isNotEmpty
-                                      ? plan.ingredients.first.name
-                                      : null,
-                                  ingredientNames: plan.ingredients
-                                      .map((item) => item.name)
-                                      .toList(growable: false),
-                                  ingredientQuantity: mainIngredient?.quantity,
-                                  ingredientUnit: mainIngredient?.unit,
-                                  foodState: plan.foodState,
-                                ),
+                          painter: CookingActionPainter(
+                            progress: progress,
+                            action: plan.action,
+                            instruction: _instruction,
+                            // Every recipe uses the same hand-drawn crayon
+                            // scene painter. Ingredients are selected for
+                            // this step by CulinaryTutorialDirector.
+                            ingredientName: mainIngredient?.name,
+                            ingredientNames: plan.ingredients
+                                .map((item) => item.name)
+                                .toList(growable: false),
+                            ingredientQuantity: mainIngredient?.quantity,
+                            ingredientUnit: mainIngredient?.unit,
+                            foodState: plan.foodState,
+                          ),
                           child: const SizedBox.expand(),
                         );
                       },
