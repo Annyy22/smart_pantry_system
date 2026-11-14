@@ -916,7 +916,7 @@ class _RecipeTile extends StatelessWidget {
                   const SizedBox(height: 3),
                   if (insight != null && insight!.score > 0) ...[
                     Text(
-                      'Score ${insight!.score.toStringAsFixed(0)} • ${reason ?? 'Recommended'}',
+                      'Score ${insight!.score.toStringAsFixed(0)}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -925,16 +925,6 @@ class _RecipeTile extends StatelessWidget {
                         fontSize: 11,
                       ),
                     ),
-                    if (secondReason != null)
-                      Text(
-                        secondReason,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 10,
-                        ),
-                      ),
                   ] else
                     Text(
                       recipe.description.isEmpty
@@ -1033,7 +1023,7 @@ class _RecommendationContextChips extends StatelessWidget {
         ),
       if (hasAny(['weather']))
         _indicator(Icons.cloud_outlined, 'Weather match', AppColors.primary),
-      if (hasAny(['muscle', 'higher-protein', 'high protein', 'protein for your goal']))
+      if (hasAny(['muscle', 'higher-protein', 'higher protein', 'high protein', 'protein for your goal']))
         _indicator(Icons.fitness_center, 'Muscle gain / protein goal', AppColors.red),
       if (hasAny(['health goal', 'lower-calorie', 'heart-health', 'better-sleep', 'energy-support', 'immunity-support']))
         _indicator(Icons.favorite_outline, 'Health goal match', AppColors.red),
