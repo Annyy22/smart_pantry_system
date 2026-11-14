@@ -571,11 +571,11 @@ class _RecipesScreenState extends State<RecipesScreen> {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 10, 28),
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 36),
               sliver: SliverGrid(
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 500,
-                  mainAxisExtent: 310,
+                  mainAxisExtent: 330,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
                 ),
@@ -900,7 +900,7 @@ class _RecipeTile extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(11, 8, 11, 7),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1005,45 +1005,47 @@ class _RecommendationContextChips extends StatelessWidget {
 
   final RecommendationInsight insight;
 
-  Widget _chip(IconData icon, String label, Color color) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-        decoration: BoxDecoration(
-          color: color.withOpacity(.10),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withOpacity(.35)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 12, color: color),
-            const SizedBox(width: 4),
-            Text(label, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: color)),
-          ],
+  Widget _indicator(IconData icon, String tooltip, Color color) => Tooltip(
+        message: tooltip,
+        child: Container(
+          width: 29,
+          height: 29,
+          decoration: BoxDecoration(
+            color: color.withOpacity(.10),
+            shape: BoxShape.circle,
+            border: Border.all(color: color.withOpacity(.35)),
+          ),
+          child: Icon(icon, size: 15, color: color),
         ),
       );
 
   @override
   Widget build(BuildContext context) {
     final reasons = insight.reasons.map((value) => value.toLowerCase()).toList();
-    bool has(String phrase) => reasons.any((reason) => reason.contains(phrase));
-    final chips = <Widget>[
-      _chip(
-        Icons.kitchen_outlined,
-        'Pantry ${insight.availableIngredientCount}/${insight.requiredIngredientCount}',
-        AppColors.green,
-      ),
-      if (has('weather'))
-        _chip(Icons.cloud_outlined, 'Weather fit', AppColors.primary),
-      if (has('goal') || has('protein') || has('calorie'))
-        _chip(Icons.favorite_outline, 'Health goal', AppColors.red),
-      if (has('steps') || has('sleep') || has('burned'))
-        _chip(Icons.monitor_heart_outlined, 'Today health', AppColors.amber),
-      if (has('preferred') || has('preference') || has('cuisine') || has('meal type'))
-        _chip(Icons.tune, 'Preferences', AppColors.primary),
+    bool hasAny(List<String> phrases) =>
+        reasons.any((reason) => phrases.any(reason.contains));
+    final indicators = <Widget>[
+      if (insight.availableIngredientCount > 0)
+        _indicator(
+          Icons.kitchen_outlined,
+          'Pantry ingredients: ${insight.availableIngredientCount}/${insight.requiredIngredientCount}',
+          AppColors.green,
+        ),
+      if (hasAny(['weather']))
+        _indicator(Icons.cloud_outlined, 'Weather match', AppColors.primary),
+      if (hasAny(['muscle', 'higher-protein', 'high protein', 'protein for your goal']))
+        _indicator(Icons.fitness_center, 'Muscle gain / protein goal', AppColors.red),
+      if (hasAny(['health goal', 'lower-calorie', 'heart-health', 'better-sleep', 'energy-support', 'immunity-support']))
+        _indicator(Icons.favorite_outline, 'Health goal match', AppColors.red),
+      if (hasAny(['steps today', 'kcal burned', 'sleep']))
+        _indicator(Icons.monitor_heart_outlined, 'Today’s activity', AppColors.amber),
+      if (hasAny(['preferred cuisine', 'preferred meal type', 'cooking preference', 'spice preference', 'oil preference', 'salt preference', 'beginner-friendly', 'save money']))
+        _indicator(Icons.tune, 'Profile preference match', AppColors.primary),
     ];
+    if (indicators.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: 5, bottom: 2),
-      child: Wrap(spacing: 5, runSpacing: 4, children: chips),
+      padding: const EdgeInsets.only(top: 7, bottom: 5),
+      child: Wrap(spacing: 6, runSpacing: 5, children: indicators),
     );
   }
 }
