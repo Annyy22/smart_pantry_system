@@ -161,7 +161,7 @@ class RecipeSanitizer {
     }
     return result
         .replaceAll(_chineseRegExp, '')
-        .replaceAll(RegExp(r'\\s+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
   }
 
