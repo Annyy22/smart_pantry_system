@@ -340,7 +340,7 @@ class CookingActionPainter extends CustomPainter {
     // Every action gets its own scene layout. The visual language stays
     // consistent, but the surface, ingredient placement and tracing path change
     // with the current instruction.
-    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white);
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFFFF7E9));
     _paintPaperGrain(canvas, size);
 
     final center = Offset(size.width * .5, size.height * .49);
@@ -391,6 +391,7 @@ class CookingActionPainter extends CustomPainter {
     }
     _paintSupportingIngredients(canvas, size);
     _paintFoodStateCue(canvas, size, center);
+    _paintCrayonTexture(canvas, size);
   }
 
   /// Draws only moving action cues over the AI-generated scene.
@@ -833,13 +834,40 @@ class CookingActionPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
 
   void _paintPaperGrain(Canvas canvas, Size size) {
-    // Fixed, sparse flecks create a subtle paper-print texture without turning
-    // the pure-white background into a cream panel.
-    final fleck = Paint()..color = const Color(0xFFE9E2D9).withValues(alpha: .72);
-    for (var i = 0; i < 34; i++) {
+    // Warm flecks give the scene the lightly textured cream paper of a
+    // hand-illustrated recipe card.
+    final fleck = Paint()..color = const Color(0xFFD9C7AE).withValues(alpha: .48);
+    for (var i = 0; i < 74; i++) {
       final x = ((i * 47 + 19) % 997) / 997 * size.width;
       final y = ((i * 71 + 13) % 991) / 991 * size.height;
-      canvas.drawCircle(Offset(x, y), i % 4 == 0 ? 1.05 : .55, fleck);
+      canvas.drawCircle(Offset(x, y), i % 4 == 0 ? 1.15 : .65, fleck);
+    }
+  }
+
+  void _paintCrayonTexture(Canvas canvas, Size size) {
+    // Fine, deterministic colour flecks sit over the painted objects as well
+    // as the paper, creating a soft wax-crayon / coloured-pencil finish.
+    const pigments = <Color>[
+      Color(0xFFB66D45),
+      Color(0xFFD49A54),
+      Color(0xFF7D8E5C),
+      Color(0xFFB75B49),
+      Color(0xFF8B7661),
+    ];
+    for (var i = 0; i < 210; i++) {
+      final x = ((i * 67 + 31) % 991) / 991 * size.width;
+      final y = ((i * 113 + 17) % 983) / 983 * size.height;
+      final pigment = pigments[i % pigments.length];
+      final paint = Paint()
+        ..color = pigment.withValues(alpha: i % 3 == 0 ? .12 : .075)
+        ..strokeWidth = i % 4 == 0 ? 1.35 : .8
+        ..strokeCap = StrokeCap.round;
+      final length = i % 5 == 0 ? 3.2 : 1.8;
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(x + length, y + (i.isEven ? .8 : -.8)),
+        paint,
+      );
     }
   }
 
@@ -1634,12 +1662,12 @@ class CookingActionPainter extends CustomPainter {
 
     // Metallic outer pan body
     canvas.drawOval(panRect.shift(const Offset(2, 4)), _ink(color: const Color(0xFF333839), width: 1, style: PaintingStyle.fill));
-    canvas.drawOval(panRect, _ink(color: const Color(0xFF485052), width: 1, style: PaintingStyle.fill));
-    canvas.drawOval(panRect, _ink(width: 4));
+    canvas.drawOval(panRect, _ink(color: const Color(0xFF393633), width: 1, style: PaintingStyle.fill));
+    canvas.drawOval(panRect, _ink(color: const Color(0xFF2E2925), width: 4));
 
-    // Non-stick interior cooking surface with metallic rim sheen
-    canvas.drawOval(panRect.deflate(9), _ink(color: const Color(0xFF6C7578), width: 2, style: PaintingStyle.fill));
-    canvas.drawArc(panRect.deflate(5), math.pi * .25, math.pi * .75, false, _ink(color: Colors.white38, width: 2));
+    // Matte charcoal non-stick surface with a warm hand-sketched rim.
+    canvas.drawOval(panRect.deflate(9), _ink(color: const Color(0xFF514B46), width: 2, style: PaintingStyle.fill));
+    canvas.drawArc(panRect.deflate(5), math.pi * .25, math.pi * .75, false, _ink(color: const Color(0xFFD7C6AE).withValues(alpha: .75), width: 2));
 
     if (sceneAction == CookingAction.fry) {
       _paintSpatula(canvas, size, panCenter);
