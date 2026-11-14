@@ -1010,11 +1010,11 @@ class _RecommendationContextChips extends StatelessWidget {
         _indicator(Icons.savings_outlined, 'Save-money goal: uses ingredients already in your pantry', AppColors.green),
       if (hasAny(['learn-to-cook']))
         _indicator(Icons.school_outlined, 'Beginner-friendly recipe for your learn-to-cook goal', AppColors.primary),
-      if (hasAny(['weight-loss']))
+      if (hasAny(['weight-loss', 'lower-calorie goal']))
         _indicator(Icons.monitor_weight_outlined, 'Lower-calorie option for your weight goal', AppColors.primary),
       if (hasAny(['weight-gain']))
         _indicator(Icons.energy_savings_leaf_outlined, 'Energy-dense option for your weight goal', AppColors.amber),
-      if (hasAny(['health goal', 'lower-calorie', 'heart-health', 'better-sleep', 'energy-support', 'immunity-support', 'eat-healthier']))
+      if (hasAny(['health goal', 'lower-calorie', 'heart-health', 'better-sleep', 'energy-support', 'immunity-support', 'eat-healthier', 'low-fat dietary goal']))
         _indicator(Icons.favorite_outline, 'Health goal match', AppColors.red),
       if (hasAny(['steps today', 'kcal burned']))
         _indicator(Icons.directions_walk, 'Today’s activity and energy use', AppColors.amber),
