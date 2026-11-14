@@ -264,7 +264,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
       if (!mounted) return;
 
       final cleaned = detected
-          .map((value) => value.trim())
+          .map((value) => value.name.trim())
           .where((value) => value.isNotEmpty)
           .toSet()
           .toList();
