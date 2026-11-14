@@ -335,7 +335,7 @@ class RecommendationEngine {
           ...recipe.ingredients.map((item) => item.name),
           ...recipe.dietaryTags,
         ].join(' ').toLowerCase();
-        if (RegExp(r'\b(banana|coconut water|orange|spinach|yogurt|yoghurt|potassium|electrolyte)\b')
+        if (RegExp(r'\b(banana|coconut water|orange|spinach|yogurt|yoghurt|juice|potassium|electrolyte)\b')
             .hasMatch(recoveryText)) {
           score += 4;
           reasons.add('Contains hydration or potassium-supporting ingredients after an active day');
