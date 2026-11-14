@@ -2,54 +2,6 @@ import '../models/models.dart';
 import '../../core/utils/unit_converter.dart';
 
 class RecommendationEngine {
-  String _ingredientKey(String value) {
-    return value
-        .trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .map((part) {
-          if (part.endsWith('ies') && part.length > 4) {
-            return '${part.substring(0, part.length - 3)}y';
-          }
-          if (part.endsWith('s') &&
-              !part.endsWith('ss') &&
-              !part.endsWith('us') &&
-              !part.endsWith('is') &&
-              part.length > 3) {
-            return part.substring(0, part.length - 1);
-          }
-          return part;
-        })
-        .join(' ');
-  }
-
-  String _canonicalIngredient(String value) {
-    final key = _ingredientKey(value);
-    const aliases = <String, String>{
-      'spring onion': 'scallion',
-      'green onion': 'scallion',
-      'coriander leaves': 'cilantro',
-      'fresh coriander': 'cilantro',
-      'capsicum': 'bell pepper',
-      'bell peppers': 'bell pepper',
-      'aubergine': 'eggplant',
-      'courgette': 'zucchini',
-      'chilli': 'chili',
-      'chillies': 'chili',
-      'prawn': 'shrimp',
-      'prawns': 'shrimp',
-      'garbanzo bean': 'chickpea',
-      'garbanzo beans': 'chickpea',
-      'chickpeas': 'chickpea',
-      'plain flour': 'flour',
-      'all purpose flour': 'flour',
-      'caster sugar': 'sugar',
-      'granulated sugar': 'sugar',
-    };
-    return aliases[key] ?? key;
-  }
 
   Map<String, RecommendationInsight> rank({
     required List<Recipe> recipes,
@@ -63,7 +15,7 @@ class RecommendationEngine {
     final pantryItemsByName = <String, PantryItem>{};
     for (final item in pantry) {
       if (item.quantity <= 0) continue;
-      final name = _canonicalIngredient(item.name);
+      final name = IngredientNameMatcher.key(item.name);
       pantryNames.add(name);
       pantryItemsByName.putIfAbsent(name, () => item);
     }
@@ -186,13 +138,13 @@ class RecommendationEngine {
       var expiring = 0;
       final pantryMatches = <PantryIngredientMatch>[];
       for (final ingredient in recipe.ingredients) {
-        final name = _canonicalIngredient(ingredient.name);
+        final name = IngredientNameMatcher.key(ingredient.name);
         String? matchedKey;
         if (pantryNames.contains(name)) {
           matchedKey = name;
         } else {
           for (final stored in pantryNames) {
-            if (stored.startsWith('$name ') || name.startsWith('$stored ')) {
+            if (IngredientNameMatcher.matches(stored, name)) {
               matchedKey = stored;
               break;
             }
