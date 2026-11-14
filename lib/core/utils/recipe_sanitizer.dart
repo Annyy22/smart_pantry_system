@@ -60,7 +60,6 @@ class RecipeSanitizer {
     '搅拌均匀': 'Stir until evenly combined',
     '洗净切块': 'Wash and cut into chunks',
     '小火炖煮': 'Simmer over low heat',
-    '油热后': 'Once the oil is hot',
     '放入锅中': 'Add to the pan',
     '切成薄片': 'Slice thinly',
     '切成小块': 'Cut into small pieces',
