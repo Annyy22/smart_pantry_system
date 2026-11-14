@@ -8,6 +8,7 @@ import '../data/repositories/auth_repository.dart';
 import '../data/repositories/smart_pantry_repository.dart';
 import '../data/services/recommendation_engine.dart';
 import '../data/services/local_notification_service.dart';
+import '../core/utils/recipe_sanitizer.dart';
 
 abstract class LoadableViewModel extends ChangeNotifier {
   bool isLoading = false;
@@ -508,12 +509,28 @@ class RecipeViewModel extends LoadableViewModel {
 
   List<Recipe> get visibleRecipes {
     final filtered = rankedRecipes.where((recipe) {
-      final search = query.toLowerCase();
-      final matchesText = recipe.title.toLowerCase().contains(search) ||
-          (recipe.cuisine?.toLowerCase().contains(search) ?? false) ||
-          recipe.ingredients.any(
-            (ingredient) => ingredient.name.toLowerCase().contains(search),
-          );
+      final search = query.trim().toLowerCase();
+      final rawTitle = recipe.title.toLowerCase();
+      final englishTitle =
+          RecipeSanitizer.toEnglish(recipe.title, fallback: '').toLowerCase();
+      final searchText = [
+        rawTitle,
+        englishTitle,
+        recipe.cuisine ?? '',
+        ...recipe.ingredients.map((ingredient) => ingredient.name),
+      ].join(' ').toLowerCase();
+
+      // Imported HowToCook records may keep their original Chinese title.
+      // Keep common English names as searchable aliases so users can still
+      // find the recipe by the name they expect to see in the app.
+      final isYangzhouFriedRice = rawTitle.contains('扬州炒饭') ||
+          rawTitle.contains('揚州炒飯') ||
+          searchText.contains('yangzhou fried rice') ||
+          searchText.contains('yang chow fried rice');
+      final searchableText = isYangzhouFriedRice
+          ? '$searchText yangzhou fried rice yang chow fried rice fried rice 扬州炒饭 揚州炒飯'
+          : searchText;
+      final matchesText = search.isEmpty || searchableText.contains(search);
       final matchesDifficulty =
           difficulty == 'all' || recipe.difficulty == difficulty;
       final totalMinutes = recipe.prepTime + recipe.cookTime;
