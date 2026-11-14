@@ -66,36 +66,36 @@ Future<void> openSurpriseRecipe(BuildContext context) async {
   );
 }
 
-Future<void> _openRecipeDetails(BuildContext context, Recipe recipe) {
-  // Capture the existing view models before pushing. Do not update recipe
-  // history from the tapped grid item: that can rebuild/reorder the sliver
-  // while its InkWell is handling the tap and the route is being inserted.
-  // RecipeDetailScreen records the view after it has mounted.
-  final recipeVm = context.read<RecipeViewModel>();
-  final libraryVm = context.read<RecipeLibraryViewModel>();
-  final pantryVm = context.read<PantryViewModel>();
-  final shoppingVm = context.read<ShoppingViewModel>();
-  final cookingHistoryVm = context.read<CookingHistoryViewModel>();
-  final recentHistoryVm = context.read<RecentRecipeHistoryViewModel>();
+void _openRecipeDetails(BuildContext context, Recipe recipe) {
+  // Defer route insertion until the tap/viewport frame has completed. This
+  // prevents the SliverGrid from being mounted/updated while Navigator starts
+  // replacing the current route's element tree.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!context.mounted) return;
 
-  return Navigator.of(context).push<void>(
-    MaterialPageRoute<void>(
-      builder: (_) => MultiProvider(
-        providers: [
-          ChangeNotifierProvider.value(value: recipeVm),
-          ChangeNotifierProvider.value(value: libraryVm),
-          ChangeNotifierProvider.value(value: pantryVm),
-          ChangeNotifierProvider.value(value: shoppingVm),
-          ChangeNotifierProvider.value(value: cookingHistoryVm),
-          ChangeNotifierProvider.value(value: recentHistoryVm),
-        ],
-        child: RecipeDetailScreen(
-          key: ValueKey('recipe-detail-${recipe.id}'),
-          recipe: recipe,
+    final recipeVm = context.read<RecipeViewModel>();
+    final libraryVm = context.read<RecipeLibraryViewModel>();
+    final pantryVm = context.read<PantryViewModel>();
+    final shoppingVm = context.read<ShoppingViewModel>();
+    final cookingHistoryVm = context.read<CookingHistoryViewModel>();
+    final recentHistoryVm = context.read<RecentRecipeHistoryViewModel>();
+
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: recipeVm),
+            ChangeNotifierProvider.value(value: libraryVm),
+            ChangeNotifierProvider.value(value: pantryVm),
+            ChangeNotifierProvider.value(value: shoppingVm),
+            ChangeNotifierProvider.value(value: cookingHistoryVm),
+            ChangeNotifierProvider.value(value: recentHistoryVm),
+          ],
+          child: RecipeDetailScreen(recipe: recipe),
         ),
       ),
-    ),
-  );
+    );
+  });
 }
 
 class RecipesScreen extends StatefulWidget {
@@ -606,7 +606,6 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (context, index) => _RecipeTile(
-                    key: ValueKey('recipe-tile-${recipes[index].id}'),
                     recipe: recipes[index],
                     insight: vm.insightFor(recipes[index]),
                   ),
@@ -1633,7 +1632,6 @@ class _IngredientResultsScreen extends StatelessWidget {
                 ),
                 itemCount: recipes.length,
                 itemBuilder: (context, index) => _RecipeTile(
-                  key: ValueKey('ingredient-recipe-tile-${recipes[index].id}'),
                   recipe: recipes[index],
                 ),
               ),
