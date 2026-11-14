@@ -156,7 +156,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     // Flutter may deactivate that subtree while the Navigator is rebuilding.
     await Navigator.push<bool>(
       context,
-      MaterialPageRoute<void>(
+      MaterialPageRoute<bool>(
         builder: (_) => EnhancedCookingGuideScreen(recipe: _recipe),
       ),
     );
