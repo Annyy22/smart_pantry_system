@@ -882,11 +882,6 @@ class HealthViewModel extends LoadableViewModel {
     return null;
   }
 
-  Future<void> delete(String id) async {
-    await command(() => _repository.deleteHealthRecord(id));
-    await load();
-  }
-
   Future<bool> setConnection(bool enabled) async {
     if (!enabled) {
       final ok = await command(_repository.disconnectHealthConnect);
