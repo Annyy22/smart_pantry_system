@@ -408,7 +408,7 @@ class CulinaryTutorialDirector {
   static String _conciseAction(String instruction) {
     final clean = instruction.trim();
     if (clean.isEmpty) return 'Prepare the ingredients for this step.';
-    final firstSentence = clean.split(RegExp(r'(?<=[.!?])\\s+')).first.trim();
+    final firstSentence = clean.split(RegExp(r'(?<=[.!?])\s+')).first.trim();
     var concise = firstSentence;
     while (concise.endsWith('.') || concise.endsWith('!') || concise.endsWith('?')) {
       concise = concise.substring(0, concise.length - 1).trimRight();
