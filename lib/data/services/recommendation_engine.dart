@@ -7,7 +7,7 @@ class RecommendationEngine {
         .trim()
         .toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
-        .split(RegExp(r'\\s+'))
+        .split(RegExp(r'\s+'))
         .where((part) => part.isNotEmpty)
         .map((part) {
           if (part.endsWith('ies') && part.length > 4) {
