@@ -67,15 +67,33 @@ Future<void> openSurpriseRecipe(BuildContext context) async {
 }
 
 Future<void> _openRecipeDetails(BuildContext context, Recipe recipe) {
-  unawaited(
-    context.read<RecentRecipeHistoryViewModel>().record(recipe.id),
-  );
-  final page =
-      _withRecipeProviders(context, RecipeDetailScreen(recipe: recipe));
-  return Navigator.push<void>(
-    context,
-    MaterialPageRoute(
-      builder: (_) => page,
+  // Capture the existing view models before pushing. Do not update recipe
+  // history from the tapped grid item: that can rebuild/reorder the sliver
+  // while its InkWell is handling the tap and the route is being inserted.
+  // RecipeDetailScreen records the view after it has mounted.
+  final recipeVm = context.read<RecipeViewModel>();
+  final libraryVm = context.read<RecipeLibraryViewModel>();
+  final pantryVm = context.read<PantryViewModel>();
+  final shoppingVm = context.read<ShoppingViewModel>();
+  final cookingHistoryVm = context.read<CookingHistoryViewModel>();
+  final recentHistoryVm = context.read<RecentRecipeHistoryViewModel>();
+
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (_) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: recipeVm),
+          ChangeNotifierProvider.value(value: libraryVm),
+          ChangeNotifierProvider.value(value: pantryVm),
+          ChangeNotifierProvider.value(value: shoppingVm),
+          ChangeNotifierProvider.value(value: cookingHistoryVm),
+          ChangeNotifierProvider.value(value: recentHistoryVm),
+        ],
+        child: RecipeDetailScreen(
+          key: ValueKey('recipe-detail-${recipe.id}'),
+          recipe: recipe,
+        ),
+      ),
     ),
   );
 }
@@ -588,6 +606,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (context, index) => _RecipeTile(
+                    key: ValueKey('recipe-tile-${recipes[index].id}'),
                     recipe: recipes[index],
                     insight: vm.insightFor(recipes[index]),
                   ),
@@ -727,7 +746,7 @@ class _DiscoveryAction extends StatelessWidget {
 }
 
 class _RecipeTile extends StatelessWidget {
-  const _RecipeTile({required this.recipe, this.insight});
+  const _RecipeTile({super.key, required this.recipe, this.insight});
   final Recipe recipe;
   final RecommendationInsight? insight;
 
@@ -1613,8 +1632,10 @@ class _IngredientResultsScreen extends StatelessWidget {
                   crossAxisSpacing: 12,
                 ),
                 itemCount: recipes.length,
-                itemBuilder: (context, index) =>
-                    _RecipeTile(recipe: recipes[index]),
+                itemBuilder: (context, index) => _RecipeTile(
+                  key: ValueKey('ingredient-recipe-tile-${recipes[index].id}'),
+                  recipe: recipes[index],
+                ),
               ),
       );
 }
