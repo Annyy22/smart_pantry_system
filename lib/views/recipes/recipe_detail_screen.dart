@@ -380,7 +380,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                       ),
                                     ],
                                   ),
-                                  for (final pantryMatch in (recommendation?.pantryMatches ?? const <PantryIngredientMatch>[]).where((match) => match.name.trim().toLowerCase() == recipe.ingredients[i].name.trim().toLowerCase()))
+                                  for (final pantryMatch in (recommendation?.pantryMatches ?? const <PantryIngredientMatch>[]).where((match) => IngredientNameMatcher.matches(match.name, recipe.ingredients[i].name)))
                                     Padding(
                                       padding: const EdgeInsets.only(left: 60, top: 3),
                                       child: Row(
