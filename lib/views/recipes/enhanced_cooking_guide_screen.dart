@@ -359,7 +359,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                             _completeGuide();
                           },
                           icon: const Icon(Icons.check_circle_outline),
-                          label: const Text('Finish step'),
+                          label: const Text('Finish cooking'),
                         ),
                       ],
                     ),
