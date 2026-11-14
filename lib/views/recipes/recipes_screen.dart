@@ -968,14 +968,22 @@ class _RecommendationContextChips extends StatelessWidget {
         reasons.any((reason) => phrases.any(reason.contains));
     final indicators = <Widget>[
       _pantryIndicator(),
-      if (hasAny(['weather']))
-        _indicator(Icons.cloud_outlined, 'Weather match', AppColors.primary),
+      if (hasAny(['rainy weather']))
+        _indicator(Icons.umbrella_outlined, 'Rainy-day food match', AppColors.primary),
+      if (hasAny(['hot weather', 'sunny weather', 'humid weather']))
+        _indicator(Icons.wb_sunny_outlined, 'Hot / sunny weather match', AppColors.amber),
+      if (hasAny(['cool weather', 'cloudy weather', 'windy weather']))
+        _indicator(Icons.cloud_outlined, 'Cool / cloudy weather match', AppColors.primary),
       if (hasAny(['muscle', 'higher-protein', 'higher protein', 'high protein', 'protein for your goal']))
         _indicator(Icons.fitness_center, 'Muscle gain / protein goal', AppColors.red),
       if (hasAny(['health goal', 'lower-calorie', 'heart-health', 'better-sleep', 'energy-support', 'immunity-support']))
         _indicator(Icons.favorite_outline, 'Health goal match', AppColors.red),
-      if (hasAny(['steps today', 'kcal burned', 'sleep']))
-        _indicator(Icons.monitor_heart_outlined, 'Today’s activity', AppColors.amber),
+      if (hasAny(['steps today', 'kcal burned']))
+        _indicator(Icons.directions_walk, 'Today’s activity and energy use', AppColors.amber),
+      if (hasAny(['sleep']))
+        _indicator(Icons.bedtime_outlined, 'Sleep-aware food suggestion', AppColors.primary),
+      if (hasAny(['heart-rate data']))
+        _indicator(Icons.favorite_outline, 'Heart-rate data synced today (not a medical assessment)', AppColors.red),
       if (hasAny(['preferred cuisine', 'preferred meal type', 'cooking preference', 'spice preference', 'oil preference', 'salt preference', 'beginner-friendly', 'save money']))
         _indicator(Icons.tune, 'Profile preference match', AppColors.primary),
     ];
