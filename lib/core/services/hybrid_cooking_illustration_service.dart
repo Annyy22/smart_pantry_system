@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/models/models.dart';
 import 'culinary_tutorial_director.dart';
+import '../utils/recipe_sanitizer.dart';
 
 /// Structured result returned by the Edge Function. The scene specification
 /// is also used by Flutter to select the matching action animation.
@@ -142,10 +143,10 @@ class HybridCookingIllustrationService {
           .invoke(
             'generate-cooking-illustration',
             body: {
-              'recipeTitle': recipe.title,
+              'recipeTitle': RecipeSanitizer.toEnglish(recipe.title, fallback: 'Home-Style Recipe'),
               'stepIndex': stepIndex,
               'stepCount': recipe.instructions.length,
-              'instruction': instruction,
+              'instruction': RecipeSanitizer.toEnglish(instruction, fallback: plan.whatYouAreDoing),
               'method': plan.recipeProfile.methodLabel,
               'stage': plan.stageLabel,
               'foodState': plan.foodState,
@@ -153,16 +154,16 @@ class HybridCookingIllustrationService {
               'visualDirection': plan.visualDirection,
               'tools': plan.tools,
               'ingredients': plan.ingredients.map((item) => {
-                'name': item.name,
+                'name': RecipeSanitizer.toEnglish(item.name, fallback: 'ingredient'),
                 'quantity': item.quantity,
                 'unit': item.unit,
-                'preparation': item.note ?? '',
+                'preparation': RecipeSanitizer.toEnglish(item.note ?? '', fallback: ''),
               }).toList(),
               'previousStep': stepIndex > 0
-                  ? recipe.instructions[stepIndex - 1]
+                  ? RecipeSanitizer.toEnglish(recipe.instructions[stepIndex - 1], fallback: '')
                   : '',
               'nextStep': stepIndex + 1 < recipe.instructions.length
-                  ? recipe.instructions[stepIndex + 1]
+                  ? RecipeSanitizer.toEnglish(recipe.instructions[stepIndex + 1], fallback: '')
                   : '',
             },
           )
@@ -211,8 +212,8 @@ class HybridCookingIllustrationService {
       'heat_level': 'As specified in the recipe',
       'environment': ['clean kitchen workspace', 'correct cookware visible'],
       'camera_angle': 'three-quarter bird-eye close-up',
-      'starting_state': plan.ingredients.map((item) => item.name).join(', '),
-      'motion': [instruction],
+      'starting_state': plan.ingredients.map((item) => RecipeSanitizer.toEnglish(item.name, fallback: 'ingredient')).join(', '),
+      'motion': [RecipeSanitizer.toEnglish(instruction, fallback: plan.whatYouAreDoing)],
       'ending_state': plan.foodState,
       'completion_cue': plan.completionCue,
       'motion_anchor': {'x': 0.5, 'y': 0.51},
