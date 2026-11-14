@@ -240,12 +240,6 @@ class HomeScreen extends StatelessWidget {
               style: const TextStyle(color: AppColors.muted, fontSize: 11),
             ),
           const SizedBox(height: 8),
-          _RecommendationContextCard(
-            weather: recipes.weather,
-            health: health,
-            healthConnectEnabled: profile?.healthConnectEnabled == true,
-            healthGoal: profile?.healthGoal ?? 'maintenance',
-          ),
           const SizedBox(height: 10),
           SizedBox(
             height: 235,
@@ -685,7 +679,7 @@ class _RecipeCard extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(11),
+                  padding: const EdgeInsets.fromLTRB(11, 11, 11, 18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
