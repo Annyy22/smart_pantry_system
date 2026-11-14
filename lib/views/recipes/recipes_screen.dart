@@ -980,6 +980,8 @@ class _RecommendationContextChips extends StatelessWidget {
         _indicator(Icons.favorite_outline, 'Health goal match', AppColors.red),
       if (hasAny(['steps today', 'kcal burned']))
         _indicator(Icons.directions_walk, 'Today’s activity and energy use', AppColors.amber),
+      if (hasAny(['hydration or potassium-supporting']))
+        _indicator(Icons.local_drink_outlined, 'Hydration / recovery food match', AppColors.green),
       if (hasAny(['sleep']))
         _indicator(Icons.bedtime_outlined, 'Sleep-aware food suggestion', AppColors.primary),
       if (hasAny(['heart-rate data']))
