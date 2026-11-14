@@ -72,8 +72,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     final text = instruction.toLowerCase();
     final name = IngredientNameMatcher.key(rawName);
     if (name.isEmpty) return false;
-    final escaped = RegExp.escape(name).replaceAll(r'\\ ', r'\\s+');
-    if (RegExp(r'\\b' + escaped + r's?\\b').hasMatch(text)) return true;
+    final escaped = RegExp.escape(name).replaceAll(r'\ ', r'\s+');
+    if (RegExp(r'\b' + escaped + r's?\b').hasMatch(text)) return true;
     const aliases = <String, List<String>>{
       'scallion': ['spring onion', 'green onion'],
       'cilantro': ['coriander'],
@@ -84,7 +84,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       'raspberry': ['raspberries'],
     };
     return (aliases[name] ?? const <String>[]).any((alias) =>
-        RegExp(r'\\b' + RegExp.escape(alias) + r's?\\b').hasMatch(text));
+        RegExp(r'\b' + RegExp.escape(alias) + r's?\b').hasMatch(text));
   }
 
   Future<void> _deductPantryIngredients() async {
