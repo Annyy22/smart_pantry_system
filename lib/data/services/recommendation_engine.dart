@@ -107,6 +107,9 @@ class RecommendationEngine {
     final todaySleep = profile.healthConnectEnabled
         ? latestToday('sleep')?.value
         : null;
+    final todayHeartRate = profile.healthConnectEnabled
+        ? latestToday('heart_rate')?.value
+        : null;
 
     final ranked = <String, RecommendationInsight>{};
     for (final recipe in recipes) {
@@ -334,11 +337,16 @@ class RecommendationEngine {
           'Helps replenish energy after ${todayBurn.round()} kcal burned today',
         );
       }
-      if (todaySleep != null && todaySleep > 0 && todaySleep < 6 && tags.contains('energizing')) {
+      if (todaySleep != null && todaySleep > 0 && todaySleep < 6 &&
+          (tags.contains('energizing') || tags.contains('energy-support') ||
+              tags.contains('complex-carbs') ||
+              (recipe.calories != null && recipe.calories! >= 250))) {
         score += 5;
-        reasons.add(
-          'Energizing choice after ${todaySleep.toStringAsFixed(1)} h sleep',
-        );
+        reasons.add('Energy-supporting meal suggestion after ${todaySleep.toStringAsFixed(1)} h sleep');
+      }
+      if (todayHeartRate != null && todayHeartRate > 0) {
+        // Display data availability without diagnosing from one reading.
+        reasons.add('Today heart-rate data available (${todayHeartRate.round()} bpm)');
       }
 
       if (weather != null) {
@@ -383,9 +391,24 @@ class RecommendationEngine {
           'windy': {'windy', 'wind', 'windy-weather'},
         };
 
+        final foodText = [
+          recipe.title,
+          recipe.description,
+          ...recipe.ingredients.map((item) => item.name),
+          ...recipe.dietaryTags,
+        ].join(' ').toLowerCase();
         for (final category in weatherCategories) {
           final aliases = weatherTagAliases[category] ?? {category};
-          if (recipeWeatherTags.any(aliases.contains)) {
+          var suitable = recipeWeatherTags.any(aliases.contains);
+          if (!suitable && category == 'rainy') {
+            suitable = RegExp(r'\\b(soup|stew|porridge|congee|broth|tea)\\b').hasMatch(foodText);
+          } else if (!suitable && (category == 'hot' || category == 'sunny' || category == 'humid')) {
+            suitable = RegExp(r'\\b(salad|smoothie|juice|watermelon|cucumber|citrus|orange|pineapple|yogurt|yoghurt|mint)\\b').hasMatch(foodText) ||
+                tags.any((tag) => {'hydrating', 'refreshing', 'light-meal', 'light'}.contains(tag));
+          } else if (!suitable && category == 'cool') {
+            suitable = RegExp(r'\\b(soup|stew|porridge|congee|curry|hotpot)\\b').hasMatch(foodText);
+          }
+          if (suitable) {
             score += 8;
             final label = switch (category) {
               'rainy' => 'rainy weather',
@@ -397,7 +420,7 @@ class RecommendationEngine {
               'windy' => 'windy weather',
               _ => '$category weather',
             };
-            reasons.add('Tagged as suitable for $label');
+            reasons.add('Suitable for $label');
           }
         }
       }
