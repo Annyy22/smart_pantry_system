@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/services/cooking_action.dart';
 import '../../core/services/culinary_tutorial_director.dart';
+import '../../core/utils/recipe_sanitizer.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 
@@ -69,7 +70,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
     return Scaffold(
       backgroundColor: AppColors.cream,
       appBar: AppBar(
-        title: Text(widget.recipe.title),
+        title: Text(RecipeSanitizer.toEnglish(widget.recipe.title, fallback: 'Cooking Guide')),
         backgroundColor: AppColors.cream,
         surfaceTintColor: Colors.transparent,
       ),
@@ -124,9 +125,9 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                             instruction: instruction,
                             // Show only ingredients assigned to this step.
                             // Do not fall back to an unrelated first recipe item.
-                            ingredientName: mainIngredient?.name,
+                            ingredientName: mainIngredient == null ? null : RecipeSanitizer.toEnglish(mainIngredient.name, fallback: 'ingredient'),
                             ingredientNames: plan.ingredients
-                                .map((item) => item.name)
+                                .map((item) => RecipeSanitizer.toEnglish(item.name, fallback: 'ingredient'))
                                 .toList(growable: false),
                             ingredientQuantity: mainIngredient?.quantity,
                             ingredientUnit: mainIngredient?.unit,
@@ -212,7 +213,7 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'RECIPE INSTRUCTION: $instruction',
+                            'RECIPE INSTRUCTION: ${RecipeSanitizer.toEnglish(instruction, fallback: plan.title)}',
                             style: const TextStyle(
                               color: AppColors.muted,
                               fontSize: 11,
