@@ -669,19 +669,36 @@ class WeatherSnapshot {
       );
 }
 
+class PantryIngredientMatch {
+  const PantryIngredientMatch({
+    required this.name,
+    required this.pantryQuantity,
+    required this.pantryUnit,
+    required this.recipeQuantity,
+    required this.recipeUnit,
+    this.quantitySufficient,
+  });
+  final String name;
+  final double pantryQuantity;
+  final String pantryUnit;
+  final double recipeQuantity;
+  final String recipeUnit;
+  final bool? quantitySufficient;
+}
+
 class RecommendationInsight {
   const RecommendationInsight({
     required this.score,
     required this.reasons,
     required this.availableIngredientCount,
     required this.requiredIngredientCount,
+    this.pantryMatches = const [],
   });
-
   final double score;
   final List<String> reasons;
   final int availableIngredientCount;
   final int requiredIngredientCount;
-
+  final List<PantryIngredientMatch> pantryMatches;
   double get pantryMatch => requiredIngredientCount == 0
       ? 0
       : availableIngredientCount / requiredIngredientCount;
