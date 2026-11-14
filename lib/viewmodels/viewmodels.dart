@@ -508,7 +508,16 @@ class RecipeViewModel extends LoadableViewModel {
   }
 
   List<Recipe> get visibleRecipes {
-    final filtered = rankedRecipes.where((recipe) {
+    // An explicit search should not be hidden by the user's preferred meal
+    // type. Keep recommendation-engine exclusions (including allergy and
+    // dietary-safety exclusions), but let users search the safe catalogue.
+    final searchableRecipes = query.trim().isEmpty
+        ? rankedRecipes
+        : recipes.where((recipe) => insights.containsKey(recipe.id)).toList()
+          ..sort((a, b) =>
+              (insights[b.id]?.score ?? 0).compareTo(insights[a.id]?.score ?? 0));
+
+    final filtered = searchableRecipes.where((recipe) {
       final search = query.trim().toLowerCase();
       final rawTitle = recipe.title.toLowerCase();
       final englishTitle =
