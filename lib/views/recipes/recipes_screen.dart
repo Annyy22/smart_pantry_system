@@ -406,7 +406,8 @@ class _RecipesScreenState extends State<RecipesScreen> {
                           ),
                         ),
                       ),
-                      if (vm.isRefreshingRecommendations) ...[
+                      const SizedBox(width: 8),
+                          if (vm.isRefreshingRecommendations) ...[
                         const SizedBox(width: 8),
                         const SizedBox(
                           width: 18,
@@ -1023,7 +1024,7 @@ class _RecommendationContextChips extends StatelessWidget {
       if (hasAny(['sleep']))
         _indicator(Icons.bedtime_outlined, 'Sleep-aware food suggestion', AppColors.primary),
       if (hasAny(['heart-rate data']))
-        _indicator(Icons.favorite_outline, 'Heart-rate data synced today (not a medical assessment)', AppColors.red),
+        _indicator(Icons.monitor_heart_outlined, 'Heart-rate data synced today (not a medical assessment)', AppColors.red),
       if (hasAny(['preferred cuisine', 'preferred meal type', 'cooking preference', 'spice preference', 'oil preference', 'salt preference']))
         _indicator(Icons.tune, 'Profile preference match', AppColors.primary),
     ];
