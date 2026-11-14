@@ -3,6 +3,34 @@ class RecipeSanitizer {
 
   static bool containsChinese(String text) => _chineseRegExp.hasMatch(text);
 
+  /// Returns English display text. If a source phrase contains Chinese that
+  /// is not fully covered by the local glossary, use the supplied English
+  /// fallback rather than showing a mixed-language or half-translated string.
+  static String toEnglish(String text, {required String fallback}) {
+    var result = text
+        .replaceAll(RegExp(r'!\\[[^\\]]*\\]\\([^)]*\\)'), '')
+        .replaceAll(RegExp(r'\\[([^\\]]+)\\]\\([^)]*\\)'), r'$1')
+        .replaceAll(RegExp(r'#{1,6}\\s*'), '')
+        .replaceAll(RegExp(r'\\*\\*([^*]+)\\*\\*'), r'$1')
+        .replaceAll(RegExp(r'\\*([^*]+)\\*'), r'$1')
+        .replaceAll(RegExp(r'\\s+'), ' ')
+        .trim();
+
+    if (!containsChinese(result)) {
+      return result.isEmpty ? fallback : result;
+    }
+
+    final keys = _translations.keys.toList()
+      ..sort((a, b) => b.length.compareTo(a.length));
+    for (final key in keys) {
+      result = result.replaceAll(key, ' ${_translations[key]!} ');
+    }
+
+    if (containsChinese(result)) return fallback;
+    result = result.replaceAll(RegExp(r'\\s+'), ' ').trim();
+    return result.isEmpty ? fallback : result;
+  }
+
   static const Map<String, String> _translations = {
     '大火煮开': 'Bring to a boil over high heat',
     '煎至两面金黄': 'Pan-fry until golden on both sides',
