@@ -1,6 +1,6 @@
 # Voice Shopping List Extraction
 
-This Edge Function converts the final speech transcript from the Flutter Voice Shopping List flow into a validated ingredient preview. The Flutter client invokes the function named `extract-shopping-items`.
+This Edge Function converts the final speech transcript from the Flutter Voice Shopping List flow into validated shopping-list items. The Flutter client invokes the function named `extract-shopping-items`.
 
 ## Deploy to the Smart Pantry Supabase project
 
@@ -34,14 +34,14 @@ Never put the actual API key in this repository, app source, or commit history.
 - Ignores greetings, chit-chat, unrelated speech, and non-food products.
 - Accepts English speech only. The Flutter speech recognizer is locked to an installed English locale, and the Edge Function instructs Gemini to reject non-English transcripts.
 - Preserves spoken quantities and compatible units, merges duplicate items, and filters low-confidence or invalid results.
-- Returns a preview to Flutter. Items must only be saved to the shopping list after the user confirms **Add Items to Shopping List**.
+- Returns validated items to Flutter. After the user reviews/edits the transcript and presses **Send**, the app adds the extracted items directly to the active shopping list.
 
 ## Smoke test
 
 With a valid signed-in session, say:
 
 ```text
-I want six eggs and two bottles of milk.
+I want four egg and two bottles of milk.
 ```
 
 Expected extraction preview (assuming Egg and Milk exist in the ingredient catalogue):
@@ -49,7 +49,7 @@ Expected extraction preview (assuming Egg and Milk exist in the ingredient catal
 - Egg — 6 pieces
 - Milk — 2 bottles
 
-Then confirm the preview in the app and verify that both rows appear in the Shopping List. A successful deployment alone does not prove the complete microphone-to-database flow; test it on the target device.
+Press Send once and verify that both rows appear directly in the Shopping List. A successful deployment alone does not prove the complete microphone-to-database flow; test it on the target device.
 
 ## Troubleshooting
 
