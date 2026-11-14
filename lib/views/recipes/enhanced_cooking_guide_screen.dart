@@ -145,28 +145,54 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   }
 
   Future<void> _completeGuide() async {
-    final history = context.read<CookingHistoryViewModel>();
-    final saved = await history.recordCompleted(_recipe);
-    if (!mounted) return;
+    // The guide is a child route of Recipe Details. Always return to that
+    // exact details screen after the user confirms completion, even if a
+    // history or pantry request fails.
+    var historySaved = false;
+    var pantryUpdated = false;
+    String? failureMessage;
 
-    // Finishing the meal consumes pantry stock even if saving cooking history
-    // fails; the pantry represents what was actually used in the kitchen.
-    await _deductPantryIngredients();
-    if (!mounted) return;
-    if (!saved) {
+    try {
+      final history = context.read<CookingHistoryViewModel>();
+      try {
+        historySaved = await history.recordCompleted(_recipe);
+        if (!historySaved) {
+          failureMessage = history.error ?? 'Cooking history could not be saved.';
+        }
+      } catch (error) {
+        failureMessage = 'Cooking history could not be saved: $error';
+      }
+
+      // Only a confirmed "Finish cooking" action consumes pantry stock.
+      try {
+        await _deductPantryIngredients();
+        pantryUpdated = true;
+      } catch (error) {
+        failureMessage = failureMessage == null
+            ? 'Pantry quantities could not be updated: $error'
+            : '$failureMessage Pantry quantities could not be updated: $error';
+      }
+    } finally {
+      if (mounted) {
+        Navigator.of(context).pop<bool>(true);
+      }
+    }
+
+    // The detail screen is now visible again; report any partial failure there.
+    if (mounted && failureMessage != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Pantry quantities were updated, but cooking history could not be saved: ${history.error ?? 'Please try again.'}',
+            failureMessage!,
           ),
         ),
       );
     }
-    Navigator.pop(context, true);
   }
 
   void _justBrowsing() {
-    Navigator.pop(context, false);
+    // Browsing never records completion or deducts ingredients.
+    Navigator.of(context).pop<bool>(false);
   }
 
   @override
