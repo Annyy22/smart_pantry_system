@@ -356,9 +356,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                   // does not repeat their names.
                                   ingredientName: plan.ingredients.isNotEmpty
                                       ? plan.ingredients.first.name
-                                      : (_recipe.ingredients.isNotEmpty
-                                          ? _recipe.ingredients.first.name
-                                          : null),
+                                      : null,
                                   ingredientNames: plan.ingredients
                                       .map((item) => item.name)
                                       .toList(growable: false),
