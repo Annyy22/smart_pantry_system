@@ -411,7 +411,10 @@ class CulinaryTutorialDirector {
     CulinaryRecipeProfile profile,
     List<RecipeIngredient> ingredients,
   ) {
-    final namedIngredients = ingredients\n        .map((item) => RecipeSanitizer.toEnglish(item.name, fallback: 'the ingredients'))\n        .where((name) => name.isNotEmpty)\n        .join(' and ');
+    final namedIngredients = ingredients
+        .map((item) => RecipeSanitizer.toEnglish(item.name, fallback: 'the ingredients'))
+        .where((name) => name.isNotEmpty)
+        .join(' and ');
     final subject = namedIngredients.isEmpty ? 'the named ingredients' : namedIngredients;
 
     if (profile.method == RecipeCookingMethod.braise) {
@@ -561,7 +564,7 @@ class CulinaryTutorialDirector {
   }) {
     final subjects = ingredients.isEmpty
         ? 'Show only the food items explicitly named in the instruction; do not invent ingredients.'
-        : ingredients.map((item) => item.name).join(', ');
+        : ingredients.map((item) => RecipeSanitizer.toEnglish(item.name, fallback: 'ingredient')).join(', ');
     final quantities = ingredients.isEmpty
         ? 'Do not add quantity labels unless the recipe provides them.'
         : ingredients.map((item) {
