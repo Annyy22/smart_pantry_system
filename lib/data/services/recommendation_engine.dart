@@ -328,6 +328,19 @@ class RecommendationEngine {
           'Higher-protein choice after ${todaySteps.round()} steps today',
         );
       }
+      if (todaySteps != null && todaySteps >= 8000) {
+        final recoveryText = [
+          recipe.title,
+          recipe.description,
+          ...recipe.ingredients.map((item) => item.name),
+          ...recipe.dietaryTags,
+        ].join(' ').toLowerCase();
+        if (RegExp(r'\b(banana|coconut water|orange|spinach|yogurt|yoghurt|potassium|electrolyte)\b')
+            .hasMatch(recoveryText)) {
+          score += 4;
+          reasons.add('Contains hydration or potassium-supporting ingredients after an active day');
+        }
+      }
       if (todayBurn != null && todayBurn >= 400 &&
           recipe.calories != null &&
           recipe.calories! > 600) {
