@@ -138,27 +138,6 @@ class _RecipesScreenState extends State<RecipesScreen> {
     }).toList();
   }
 
-  @override
-  void initState() {
-    super.initState();
-    // Re-evaluate the recommendation priorities whenever the user enters
-    // Recipe Discovery, rather than only when they pull to refresh.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_refreshOnEntry());
-    });
-  }
-
-  Future<void> _refreshOnEntry() async {
-    final recipeVm = context.read<RecipeViewModel>();
-    await Future.wait([
-      recipeVm.refreshRecommendations(
-        refreshCatalogue: true,
-        varySuggestions: true,
-      ),
-      context.read<RecipeLibraryViewModel>().load(),
-    ]);
-  }
-
   Future<void> _refresh() async {
     final recipeVm = context.read<RecipeViewModel>();
     await Future.wait([
