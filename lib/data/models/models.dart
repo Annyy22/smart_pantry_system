@@ -9,7 +9,7 @@ class IngredientNameMatcher {
     var text = value
         .toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
-        .replaceAll(RegExp(r'\\s+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     const removable = {
       'fresh', 'frozen', 'dried', 'cooked', 'uncooked', 'raw', 'ripe',
