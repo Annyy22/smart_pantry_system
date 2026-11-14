@@ -259,6 +259,13 @@ Transcript: ${transcript}`;
     }
     const extractedItems = [...merged.values()];
     if (extractedItems.length === 0) {
+      // If the model misses a simple phrase such as "four egg", retry with
+      // the deterministic catalogue matcher before telling the user nothing
+      // was found.
+      const fallbackItems = extractFromTranscript(transcript, allowedNames);
+      if (fallbackItems.length > 0) {
+        return reply({ items: fallbackItems, status: 'success', extractionMode: 'catalogue_fallback' });
+      }
       return reply({ items: [], status: 'not_found', message: 'Not Found' });
     }
     return reply({ items: extractedItems, status: 'success' });
