@@ -88,6 +88,40 @@ class RecipesScreen extends StatefulWidget {
 class _RecipesScreenState extends State<RecipesScreen> {
   String _category = 'All';
   bool _isScanningIngredient = false;
+  String? _lastProfilePreferenceKey;
+  bool _preferenceRefreshScheduled = false;
+
+  String _profilePreferenceKey(Profile? profile) {
+    if (profile == null) return '';
+    return [
+      profile.preferredCuisines,
+      profile.preferredMealTypes,
+      profile.allergies,
+      profile.dietaryRestrictions,
+      profile.dietaryLifestyle,
+      profile.goals,
+      profile.healthGoal,
+      profile.spiceLevel,
+      profile.oilLevel,
+      profile.saltLevel,
+      profile.maxPrepTime,
+    ].join('|');
+  }
+
+  void _refreshWhenPreferencesChange(String key) {
+    if (key.isEmpty) return;
+    if (_lastProfilePreferenceKey == null) {
+      _lastProfilePreferenceKey = key;
+      return;
+    }
+    if (_lastProfilePreferenceKey == key || _preferenceRefreshScheduled) return;
+    _lastProfilePreferenceKey = key;
+    _preferenceRefreshScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _preferenceRefreshScheduled = false;
+      if (mounted) await _refresh();
+    });
+  }
 
   List<Recipe> _filtered(RecipeViewModel vm) {
     if (_category == 'All') return vm.visibleRecipes;
@@ -350,6 +384,8 @@ class _RecipesScreenState extends State<RecipesScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<RecipeViewModel>();
+    final profile = context.watch<ProfileViewModel>().profile;
+    _refreshWhenPreferencesChange(_profilePreferenceKey(profile));
     final recipes = _filtered(vm);
     final hasFilters =
         _category != 'All' || vm.maxMinutes != 0 || vm.difficulty != 'all';
@@ -923,18 +959,40 @@ class _RecommendationContextChips extends StatelessWidget {
         ),
       );
 
+  Widget _pantryIndicator() => Tooltip(
+        message: 'Pantry ingredients matched',
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: AppColors.green.withOpacity(.10),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.green.withOpacity(.35)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.kitchen_outlined, size: 14, color: AppColors.green),
+              const SizedBox(width: 4),
+              Text(
+                '${insight.availableIngredientCount}/${insight.requiredIngredientCount}',
+                style: const TextStyle(
+                  color: AppColors.green,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final reasons = insight.reasons.map((value) => value.toLowerCase()).toList();
     bool hasAny(List<String> phrases) =>
         reasons.any((reason) => phrases.any(reason.contains));
     final indicators = <Widget>[
-      if (insight.availableIngredientCount > 0)
-        _indicator(
-          Icons.kitchen_outlined,
-          'Pantry ingredients: ${insight.availableIngredientCount}/${insight.requiredIngredientCount}',
-          AppColors.green,
-        ),
+      _pantryIndicator(),
       if (hasAny(['weather']))
         _indicator(Icons.cloud_outlined, 'Weather match', AppColors.primary),
       if (hasAny(['muscle', 'higher-protein', 'higher protein', 'high protein', 'protein for your goal']))
