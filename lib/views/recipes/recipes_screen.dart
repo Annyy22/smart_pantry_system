@@ -934,6 +934,33 @@ class _RecommendationContextChips extends StatelessWidget {
         ),
       );
 
+  Widget _quantityIndicator(PantryIngredientMatch match) {
+    final pantryAmount = '${quantityLabel(match.pantryQuantity)} ${match.pantryUnit}'.trim();
+    final recipeAmount = '${quantityLabel(match.recipeQuantity)} ${match.recipeUnit}'.trim();
+    final status = match.quantitySufficient == null
+        ? 'Quantity comparison unavailable for different units'
+        : match.quantitySufficient!
+            ? 'Enough in pantry'
+            : 'More needed';
+    return Tooltip(
+      message: '${match.name}: pantry $pantryAmount; recipe needs $recipeAmount. $status.',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppColors.cream,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.ink.withOpacity(.14)),
+        ),
+        child: Text(
+          '${match.name}: $pantryAmount / $recipeAmount',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+
   Widget _pantryIndicator() => Tooltip(
         message: 'Pantry ingredients matched',
         child: Container(
@@ -968,15 +995,24 @@ class _RecommendationContextChips extends StatelessWidget {
         reasons.any((reason) => phrases.any(reason.contains));
     final indicators = <Widget>[
       _pantryIndicator(),
+      ...insight.pantryMatches.take(2).map(_quantityIndicator),
       if (hasAny(['rainy weather']))
         _indicator(Icons.umbrella_outlined, 'Rainy-day food match', AppColors.primary),
       if (hasAny(['hot weather', 'sunny weather', 'humid weather']))
         _indicator(Icons.wb_sunny_outlined, 'Hot / sunny weather match', AppColors.amber),
       if (hasAny(['cool weather', 'cloudy weather', 'windy weather']))
         _indicator(Icons.cloud_outlined, 'Cool / cloudy weather match', AppColors.primary),
-      if (hasAny(['muscle', 'higher-protein', 'higher protein', 'high protein', 'protein for your goal']))
+      if (hasAny(['muscle', 'higher-protein', 'higher protein', 'high protein', 'protein for your goal', 'build-muscle']))
         _indicator(Icons.fitness_center, 'Muscle gain / protein goal', AppColors.red),
-      if (hasAny(['health goal', 'lower-calorie', 'heart-health', 'better-sleep', 'energy-support', 'immunity-support']))
+      if (hasAny(['save-money']))
+        _indicator(Icons.savings_outlined, 'Save-money goal: uses ingredients already in your pantry', AppColors.green),
+      if (hasAny(['learn-to-cook']))
+        _indicator(Icons.school_outlined, 'Beginner-friendly recipe for your learn-to-cook goal', AppColors.primary),
+      if (hasAny(['weight-loss']))
+        _indicator(Icons.monitor_weight_outlined, 'Lower-calorie option for your weight goal', AppColors.primary),
+      if (hasAny(['weight-gain']))
+        _indicator(Icons.energy_savings_leaf_outlined, 'Energy-dense option for your weight goal', AppColors.amber),
+      if (hasAny(['health goal', 'lower-calorie', 'heart-health', 'better-sleep', 'energy-support', 'immunity-support', 'eat-healthier']))
         _indicator(Icons.favorite_outline, 'Health goal match', AppColors.red),
       if (hasAny(['steps today', 'kcal burned']))
         _indicator(Icons.directions_walk, 'Today’s activity and energy use', AppColors.amber),
@@ -986,7 +1022,7 @@ class _RecommendationContextChips extends StatelessWidget {
         _indicator(Icons.bedtime_outlined, 'Sleep-aware food suggestion', AppColors.primary),
       if (hasAny(['heart-rate data']))
         _indicator(Icons.favorite_outline, 'Heart-rate data synced today (not a medical assessment)', AppColors.red),
-      if (hasAny(['preferred cuisine', 'preferred meal type', 'cooking preference', 'spice preference', 'oil preference', 'salt preference', 'beginner-friendly', 'save money']))
+      if (hasAny(['preferred cuisine', 'preferred meal type', 'cooking preference', 'spice preference', 'oil preference', 'salt preference']))
         _indicator(Icons.tune, 'Profile preference match', AppColors.primary),
     ];
     if (indicators.isEmpty) return const SizedBox.shrink();
