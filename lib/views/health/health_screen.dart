@@ -230,10 +230,7 @@ class _HealthScreenState extends State<HealthScreen> {
                   ...entry.value.map(
                     (record) => Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: _HealthRecordTile(
-                        record: record,
-                        onDelete: () => vm.delete(record.id),
-                      ),
+                      child: _HealthRecordTile(record: record),
                     ),
                   ),
                 ],
@@ -513,9 +510,8 @@ class _SevenDayTrend extends StatelessWidget {
 }
 
 class _HealthRecordTile extends StatelessWidget {
-  const _HealthRecordTile({required this.record, required this.onDelete});
+  const _HealthRecordTile({required this.record});
   final HealthRecord record;
-  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -555,15 +551,7 @@ class _HealthRecordTile extends StatelessWidget {
           '${DateFormat('d MMM yyyy').format(local)}\n${record.source == 'health_connect' ? 'Health Connect' : 'Manual entry'}$sourceDetail$sampleDetail',
         ),
         isThreeLine: true,
-        trailing: PopupMenuButton<String>(
-          tooltip: 'Record actions',
-          onSelected: (value) {
-            if (value == 'delete') onDelete();
-          },
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'delete', child: Text('Delete record')),
-          ],
-        ),
+
       ),
     );
   }
