@@ -389,9 +389,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Keep the page heading independent from secondary actions.
-                  // A single horizontal row caused overflow on narrow phones when
-                  // the help label, weather badge and refresh indicator appeared.
+                  // Keep the help entry beside the page title so it is easy to find.
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
