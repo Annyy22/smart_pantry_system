@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -26,6 +28,14 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   void _navigate(int index) {
     setState(() => _index = index);
+    if (index == 2) {
+      // Recalculate with the latest saved profile, pantry and live weather
+      // every time the user opens the Recipes tab.
+      unawaited(context.read<RecipeViewModel>().refreshRecommendations(
+        refreshCatalogue: true,
+        varySuggestions: true,
+      ));
+    }
   }
 
   Future<void> _refreshData({bool refreshCatalogue = false}) async {
