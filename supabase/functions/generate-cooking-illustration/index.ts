@@ -134,6 +134,7 @@ Deno.serve(async (request) => {
     const prompt = [
       'You are the Cooking Intelligence and Visual Director for a beginner cooking tutorial.',
       'Analyse this exact recipe step, not a generic cooking template.',
+      'Return every explanatory text field in English, even when the supplied recipe title or instruction is in Chinese. Preserve the cooking meaning; do not echo Chinese source text.',
       'Return one JSON object only with fields: action, how_to, utensils, ingredients, cooking_method, heat_level, environment, camera_angle, starting_state, motion, ending_state, completion_cue, motion_anchor, visual_prompt.',
       'Use only ingredient names supplied in the recipe ingredient list. Do not invent ingredients, garnish, tools, temperatures, or timings.',
       'The action must be one clear physical action the learner can see. State exact hand/utensil contact and how the ingredient changes. how_to must be a short beginner-friendly explanation of only this step. Preserve the recipe facts; never invent quantities, timings, temperatures, or ingredients that are not supplied.',
