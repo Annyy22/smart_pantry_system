@@ -234,7 +234,9 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
         backgroundColor: AppColors.cream,
         surfaceTintColor: Colors.transparent,
         title: Text(
-          'Step ${_step + 1} of ${instructions.length}',
+          '${RecipeSanitizer.toEnglish(_recipe.title, fallback: 'Cooking Guide')} · Step ${_step + 1} of ${instructions.length}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(color: Color(0xFF43251F), fontWeight: FontWeight.w900),
         ),
         actions: [
@@ -302,7 +304,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                 .map((item) => RecipeSanitizer.toEnglish(item.name, fallback: 'ingredient'))
                                 .toList(growable: false),
                             ingredientQuantity: mainIngredient?.quantity,
-                            ingredientUnit: mainIngredient?.unit,
+                            ingredientUnit: mainIngredient == null ? null : RecipeSanitizer.toEnglish(mainIngredient.unit, fallback: ''),
                             foodState: plan.foodState,
                           ),
                           child: const SizedBox.expand(),
@@ -460,7 +462,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                                       style: const TextStyle(color: AppColors.muted, fontSize: 11),
                                     ),
                                   const SizedBox(height: 2),
-                                  Text('${quantityLabel(ingredient.quantity)} ${ingredient.unit}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                                  Text('${quantityLabel(ingredient.quantity)} ${RecipeSanitizer.toEnglish(ingredient.unit, fallback: '')}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                                 ],
                               ),
                             ),
