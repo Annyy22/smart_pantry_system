@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/recipe_sanitizer.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/smart_pantry_repository.dart';
 import '../../viewmodels/viewmodels.dart';
@@ -854,7 +855,7 @@ class _RecipeTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    recipe.title,
+                    RecipeSanitizer.toEnglish(recipe.title, fallback: recipe.title),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
