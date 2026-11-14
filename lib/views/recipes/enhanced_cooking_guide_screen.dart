@@ -68,121 +68,77 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     });
   }
 
-  String _normaliseIngredient(String value) => value
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
-
   bool _stepMentionsIngredient(String instruction, String rawName) {
-    final name = _normaliseIngredient(rawName);
+    final text = instruction.toLowerCase();
+    final name = IngredientNameMatcher.key(rawName);
     if (name.isEmpty) return false;
-    final escaped = RegExp.escape(name).replaceAll(r'\ ', r'\s+');
-    // Match common singular/plural recipe wording (onion/onions, noodle/noodles)
-    // without matching a short ingredient name inside an unrelated word.
-    final pluralAware = escaped.endsWith('s')
-        ? escaped
-        : '${escaped}s?';
-    if (RegExp(r'\b' + pluralAware + r'\b').hasMatch(instruction)) {
-      return true;
-    }
-
-    // Match the ingredient's meaningful core words as well as its full
-    // preparation name. This catches "cooked ham, finely diced" when a step
-    // simply says "add the ham", and "warm water" when it says "water".
-    const preparationWords = <String>{
-      'fresh', 'cooked', 'uncooked', 'raw', 'warm', 'hot', 'cold',
-      'finely', 'roughly', 'diced', 'chopped', 'minced', 'sliced',
-      'crushed', 'ground', 'grated', 'peeled', 'seeded', 'optional',
-      'large', 'small', 'medium', 'whole', 'boneless', 'skinless',
-    };
-    final coreWords = name
-        .split(' ')
-        .where((word) => word.length > 2 && !preparationWords.contains(word))
-        .toList(growable: false);
-    if (coreWords.any((word) {
-      final wordPattern = RegExp.escape(word);
-      return RegExp(r'\b' + wordPattern + r's?\b').hasMatch(instruction);
-    })) {
-      return true;
-    }
-
+    final escaped = RegExp.escape(name).replaceAll(r'\\ ', r'\\s+');
+    if (RegExp(r'\\b' + escaped + r's?\\b').hasMatch(text)) return true;
     const aliases = <String, List<String>>{
       'scallion': ['spring onion', 'green onion'],
-      'spring onion': ['scallion', 'green onion'],
-      'green onion': ['scallion', 'spring onion'],
       'cilantro': ['coriander'],
-      'coriander': ['cilantro'],
-      'capsicum': ['bell pepper'],
       'bell pepper': ['capsicum'],
-      'aubergine': ['eggplant'],
       'eggplant': ['aubergine'],
-      'prawn': ['shrimp'],
       'shrimp': ['prawn'],
-      'courgette': ['zucchini'],
       'zucchini': ['courgette'],
-      'chilli flakes': ['chili flakes', 'chilli', 'chili'],
-      'chili flakes': ['chilli flakes', 'chilli', 'chili'],
-      'neutral oil': ['vegetable oil', 'cooking oil', 'oil'],
-      'vegetable oil': ['neutral oil', 'cooking oil', 'oil'],
-      'shaoxing wine': ['chinese cooking wine', 'cooking wine'],
-      'light soy sauce': ['light soy', 'soy sauce'],
-      'warm water': ['water'],
+      'raspberry': ['raspberries'],
     };
-    final candidates = aliases[name] ?? const <String>[];
-    return candidates.any((alias) {
-      final aliasPattern = RegExp.escape(alias).replaceAll(r'\\ ', r'\\s+');
-      return RegExp(r'\b' + aliasPattern + r's?\b').hasMatch(instruction);
-    });
+    return (aliases[name] ?? const <String>[]).any((alias) =>
+        RegExp(r'\\b' + RegExp.escape(alias) + r's?\\b').hasMatch(text));
   }
 
   Future<void> _deductPantryIngredients() async {
     final pantry = context.read<PantryViewModel>();
-    await pantry.load();
+    await pantry.load(forceRefresh: true);
     var deducted = 0;
     for (final ingredient in _recipe.ingredients) {
-      final required = ingredient.quantity;
-      if (required <= 0) continue;
-      final index = pantry.items.indexWhere((item) =>
-          item.name.trim().toLowerCase() == ingredient.name.trim().toLowerCase() &&
-          UnitConverter.isCompatible(item.unit, ingredient.unit));
-      if (index < 0) continue;
-      final item = pantry.items[index];
-      final remainingBase = UnitConverter.toBase(item.quantity, item.unit) -
-          UnitConverter.toBase(required, ingredient.unit);
-      final remaining = remainingBase / UnitConverter.toBase(1, item.unit);
-      if (remainingBase <= 0) {
-        await pantry.delete(item.id);
-      } else {
-        await pantry.save(
-          PantryItem(
-            id: item.id,
-            userId: item.userId,
-            pantryId: item.pantryId,
-            ingredientId: item.ingredientId,
-            name: item.name,
-            quantity: remaining,
-            unit: item.unit,
-            purchaseDate: item.purchaseDate,
-            expiryDate: item.expiryDate,
-            category: item.category,
-            brand: item.brand,
-            remark: item.remark,
-            lowStockThreshold: item.lowStockThreshold,
-            source: item.source,
-          ),
-          isNew: false,
-        );
+      if (ingredient.quantity <= 0) continue;
+      var remainingToUse = UnitConverter.toBase(ingredient.quantity, ingredient.unit);
+      final matches = pantry.items.where((item) =>
+          item.quantity > 0 &&
+          IngredientNameMatcher.matches(item.name, ingredient.name) &&
+          UnitConverter.isCompatible(item.unit, ingredient.unit)).toList();
+      for (final item in matches) {
+        if (remainingToUse <= 0) break;
+        final pantryAmount = UnitConverter.toBase(item.quantity, item.unit);
+        final used = pantryAmount < remainingToUse ? pantryAmount : remainingToUse;
+        final left = pantryAmount - used;
+        remainingToUse -= used;
+        if (left <= 0.000001) {
+          await pantry.delete(item.id);
+        } else {
+          final remainingQuantity = left / UnitConverter.toBase(1, item.unit);
+          await pantry.save(
+            PantryItem(
+              id: item.id,
+              userId: item.userId,
+              pantryId: item.pantryId,
+              ingredientId: item.ingredientId,
+              name: item.name,
+              quantity: remainingQuantity,
+              unit: item.unit,
+              purchaseDate: item.purchaseDate,
+              expiryDate: item.expiryDate,
+              category: item.category,
+              brand: item.brand,
+              remark: item.remark,
+              lowStockThreshold: item.lowStockThreshold,
+              source: item.source,
+            ),
+            isNew: false,
+          );
+        }
+        deducted++;
       }
-      deducted++;
     }
     if (mounted) {
+      await context.read<RecipeViewModel>().refreshRecommendations();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             deducted == 0
                 ? 'No matching pantry quantities were changed.'
-                : 'Updated pantry quantities for $deducted ingredient(s).',
+                : 'Updated or removed $deducted pantry item record(s) based on recipe quantities.',
           ),
         ),
       );
@@ -202,11 +158,11 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       return;
     }
     await _deductPantryIngredients();
-    if (mounted) Navigator.pop(context);
+    if (mounted) Navigator.pop(context, true);
   }
 
   void _justBrowsing() {
-    Navigator.pop(context);
+    Navigator.pop(context, false);
   }
 
   @override
