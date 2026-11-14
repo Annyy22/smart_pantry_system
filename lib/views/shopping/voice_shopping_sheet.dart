@@ -5,18 +5,6 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../../core/theme/app_theme.dart';
 import '../../viewmodels/viewmodels.dart';
 
-class _VoiceItemDraft {
-  _VoiceItemDraft({
-    required this.name,
-    required this.quantity,
-    required this.unit,
-  });
-
-  final String name;
-  double quantity;
-  String unit;
-}
-
 class VoiceShoppingSheet extends StatefulWidget {
   const VoiceShoppingSheet({super.key});
 
@@ -27,7 +15,6 @@ class VoiceShoppingSheet extends StatefulWidget {
 class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
   final stt.SpeechToText _speech = stt.SpeechToText();
   final TextEditingController _transcriptController = TextEditingController();
-  final List<_VoiceItemDraft> _drafts = [];
   bool _available = false;
   bool _listening = false;
   bool _processing = false;
@@ -139,75 +126,46 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
     await Future<void>.delayed(const Duration(milliseconds: 250));
     if (!mounted) return;
     setState(() => _listening = false);
-    if (_transcriptController.text.trim().isEmpty) {
-      setState(() => _status = 'No speech detected. Please try again.');
-      return;
-    }
-    setState(() => _status = 'Review the words below. You can edit them before sending.');
+    setState(() => _status = _transcriptController.text.trim().isEmpty
+        ? 'You can type or try speaking again.'
+        : 'Review and edit your words, then send to your shopping list.');
   }
 
-  Future<void> _extractItems(String transcript) async {
+  Future<void> _sendToShoppingList(String transcript) async {
+    final text = transcript.trim();
+    if (text.isEmpty || _processing) return;
     setState(() {
       _processing = true;
-      _status = 'Checking for food ingredients and quantities…';
+      _status = 'Processing and adding items to your shopping list…';
     });
     try {
-      final result = await context.read<ShoppingViewModel>().extractVoiceItems(transcript);
+      final vm = context.read<ShoppingViewModel>();
+      final extracted = await vm.extractVoiceItems(text);
       if (!mounted) return;
-      if (result.isEmpty) {
-        setState(() => _status = 'No valid food ingredients were detected. Try saying “six eggs and two bottles of milk”.');
+      if (extracted.isEmpty) {
+        setState(() => _status = 'No matching food items found. Edit the words or quantities and send again.');
         return;
       }
-      setState(() {
-        for (final item in result) {
-          final existing = _drafts.indexWhere((draft) =>
-              draft.name.toLowerCase() == item.name.toLowerCase() &&
-              draft.unit.toLowerCase() == item.unit.toLowerCase());
-          if (existing >= 0) {
-            _drafts[existing].quantity += item.quantity;
-          } else {
-            _drafts.add(_VoiceItemDraft(
-              name: item.name,
-              quantity: item.quantity,
-              unit: item.unit,
-            ));
-          }
-        }
-        _status = '${result.length} food item(s) detected. Review before adding.';
-      });
+      var saved = 0;
+      for (final item in extracted) {
+        final ok = await vm.add(item.name, item.quantity, item.unit);
+        if (!ok) break;
+        saved++;
+      }
+      if (!mounted) return;
+      if (saved == extracted.length) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${saved} item(s) added to your shopping list.')),
+        );
+      } else {
+        setState(() => _status =
+            '${saved} of ${extracted.length} items added. ${vm.error ?? 'Please try sending the remaining items again.'}');
+      }
     } catch (error) {
       if (mounted) setState(() => _status = 'Could not process speech: $error');
     } finally {
       if (mounted) setState(() => _processing = false);
-    }
-  }
-
-  Future<void> _saveItems() async {
-    if (_drafts.isEmpty || _processing) return;
-    setState(() {
-      _processing = true;
-      _status = 'Adding confirmed items…';
-    });
-    final vm = context.read<ShoppingViewModel>();
-    final total = _drafts.length;
-    var saved = 0;
-    for (final item in List<_VoiceItemDraft>.from(_drafts)) {
-      final ok = await vm.add(item.name, item.quantity, item.unit);
-      if (!ok) break;
-      saved++;
-    }
-    if (!mounted) return;
-    setState(() {
-      _processing = false;
-      if (saved > 0 && saved < total) _drafts.removeRange(0, saved);
-    });
-    if (saved == total) {
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$saved item(s) added to your shopping list.')),
-      );
-    } else {
-      setState(() => _status = vm.error ?? 'Some items could not be saved. Please try again.');
     }
   }
 
@@ -239,7 +197,7 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
                   context: context,
                   builder: (dialogContext) => AlertDialog(
                     title: const Text('How to use'),
-                    content: const Text('1. Press and hold the microphone.\\n2. Say an ingredient and its quantity.\\n3. Release, review the items, then add them to your list.'),
+                    content: const Text('1. Press and hold the microphone.\\n2. Say the items and quantities.\\n3. Release, correct the text if needed, then send. Items go straight to your shopping list.'),
                     actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Got it'))],
                   ),
                 ),
@@ -247,7 +205,40 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _transcriptController,
+                  enabled: !_processing && !_listening,
+                  minLines: 1,
+                  maxLines: 3,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Review and edit what you said…',
+                    helperText: 'Correct any words or quantities before sending.',
+                    border: OutlineInputBorder(),
+                    filled: true,
+                    fillColor: AppColors.cream,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                height: 56,
+                child: FilledButton(
+                  onPressed: _processing || _listening || _transcriptController.text.trim().isEmpty
+                      ? null
+                      : () => _sendToShoppingList(_transcriptController.text),
+                  child: const Icon(Icons.send_rounded),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
           Center(
             child: GestureDetector(
               onLongPressStart: (_) => _startListening(),
@@ -272,9 +263,7 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
           const SizedBox(height: 8),
           Center(
             child: Text(
-              _listening
-                  ? 'Listening… release when you finish'
-                  : 'Press and hold to talk',
+              _listening ? 'Listening… release when you finish' : 'Press and hold to talk',
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
           ),
@@ -282,102 +271,10 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
             padding: EdgeInsets.only(top: 12),
             child: LinearProgressIndicator(),
           ),
-          const SizedBox(height: 12),
-          if (_status.isNotEmpty || _transcriptController.text.trim().isNotEmpty)
-            Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (_status.isNotEmpty)
-                Text(_status, style: const TextStyle(fontSize: 13)),
-              if (_transcriptController.text.trim().isNotEmpty) ...[
-                const SizedBox(height: 12),
-                const Text(
-                  'Review and edit what you said',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _transcriptController,
-                  enabled: !_processing && !_listening,
-                  minLines: 2,
-                  maxLines: 4,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    hintText: 'Your spoken shopping request appears here…',
-                    helperText: 'Correct any words or quantities before sending.',
-                    border: OutlineInputBorder(),
-                    filled: true,
-                    fillColor: Colors.white,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _processing || _listening ||
-                            _transcriptController.text.trim().isEmpty
-                        ? null
-                        : () => _extractItems(_transcriptController.text.trim()),
-                    icon: const Icon(Icons.send_rounded),
-                    label: const Text('Send & process'),
-                  ),
-                ),
-              ],
-            ]),
-          ),
-          if (_drafts.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Row(children: [
-              const Expanded(child: Text('Detected food items', style: TextStyle(fontWeight: FontWeight.w900))),
-              Text('${_drafts.length} items', style: const TextStyle(color: AppColors.muted)),
-            ]),
-            const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 220),
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: _drafts.length,
-                itemBuilder: (context, index) {
-                  final item = _drafts[index];
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${item.quantity} ${item.unit}'),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      IconButton(
-                        tooltip: 'Decrease quantity',
-                        onPressed: _processing || item.quantity <= 1 ? null : () => setState(() => item.quantity -= 1),
-                        icon: const Icon(Icons.remove_circle_outline),
-                      ),
-                      IconButton(
-                        tooltip: 'Increase quantity',
-                        onPressed: _processing ? null : () => setState(() => item.quantity += 1),
-                        icon: const Icon(Icons.add_circle_outline),
-                      ),
-                      IconButton(
-                        tooltip: 'Remove item',
-                        onPressed: _processing ? null : () => setState(() => _drafts.removeAt(index)),
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-                    ]),
-                  );
-                },
-              ),
-            ),
+          if (_status.isNotEmpty) ...[
             const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _processing ? null : _saveItems,
-                icon: const Icon(Icons.playlist_add_check_rounded),
-                label: Text('Add ${_drafts.length} items to Shopping List'),
-              ),
-            ),
+            Text(_status, style: const TextStyle(fontSize: 13)),
           ],
-          const SizedBox(height: 8),
         ],
       ),
     );
