@@ -2,6 +2,79 @@ import '../../core/utils/recipe_sanitizer.dart';
 
 enum ExpiryStatus { fresh, expiringSoon, expired, unknown }
 
+/// Shared ingredient-name matching for pantry recommendations and consumption.
+/// Ignores preparation adjectives and normalises common ingredient synonyms.
+class IngredientNameMatcher {
+  static String key(String value) {
+    var text = value
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+        .replaceAll(RegExp(r'\\s+'), ' ')
+        .trim();
+    const removable = {
+      'fresh', 'frozen', 'dried', 'cooked', 'uncooked', 'raw', 'ripe',
+      'chopped', 'diced', 'minced', 'sliced', 'grated', 'crushed',
+      'ground', 'peeled', 'seeded', 'boneless', 'skinless', 'large',
+      'small', 'medium', 'whole', 'organic', 'optional',
+    };
+    var words = text.split(' ').where((word) => word.isNotEmpty && !removable.contains(word)).toList();
+    text = words.join(' ');
+    if (text.isEmpty) return '';
+    const aliases = {
+      'raspberries': 'raspberry',
+      'strawberries': 'strawberry',
+      'blueberries': 'blueberry',
+      'blackberries': 'blackberry',
+      'spring onion': 'scallion',
+      'green onion': 'scallion',
+      'coriander leaves': 'cilantro',
+      'fresh coriander': 'cilantro',
+      'capsicum': 'bell pepper',
+      'bell peppers': 'bell pepper',
+      'aubergine': 'eggplant',
+      'courgette': 'zucchini',
+      'chilli': 'chili',
+      'chillies': 'chili',
+      'prawn': 'shrimp',
+      'prawns': 'shrimp',
+      'garbanzo bean': 'chickpea',
+      'garbanzo beans': 'chickpea',
+      'chickpeas': 'chickpea',
+      'plain flour': 'flour',
+      'all purpose flour': 'flour',
+      'caster sugar': 'sugar',
+      'granulated sugar': 'sugar',
+    };
+    if (aliases.containsKey(text)) return aliases[text]!;
+    words = text.split(' ').map((word) {
+      if (word.endsWith('ies') && word.length > 4) {
+        return '${word.substring(0, word.length - 3)}y';
+      }
+      if (word.endsWith('s') && !word.endsWith('ss') &&
+          !word.endsWith('us') && !word.endsWith('is') && word.length > 3) {
+        return word.substring(0, word.length - 1);
+      }
+      return word;
+    }).toList();
+    text = words.join(' ');
+    return aliases[text] ?? text;
+  }
+
+  static bool matches(String first, String second) {
+    final a = key(first);
+    final b = key(second);
+    if (a.isEmpty || b.isEmpty) return false;
+    if (a == b) return true;
+    final aWords = a.split(' ').toSet();
+    final bWords = b.split(' ').toSet();
+    final smaller = aWords.length <= bWords.length ? aWords : bWords;
+    final larger = identical(smaller, aWords) ? bWords : aWords;
+    const generic = {'oil', 'sauce', 'water', 'juice', 'stock', 'powder', 'salt', 'sugar'};
+    return smaller.length < larger.length &&
+        smaller.every((word) => word.length >= 4 && !generic.contains(word) && larger.contains(word));
+  }
+}
+
 /// A visible ingredient detected in a pantry photo, including cautious
 /// quantity and unit estimates when the image provides enough evidence.
 class RecognizedPantryIngredient {
