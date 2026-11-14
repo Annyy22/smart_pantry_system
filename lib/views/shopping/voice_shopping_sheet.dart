@@ -283,7 +283,8 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
             child: LinearProgressIndicator(),
           ),
           const SizedBox(height: 12),
-          Container(
+          if (_status.isNotEmpty || _transcriptController.text.trim().isNotEmpty)
+            Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
