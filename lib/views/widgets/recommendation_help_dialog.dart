@@ -65,6 +65,11 @@ class RecommendationHelpButton extends StatelessWidget {
                     description: 'The recipe is marked easy or beginner-friendly.',
                   ),
                   _IconMeaning(
+                    icon: Icons.energy_savings_leaf_outlined,
+                    title: 'Weight Gain',
+                    description: 'Highlights an energy-dense recipe when its available calorie information fits your weight-gain goal.',
+                  ),
+                  _IconMeaning(
                     icon: Icons.monitor_weight_outlined,
                     title: 'Weight Goal',
                     description: 'Recipe nutrition information supports the selected weight-loss or weight-gain goal.',
@@ -90,7 +95,7 @@ class RecommendationHelpButton extends StatelessWidget {
                     description: 'Uses available sleep duration to highlight suitable energy-supporting food choices. It is not medical advice.',
                   ),
                   _IconMeaning(
-                    icon: Icons.monitor_heart_outlined,
+                    icon: Icons.favorite_outline,
                     title: 'Heart-rate Data',
                     description: 'Indicates that a heart-rate record is available today. A single reading is not used to diagnose a health condition.',
                   ),
