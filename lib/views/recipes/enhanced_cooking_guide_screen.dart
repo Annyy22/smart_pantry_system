@@ -12,7 +12,6 @@ import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
 import '../widgets/recipe_image.dart';
 import 'cooking_guide_screen.dart';
-import 'illustrations/yangzhou_fried_rice_painter.dart';
 
 class EnhancedCookingGuideScreen extends StatefulWidget {
   const EnhancedCookingGuideScreen({required this.recipe, super.key});
