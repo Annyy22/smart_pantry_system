@@ -237,9 +237,15 @@ class CulinaryTutorialDirector {
     if (ingredients.isEmpty) return const [];
 
     final normalizedInstruction = _normalize(RecipeSanitizer.toEnglish(instruction, fallback: ''));
+    final rawInstruction = instruction.toLowerCase();
     final matched = <RecipeIngredient>[];
 
     for (final ingredient in ingredients) {
+      final rawName = ingredient.name.trim().toLowerCase();
+      if (rawName.isNotEmpty && rawInstruction.contains(rawName)) {
+        matched.add(ingredient);
+        continue;
+      }
       // Include preparation metadata in matching. Datasets often store
       // names such as "cooked ham" while instructions say "ham", or keep
       // "finely diced" / "warm" in the preparation note.
