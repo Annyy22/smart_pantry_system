@@ -2,6 +2,29 @@ import '../../core/utils/unit_converter.dart';
 import '../models/models.dart';
 
 class RecommendationEngine {
+  String _ingredientKey(String value) {
+    return value
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+        .split(RegExp(r'\\s+'))
+        .where((part) => part.isNotEmpty)
+        .map((part) {
+          if (part.endsWith('ies') && part.length > 4) {
+            return '${part.substring(0, part.length - 3)}y';
+          }
+          if (part.endsWith('s') &&
+              !part.endsWith('ss') &&
+              !part.endsWith('us') &&
+              !part.endsWith('is') &&
+              part.length > 3) {
+            return part.substring(0, part.length - 1);
+          }
+          return part;
+        })
+        .join(' ');
+  }
+
   Map<String, RecommendationInsight> rank({
     required List<Recipe> recipes,
     required List<PantryItem> pantry,
@@ -14,7 +37,7 @@ class RecommendationEngine {
 
     for (final item in pantry) {
       if (item.quantity <= 0) continue;
-      final name = item.name.trim().toLowerCase();
+      final name = _ingredientKey(item.name);
       final baseQty = UnitConverter.toBase(item.quantity, item.unit);
       pantryByName[name] = (pantryByName[name] ?? 0) + baseQty;
       if (item.expiryStatus == ExpiryStatus.expiringSoon) {
@@ -136,7 +159,7 @@ class RecommendationEngine {
       var available = 0;
       var expiring = 0;
       for (final ingredient in recipe.ingredients) {
-        final name = ingredient.name.trim().toLowerCase();
+        final name = _ingredientKey(ingredient.name);
         final pantryQty = pantryByName[name] ?? 0;
 
         // Pantry matching is based on ingredient presence, not quantity.
