@@ -12,11 +12,55 @@ import '../pantry/pantry_screen.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
 import '../widgets/recipe_image.dart';
-import '../widgets/recommendation_help_dialog.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({required this.onNavigate, super.key});
   final ValueChanged<int> onNavigate;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  String? _lastProfilePreferenceKey;
+  bool _preferenceRefreshScheduled = false;
+
+  String _profilePreferenceKey(Profile? profile) {
+    if (profile == null) return '';
+    return [
+      profile.preferredCuisines,
+      profile.preferredMealTypes,
+      profile.allergies,
+      profile.dietaryRestrictions,
+      profile.dietaryLifestyle,
+      profile.goals,
+      profile.healthGoal,
+      profile.spiceLevel,
+      profile.oilLevel,
+      profile.saltLevel,
+      profile.maxPrepTime,
+    ].join('|');
+  }
+
+  void _refreshWhenPreferencesChange(String key, RecipeViewModel recipes) {
+    if (key.isEmpty) return;
+    if (_lastProfilePreferenceKey == null) {
+      _lastProfilePreferenceKey = key;
+      return;
+    }
+    if (_lastProfilePreferenceKey == key || _preferenceRefreshScheduled) return;
+    _lastProfilePreferenceKey = key;
+    _preferenceRefreshScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _preferenceRefreshScheduled = false;
+      if (mounted) {
+        await recipes.refreshRecommendations(
+          refreshCatalogue: true,
+          varySuggestions: true,
+        );
+      }
+    });
+  }
 
   Future<void> _openRecipe(BuildContext context, Recipe recipe) {
     final recipeVm = context.read<RecipeViewModel>();
@@ -59,6 +103,8 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final pantry = context.watch<PantryViewModel>();
     final recipes = context.watch<RecipeViewModel>();
+    final profile = context.watch<ProfileViewModel>().profile;
+    _refreshWhenPreferencesChange(_profilePreferenceKey(profile), recipes);
     final shopping = context.watch<ShoppingViewModel>();
     final health = context.watch<HealthViewModel>();
     final expiringCount = pantry.items
@@ -126,7 +172,7 @@ class HomeScreen extends StatelessWidget {
                   icon: Icons.kitchen_outlined,
                   label: 'Ingredients',
                   color: AppColors.mint,
-                  onTap: () => onNavigate(1),
+                  onTap: () => widget.onNavigate(1),
                 ),
               ),
               const SizedBox(width: 8),
@@ -254,7 +300,7 @@ class HomeScreen extends StatelessWidget {
                       final recipe = recommendations[index];
                       return _RecipeCard(
                         recipe: recipe,
-                        reason: recipes.insightFor(recipe)?.reasons.take(3).join(' • '),
+                        insight: recipes.insightFor(recipe),
                         onTap: () => _openRecipe(context, recipe),
                       );
                     },
@@ -650,10 +696,10 @@ class _RecommendationContextCard extends StatelessWidget {
 }
 
 class _RecipeCard extends StatelessWidget {
-  const _RecipeCard({required this.recipe, required this.onTap, this.reason});
+  const _RecipeCard({required this.recipe, required this.onTap, this.insight});
   final Recipe recipe;
   final VoidCallback onTap;
-  final String? reason;
+  final RecommendationInsight? insight;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -688,6 +734,24 @@ class _RecipeCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
+                      if (insight != null) ...[
+                        const SizedBox(height: 5),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.kitchen_outlined, size: 13, color: AppColors.green),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${insight!.availableIngredientCount}/${insight!.requiredIngredientCount}',
+                              style: const TextStyle(
+                                color: AppColors.green,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 6),
                       Row(
                         children: [
