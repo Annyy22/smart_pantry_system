@@ -159,7 +159,7 @@ class CulinaryTutorialDirector {
       final terms = termsByStep[stepIndex];
       if (terms != null) {
         return allIngredients.where((item) {
-          final name = _normalize(item.name);
+          final name = _normalize(RecipeSanitizer.toEnglish(item.name, fallback: ''));
           return terms.any((term) => _containsWord(name, term));
         }).toList(growable: false);
       }
@@ -573,9 +573,11 @@ class CulinaryTutorialDirector {
                 : item.quantity.toString();
             final unit = item.unit.trim();
             final preparation = item.note?.trim();
-            final preparedName = preparation == null || preparation.isEmpty
-                ? item.name
-                : '${item.name} ($preparation)';
+            final englishName = RecipeSanitizer.toEnglish(item.name, fallback: 'ingredient');
+            final englishPreparation = RecipeSanitizer.toEnglish(preparation ?? '', fallback: '');
+            final preparedName = englishPreparation.isEmpty
+                ? englishName
+                : '$englishName ($englishPreparation)';
             return unit.isEmpty
                 ? '$preparedName: $amount'
                 : '$preparedName: $amount $unit';
