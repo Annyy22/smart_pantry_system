@@ -808,12 +808,6 @@ class _RecipeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final library = context.watch<RecipeLibraryViewModel>();
-    final reason = insight == null || insight!.reasons.isEmpty
-        ? null
-        : insight!.reasons.first;
-    final secondReason = insight != null && insight!.reasons.length > 1
-        ? insight!.reasons[1]
-        : null;
     return Card(
       color: AppColors.paper,
       elevation: 0,
@@ -939,20 +933,6 @@ class _RecipeTile extends StatelessWidget {
                     ),
                   if (insight != null)
                     _RecommendationContextChips(insight: insight!),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () => _showRecommendationDetails(context),
-                      icon: const Icon(Icons.help_outline, size: 14),
-                      label: const Text('Why recommended?'),
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
                   const SizedBox(height: 3),
                   Row(
                     children: [
