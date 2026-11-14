@@ -313,30 +313,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: AppColors.paper,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.ink.withValues(alpha: .18)),
-                    ),
-                    child: Row(children: [
-                      const Icon(Icons.visibility_outlined, size: 18, color: AppColors.primary),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                            'ILLUSTRATION FOCUS · ${plan.technique}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: .7,
-                            ),
-                          ),
-                      ),
-                    ]),
-                  ),
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: Text(
@@ -368,108 +344,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'HOW TO DO IT',
-                    style: TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.paper,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.ink.withValues(alpha: .14)),
-                    ),
-                    child: Text(
-                      plan.howTo,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        height: 1.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  if (plan.completionCue.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.check_circle_outline, size: 17, color: AppColors.green),
-                        const SizedBox(width: 7),
-                        Expanded(
-                          child: Text(
-                            'READY WHEN · ${plan.completionCue}',
-                            style: const TextStyle(fontSize: 12, height: 1.4, fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  if (plan.safetyNote != null) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: AppColors.peach.withValues(alpha: .35), borderRadius: BorderRadius.circular(14)),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Icon(Icons.health_and_safety_outlined, size: 18, color: AppColors.primary),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(plan.safetyNote!, style: const TextStyle(fontSize: 12, height: 1.35))),
-                      ]),
-                    ),
-                  ],
-                  if (plan.tools.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    const Text('TOOLS FOR THIS STEP', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: .5)),
-                    const SizedBox(height: 8),
-                    Wrap(spacing: 7, runSpacing: 7, children: plan.tools.map((tool) => Chip(visualDensity: VisualDensity.compact, avatar: const Icon(Icons.kitchen_outlined, size: 15), label: Text(tool), backgroundColor: AppColors.paper, side: BorderSide(color: AppColors.ink.withValues(alpha: .14)))).toList()),
-                  ],
-                  if (mentioned.isEmpty) ...[
-                    const SizedBox(height: 14),
-                    const Text(
-                      'This step continues with ingredients prepared earlier in the recipe.',
-                      style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
-                    ),
-                  ],
-                  if (mentioned.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    const Text('INGREDIENTS USED IN THIS STEP', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: .5)),
-                    const SizedBox(height: 8),
-                    for (final ingredient in mentioned)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.all(9),
-                        decoration: BoxDecoration(
-                          color: AppColors.paper,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.ink.withValues(alpha: .14), width: 1),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(RecipeSanitizer.toEnglish(ingredient.name, fallback: 'Ingredient'), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
-                                  if (ingredient.note != null && ingredient.note!.trim().isNotEmpty)
-                                    Text(
-                                      RecipeSanitizer.toEnglish(ingredient.note!.trim(), fallback: ''),
-                                      style: const TextStyle(color: AppColors.muted, fontSize: 11),
-                                    ),
-                                  const SizedBox(height: 2),
-                                  Text('${quantityLabel(ingredient.quantity)} ${RecipeSanitizer.toEnglish(ingredient.unit, fallback: '')}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
 
                 ],
               ),
