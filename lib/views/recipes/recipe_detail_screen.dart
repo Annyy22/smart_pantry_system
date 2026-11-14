@@ -27,7 +27,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   bool _liking = false;
   bool _showHeart = false;
   Timer? _heartTimer;
-  final GlobalKey _ingredientsSectionKey = GlobalKey();
   late double _servings;
 
   Recipe get _recipe => _loadedRecipe ?? widget.recipe;
@@ -151,23 +150,25 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
 
   Future<void> _startCooking() async {
     if (_recipe.instructions.isEmpty) return;
+
+    // Keep the detail route mounted while the cooking guide is on top. Do not
+    // retain or look up an Element/GlobalKey across the route transition:
+    // Flutter may deactivate that subtree while the Navigator is rebuilding.
     await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => EnhancedCookingGuideScreen(recipe: _recipe),
       ),
     );
+
     if (!mounted) return;
-    await context.read<PantryViewModel>().load(forceRefresh: true);
-    await context.read<RecipeViewModel>().refreshRecommendations();
-    final ingredientsContext = _ingredientsSectionKey.currentContext;
-    if (ingredientsContext != null) {
-      await Scrollable.ensureVisible(
-        ingredientsContext,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
-        alignment: 0.08,
-      );
+    try {
+      await context.read<PantryViewModel>().load(forceRefresh: true);
+      if (!mounted) return;
+      await context.read<RecipeViewModel>().refreshRecommendations();
+    } catch (error, stackTrace) {
+      debugPrint('Could not refresh recipe data after cooking: $error');
+      debugPrintStack(stackTrace: stackTrace);
     }
   }
 
@@ -335,10 +336,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      KeyedSubtree(
-                        key: _ingredientsSectionKey,
-                        child: const _SketchSectionHeading(title: 'Ingredients', doodle: '🥕'),
-                      ),
+                      const _SketchSectionHeading(title: 'Ingredients', doodle: '🥕'),
                       const SizedBox(height: 10),
                       Container(
                         padding: const EdgeInsets.all(12),
