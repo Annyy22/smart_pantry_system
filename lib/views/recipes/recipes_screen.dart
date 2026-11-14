@@ -13,6 +13,7 @@ import '../../data/repositories/smart_pantry_repository.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/recipe_image.dart';
+import '../widgets/recommendation_help_dialog.dart';
 import 'recipe_detail_screen.dart';
 
 Widget _withRecipeProviders(BuildContext context, Widget child) {
@@ -573,7 +574,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                           ),
                         ),
                         Text(
-                          'Pull down anytime to recalculate the ranking',
+                          'Pull down to refresh recommendations',
                           style: TextStyle(
                             color: AppColors.muted,
                             fontSize: 12,
@@ -582,13 +583,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                       ],
                     ),
                   ),
-                  Text(
-                    '${recipes.length} recipes',
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  const RecommendationHelpButton(),
                 ],
               ),
             ),
