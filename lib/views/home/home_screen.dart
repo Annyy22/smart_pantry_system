@@ -12,6 +12,7 @@ import '../pantry/pantry_screen.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/ingredient_thumbnail.dart';
 import '../widgets/recipe_image.dart';
+import '../widgets/recommendation_help_dialog.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({required this.onNavigate, super.key});
