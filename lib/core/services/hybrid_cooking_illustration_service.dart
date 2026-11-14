@@ -204,9 +204,9 @@ class HybridCookingIllustrationService {
       'how_to': plan.howTo,
       'utensils': plan.tools,
       'ingredients': plan.ingredients.map((item) => {
-        'name': item.name,
-        'state': item.note?.trim().isNotEmpty == true ? item.note : plan.foodState,
-        'quantity': '${item.quantity} ${item.unit}'.trim(),
+        'name': RecipeSanitizer.toEnglish(item.name, fallback: 'ingredient'),
+        'state': item.note?.trim().isNotEmpty == true ? RecipeSanitizer.toEnglish(item.note!, fallback: plan.foodState) : plan.foodState,
+        'quantity': '${item.quantity} ${RecipeSanitizer.toEnglish(item.unit, fallback: '')}'.trim(),
       }).toList(),
       'cooking_method': plan.recipeProfile.methodLabel,
       'heat_level': 'As specified in the recipe',
