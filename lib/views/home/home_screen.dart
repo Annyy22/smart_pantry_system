@@ -195,7 +195,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   value: expiringCount,
                   icon: Icons.schedule,
                   color: AppColors.amber,
-                  onTap: () => onNavigate(1),
+                  onTap: () => widget.onNavigate(1),
                 ),
               ),
               const SizedBox(width: 8),
@@ -205,7 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   value: pantry.items.length,
                   icon: Icons.kitchen_outlined,
                   color: AppColors.green,
-                  onTap: () => onNavigate(1),
+                  onTap: () => widget.onNavigate(1),
                 ),
               ),
               const SizedBox(width: 8),
@@ -247,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
           SectionTitle(
             'Expiring Soon',
             action: TextButton(
-              onPressed: () => onNavigate(1),
+              onPressed: () => widget.onNavigate(1),
               child: const Text('See All ›'),
             ),
           ),
@@ -274,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 24),          SectionTitle(
             'Recommended for You',
             action: TextButton(
-              onPressed: () => onNavigate(2),
+              onPressed: () => widget.onNavigate(2),
               child: const Text('See All ›'),
             ),
           ),
@@ -308,7 +308,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 14),
           OutlinedButton(
-            onPressed: () => onNavigate(2),
+            onPressed: () => widget.onNavigate(2),
             child: const Text('View more recipes >>'),
           ),
         ],
