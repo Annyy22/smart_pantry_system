@@ -413,12 +413,12 @@ class RecommendationEngine {
           final aliases = weatherTagAliases[category] ?? {category};
           var suitable = recipeWeatherTags.any(aliases.contains);
           if (!suitable && category == 'rainy') {
-            suitable = RegExp(r'\b(soup|stew|porridge|congee|broth|tea)\\b').hasMatch(foodText);
+            suitable = RegExp(r'\b(soup|stew|porridge|congee|broth|tea)\b').hasMatch(foodText);
           } else if (!suitable && (category == 'hot' || category == 'sunny' || category == 'humid')) {
-            suitable = RegExp(r'\b(salad|smoothie|juice|watermelon|cucumber|citrus|orange|pineapple|yogurt|yoghurt|mint)\\b').hasMatch(foodText) ||
+            suitable = RegExp(r'\b(salad|smoothie|juice|watermelon|cucumber|citrus|orange|pineapple|yogurt|yoghurt|mint)\b').hasMatch(foodText) ||
                 tags.any((tag) => {'hydrating', 'refreshing', 'light-meal', 'light'}.contains(tag));
           } else if (!suitable && category == 'cool') {
-            suitable = RegExp(r'\b(soup|stew|porridge|congee|curry|hotpot)\\b').hasMatch(foodText);
+            suitable = RegExp(r'\b(soup|stew|porridge|congee|curry|hotpot)\b').hasMatch(foodText);
           }
           if (suitable) {
             score += 8;
