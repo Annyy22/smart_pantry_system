@@ -407,7 +407,8 @@ class _RecipesScreenState extends State<RecipesScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                          if (vm.isRefreshingRecommendations) ...[
+                      const RecommendationHelpButton(),
+                      if (vm.isRefreshingRecommendations) ...[
                         const SizedBox(width: 8),
                         const SizedBox(
                           width: 18,
@@ -564,7 +565,6 @@ class _RecipesScreenState extends State<RecipesScreen> {
                       ],
                     ),
                   ),
-                  const RecommendationHelpButton(),
                 ],
               ),
             ),
