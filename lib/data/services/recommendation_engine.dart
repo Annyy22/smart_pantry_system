@@ -358,41 +358,6 @@ class RecommendationEngine {
         score += 8;
         reasons.add('Matches your immunity-support goal');
       }
-      if (profile.healthGoal == 'weight_loss' &&
-          recipe.calories != null &&
-          recipe.calories! <= 500) {
-        score += 10;
-        reasons.add('Supports your lower-calorie goal');
-      }
-      if (profile.healthGoal == 'muscle_gain' && (recipe.protein ?? 0) >= 20) {
-        score += 10;
-        reasons.add('Provides higher protein for your goal');
-      }
-      if (profile.healthGoal == 'low_fat' &&
-          (tags.contains('low-fat') || tags.contains('low-fat-diet'))) {
-        score += 10;
-        reasons.add('Matches your low-fat dietary goal');
-      }
-      // Use explicit recipe tags for goals that need specific nutrition evidence.
-      const healthGoalTags = <String, Set<String>>{
-        'heart_health': {'heart-healthy', 'heart-health', 'low-sodium', 'low-saturated-fat', 'high-fiber', 'omega-3'},
-        'better_sleep': {'sleep-friendly', 'sleep-support', 'magnesium-rich', 'tryptophan-rich'},
-        'energy': {'energizing', 'energy-support', 'complex-carbs'},
-        'immunity': {'immune-support', 'immunity-support', 'vitamin-c-rich', 'zinc-rich'},
-      };
-      final goalTags = healthGoalTags[profile.healthGoal];
-      if (goalTags != null && goalTags.any(tags.contains)) {
-        score += 10;
-        final goalLabel = switch (profile.healthGoal) {
-          'heart_health' => 'heart-health goal',
-          'better_sleep' => 'better-sleep goal',
-          'energy' => 'energy-support goal',
-          'immunity' => 'immunity-support goal',
-          _ => 'health goal',
-        };
-        reasons.add('Matches your $goalLabel through explicit recipe tags');
-      }
-
       if (todaySteps != null && todaySteps >= 8000 && (recipe.protein ?? 0) >= 20) {
         score += 6;
         reasons.add(
