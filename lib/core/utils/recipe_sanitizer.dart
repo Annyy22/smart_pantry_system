@@ -23,7 +23,7 @@ class RecipeSanitizer {
     final keys = _translations.keys.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
     for (final key in keys) {
-      result = result.replaceAll(key, ' \${_translations[key]!} ');
+      result = result.replaceAll(key, ' ${_translations[key]!} ');
     }
 
     if (containsChinese(result)) return fallback;
