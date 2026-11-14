@@ -25,6 +25,32 @@ class RecommendationEngine {
         .join(' ');
   }
 
+  String _canonicalIngredient(String value) {
+    final key = _ingredientKey(value);
+    const aliases = <String, String>{
+      'spring onion': 'scallion',
+      'green onion': 'scallion',
+      'coriander leaves': 'cilantro',
+      'fresh coriander': 'cilantro',
+      'capsicum': 'bell pepper',
+      'bell peppers': 'bell pepper',
+      'aubergine': 'eggplant',
+      'courgette': 'zucchini',
+      'chilli': 'chili',
+      'chillies': 'chili',
+      'prawn': 'shrimp',
+      'prawns': 'shrimp',
+      'garbanzo bean': 'chickpea',
+      'garbanzo beans': 'chickpea',
+      'chickpeas': 'chickpea',
+      'plain flour': 'flour',
+      'all purpose flour': 'flour',
+      'caster sugar': 'sugar',
+      'granulated sugar': 'sugar',
+    };
+    return aliases[key] ?? key;
+  }
+
   Map<String, RecommendationInsight> rank({
     required List<Recipe> recipes,
     required List<PantryItem> pantry,
@@ -32,14 +58,14 @@ class RecommendationEngine {
     required List<HealthRecord> healthRecords,
     WeatherSnapshot? weather,
   }) {
-    final pantryByName = <String, double>{};
+    // Presence matching must not depend on whether a unit can be converted.
+    final pantryNames = <String>{};
     final pantryExpiry = <String, ExpiryStatus>{};
 
     for (final item in pantry) {
       if (item.quantity <= 0) continue;
-      final name = _ingredientKey(item.name);
-      final baseQty = UnitConverter.toBase(item.quantity, item.unit);
-      pantryByName[name] = (pantryByName[name] ?? 0) + baseQty;
+      final name = _canonicalIngredient(item.name);
+      pantryNames.add(name);
       if (item.expiryStatus == ExpiryStatus.expiringSoon) {
         pantryExpiry[name] = ExpiryStatus.expiringSoon;
       }
@@ -159,13 +185,11 @@ class RecommendationEngine {
       var available = 0;
       var expiring = 0;
       for (final ingredient in recipe.ingredients) {
-        final name = _ingredientKey(ingredient.name);
-        final pantryQty = pantryByName[name] ?? 0;
-
-        // Pantry matching is based on ingredient presence, not quantity.
-        // Quantity remains available for shopping/cooking calculations, but
-        // any positive pantry amount counts as a match for recommendations.
-        if (pantryQty > 0) {
+        final name = _canonicalIngredient(ingredient.name);
+        final matchedName = pantryNames.contains(name) ||
+            pantryNames.any((stored) =>
+                stored.startsWith('$name ') || name.startsWith('$stored '));
+        if (matchedName) {
           available++;
           if (pantryExpiry[name] == ExpiryStatus.expiringSoon) expiring++;
         }
