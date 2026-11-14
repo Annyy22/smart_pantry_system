@@ -13,7 +13,6 @@ import '../../data/repositories/smart_pantry_repository.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/recipe_image.dart';
-import '../widgets/recommendation_help_dialog.dart';
 import 'recipe_detail_screen.dart';
 
 Widget _withRecipeProviders(BuildContext context, Widget child) {
@@ -415,8 +414,6 @@ class _RecipesScreenState extends State<RecipesScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      const RecommendationHelpButton(),
                     ],
                   ),
                   if (vm.weather != null) ...[
@@ -724,58 +721,6 @@ class _RecipeTile extends StatelessWidget {
   final Recipe recipe;
   final RecommendationInsight? insight;
 
-  void _showRecommendationDetails(BuildContext context) {
-    final reasons = insight?.reasons ?? const <String>[];
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.paper,
-        title: Text('Why ${recipe.title} is recommended'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                insight == null
-                    ? 'A recommendation explanation is not available yet. Refresh recommendations and try again.'
-                    : 'Recommendation score: ${insight!.score.toStringAsFixed(0)} / 100',
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 10),
-              if (reasons.isEmpty)
-                const Text('No matching profile or context factors were recorded for this recipe.')
-              else
-                for (final reason in reasons)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.check_circle_outline, size: 17, color: AppColors.green),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(reason)),
-                      ],
-                    ),
-                  ),
-              const SizedBox(height: 8),
-              const Text(
-                'Only matched factors are listed. Health suggestions are general food guidance, not medical advice. Hydration and stress are not currently tracked.',
-                style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.35),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _toggleLike(BuildContext context) async {
     final vm = context.read<RecipeLibraryViewModel>();
     final ok = await vm.toggleLiked(recipe.id);
@@ -908,18 +853,7 @@ class _RecipeTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  if (insight != null && insight!.score > 0) ...[
-                    Text(
-                      'Score ${insight!.score.toStringAsFixed(0)}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.green,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ] else
+                  if (insight == null || insight!.score <= 0)
                     Text(
                       recipe.description.isEmpty
                           ? 'A recipe selected for your pantry'
