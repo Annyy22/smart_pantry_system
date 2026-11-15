@@ -10,6 +10,10 @@ class RecommendationHelpButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
           visualDensity: VisualDensity.compact,
+          // The app-wide OutlinedButton theme uses Size.fromHeight(), whose
+          // width is infinity. This button sits inside a Row, so give it a
+          // finite minimum width and let the Row allocate the available space.
+          minimumSize: const Size(0, 38),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           side: BorderSide(color: AppColors.primary.withOpacity(.35)),
         ),
