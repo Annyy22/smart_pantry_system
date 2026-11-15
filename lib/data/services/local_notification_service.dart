@@ -13,7 +13,9 @@ class LocalNotificationService {
   static bool _enabled = true;
 
   static Future<void> initialize() async {
-    if (_initialized) return;
+    // Local notifications are not supported on web. Avoid invoking the
+    // platform interface there, where its singleton may be unregistered.
+    if (kIsWeb || _initialized) return;
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
     );
@@ -46,7 +48,8 @@ class LocalNotificationService {
   static Future<void> showNewExpiryAlert(
     PantryNotification notification,
   ) async {
-    if (!_initialized || !_enabled || notification.type != 'expired' || notification.isRead) {
+    if (kIsWeb || !_initialized || !_enabled ||
+        notification.type != 'expired' || notification.isRead) {
       return;
     }
 
