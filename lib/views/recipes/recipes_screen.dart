@@ -104,42 +104,7 @@ class RecipesScreen extends StatefulWidget {
 class _RecipesScreenState extends State<RecipesScreen> {
   String _category = 'All';
   bool _isScanningIngredient = false;
-  String? _lastProfilePreferenceKey;
-  bool _preferenceRefreshScheduled = false;
-
-  String _profilePreferenceKey(Profile? profile) {
-    if (profile == null) return '';
-    return [
-      profile.preferredCuisines,
-      profile.preferredMealTypes,
-      profile.allergies,
-      profile.dietaryRestrictions,
-      profile.dietaryLifestyle,
-      profile.goals,
-      profile.healthGoal,
-      profile.spiceLevel,
-      profile.oilLevel,
-      profile.saltLevel,
-      profile.maxPrepTime,
-    ].join('|');
-  }
-
-  void _refreshWhenPreferencesChange(String key) {
-    if (key.isEmpty) return;
-    if (_lastProfilePreferenceKey == null) {
-      _lastProfilePreferenceKey = key;
-      return;
-    }
-    if (_lastProfilePreferenceKey == key || _preferenceRefreshScheduled) return;
-    _lastProfilePreferenceKey = key;
-    _preferenceRefreshScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      _preferenceRefreshScheduled = false;
-      if (mounted) await _refresh();
-    });
-  }
-
-  List<Recipe> _filtered(RecipeViewModel vm) {
+  String?   List<Recipe> _filtered(RecipeViewModel vm) {
     if (_category == 'All') return vm.visibleRecipes;
     final filter = _category.toLowerCase();
     return vm.visibleRecipes.where((recipe) {
@@ -380,7 +345,6 @@ class _RecipesScreenState extends State<RecipesScreen> {
   Widget build(BuildContext context) {
     final vm = context.watch<RecipeViewModel>();
     final profile = context.watch<ProfileViewModel>().profile;
-    _refreshWhenPreferencesChange(_profilePreferenceKey(profile));
     final recipes = _filtered(vm);
     final hasFilters =
         _category != 'All' || vm.maxMinutes != 0 || vm.difficulty != 'all';
