@@ -103,7 +103,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       // the recipe requirement. Missing ingredients are intentionally ignored.
       final matchingItems = pantry.items.where((item) =>
           IngredientNameMatcher.matches(item.name, ingredient.name) &&
-          item.quantity > 0 &&
+          item.quantity >= 0 &&
           UnitConverter.isCompatible(item.unit, ingredient.unit)).toList();
 
       if (matchingItems.isEmpty) continue;
