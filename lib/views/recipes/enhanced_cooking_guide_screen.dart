@@ -138,7 +138,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
         remainingToUse -= used;
 
         if (left <= 0.000001) {
-          await pantry.delete(item.id);
+          await repository.deletePantryItem(item.id);
         } else {
           final remainingQuantity =
               left / UnitConverter.toBase(1, item.unit);
@@ -165,6 +165,10 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
         updatedRecords++;
       }
     }
+
+    // Re-fetch from Supabase after all mutations so the Pantry screen and
+    // recommendation engine use the persisted quantities, not stale cache.
+    await pantry.load(forceRefresh: true);
 
     if (mounted && updatedRecords > 0) {
       ScaffoldMessenger.of(context).showSnackBar(
