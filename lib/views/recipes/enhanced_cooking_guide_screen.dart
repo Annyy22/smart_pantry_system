@@ -90,35 +90,57 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   Future<void> _deductPantryIngredients() async {
     final pantry = context.read<PantryViewModel>();
     await pantry.load(forceRefresh: true);
-    var deducted = 0;
+
+    var updatedRecords = 0;
     for (final ingredient in _recipe.ingredients) {
       if (ingredient.quantity <= 0) continue;
-      var remainingToUse = UnitConverter.toBase(ingredient.quantity, ingredient.unit);
-      final matches = pantry.items.where((item) {
-        if (!IngredientNameMatcher.matches(item.name, ingredient.name)) {
-          return false;
-        }
-        // Clean up empty stock records for this ingredient as part of a
-        // confirmed cooking completion, even though there is nothing left
-        // to deduct from them.
-        return item.quantity <= 0 ||
-            UnitConverter.isCompatible(item.unit, ingredient.unit);
-      }).toList();
-      for (final item in matches) {
-        if (item.quantity <= 0) {
+
+      final requiredAmount =
+          UnitConverter.toBase(ingredient.quantity, ingredient.unit);
+      if (requiredAmount <= 0) continue;
+
+      // Only records for this ingredient with compatible units can satisfy
+      // the recipe requirement. Missing ingredients are intentionally ignored.
+      final matchingItems = pantry.items.where((item) =>
+          IngredientNameMatcher.matches(item.name, ingredient.name) &&
+          item.quantity > 0 &&
+          UnitConverter.isCompatible(item.unit, ingredient.unit)).toList();
+
+      if (matchingItems.isEmpty) continue;
+
+      final totalAvailable = matchingItems.fold<double>(
+        0,
+        (sum, item) => sum + UnitConverter.toBase(item.quantity, item.unit),
+      );
+
+      // If the user has some stock but not enough for the recipe, consume
+      // all matching stock records for this ingredient.
+      if (totalAvailable + 0.000001 < requiredAmount) {
+        for (final item in matchingItems) {
           await pantry.delete(item.id);
-          deducted++;
-          continue;
+          updatedRecords++;
         }
-        if (remainingToUse <= 0) break;
+        continue;
+      }
+
+      // There is enough stock overall: deduct exactly the recipe requirement,
+      // distributing the deduction across matching pantry records.
+      var remainingToUse = requiredAmount;
+      for (final item in matchingItems) {
+        if (remainingToUse <= 0.000001) break;
+
         final pantryAmount = UnitConverter.toBase(item.quantity, item.unit);
-        final used = pantryAmount < remainingToUse ? pantryAmount : remainingToUse;
+        final used = pantryAmount < remainingToUse
+            ? pantryAmount
+            : remainingToUse;
         final left = pantryAmount - used;
         remainingToUse -= used;
+
         if (left <= 0.000001) {
           await pantry.delete(item.id);
         } else {
-          final remainingQuantity = left / UnitConverter.toBase(1, item.unit);
+          final remainingQuantity =
+              left / UnitConverter.toBase(1, item.unit);
           await pantry.save(
             PantryItem(
               id: item.id,
@@ -139,17 +161,14 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
             isNew: false,
           );
         }
-        deducted++;
+        updatedRecords++;
       }
     }
-    if (mounted) {
+
+    if (mounted && updatedRecords > 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            deducted == 0
-                ? 'No matching pantry quantities were changed.'
-                : 'Updated or removed $deducted pantry item record(s) based on recipe quantities.',
-          ),
+        const SnackBar(
+          content: Text('Your pantry has been updated for this recipe.'),
         ),
       );
     }
