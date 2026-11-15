@@ -367,14 +367,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                           style: const TextStyle(fontWeight: FontWeight.w700),
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        recipe.isHowToCook
-                                            ? 'Original amount'
-                                            : '${quantityLabel(recipe.ingredients[i].quantity * _scale)} ${recipe.ingredients[i].unit}',
-                                        textAlign: TextAlign.end,
-                                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-                                      ),
+
                                     ],
                                   ),
                                   for (final pantryMatch in (recommendation?.pantryMatches ?? const <PantryIngredientMatch>[]).where((match) => IngredientNameMatcher.matches(match.name, recipe.ingredients[i].name)))
