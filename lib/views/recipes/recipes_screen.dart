@@ -935,40 +935,13 @@ class _RecommendationContextChips extends StatelessWidget {
     );
   }
 
-  Widget _pantryIndicator() => Tooltip(
-        message: 'Pantry ingredients matched',
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-          decoration: BoxDecoration(
-            color: AppColors.green.withOpacity(.10),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.green.withOpacity(.35)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.kitchen_outlined, size: 14, color: AppColors.green),
-              const SizedBox(width: 4),
-              Text(
-                '${insight.availableIngredientCount}/${insight.requiredIngredientCount}',
-                style: const TextStyle(
-                  color: AppColors.green,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
     final reasons = insight.reasons.map((value) => value.toLowerCase()).toList();
     bool hasAny(List<String> phrases) =>
         reasons.any((reason) => phrases.any(reason.contains));
     final indicators = <Widget>[
-      ...insight.pantryMatches.take(2).map(_quantityIndicator),
+      ...insight.pantryMatches.map(_quantityIndicator),
       if (hasAny(['expiring soon']))
         _indicator(Icons.warning_amber_rounded, 'Uses pantry ingredients that are expiring soon', AppColors.amber),
       if (hasAny(['rainy weather']))
