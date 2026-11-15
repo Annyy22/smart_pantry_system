@@ -722,7 +722,7 @@ class _RecommendationContextCard extends StatelessWidget {
 }
 
 class _RecipeCard extends StatelessWidget {
-  const _RecipeCard({required this.recipe, required this.onTap, this.insight});
+  const _RecipeCard({super.key, required this.recipe, required this.onTap, this.insight});
   final Recipe recipe;
   final VoidCallback onTap;
   final RecommendationInsight? insight;
