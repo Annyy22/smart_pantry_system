@@ -344,7 +344,6 @@ class _RecipesScreenState extends State<RecipesScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<RecipeViewModel>();
-    final profile = context.watch<ProfileViewModel>().profile;
     final recipes = _filtered(vm);
     final hasFilters =
         _category != 'All' || vm.maxMinutes != 0 || vm.difficulty != 'all';
