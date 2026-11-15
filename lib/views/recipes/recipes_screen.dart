@@ -565,21 +565,13 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (context, index) => _RecipeTile(
-                    key: ValueKey<String>('recipe-tile-${recipes[index].id}'),
                     recipe: recipes[index],
                     insight: vm.insightFor(recipes[index]),
                   ),
-                  // Recommendation refreshes can reorder the grid. Preserve
-                  // each recipe tile by its stable database ID so Flutter
-                  // does not attach an old element to a different recipe.
-                  findChildIndexCallback: (key) {
-                    if (key is! ValueKey<String> || !key.value.startsWith('recipe-tile-')) return null;
-                    final id = key.value.substring(12);
-                    final index = recipes.indexWhere(
-                      (recipe) => recipe.id == id,
-                    );
-                    return index < 0 ? null : index;
-                  },
+                  // Recipe recommendations may reorder while this tab is
+                  // kept alive in the shell. Use index-based sliver children
+                  // here to avoid retaking inactive keyed elements during a
+                  // simultaneous tab transition and recommendation refresh.
                   childCount: recipes.length,
                 ),
               ),
