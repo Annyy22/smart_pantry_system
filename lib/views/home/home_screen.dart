@@ -290,8 +290,32 @@ class _HomeScreenState extends State<HomeScreen> {
           SizedBox(
             height: 235,
             child: recommendations.isEmpty
-                ? const Card(
-                    child: Center(child: Text('No recommendations available.')),
+                ? Card(
+                    child: Center(
+                      child: recipes.isLoading ||
+                              recipes.isRefreshingRecommendations
+                          ? const Padding(
+                              padding: EdgeInsets.all(18),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  CircularProgressIndicator(),
+                                  SizedBox(height: 10),
+                                  Text(
+                                    'Finding recipes for your pantry, preferences and weather...',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                              ),
+                            )
+                          : const Padding(
+                              padding: EdgeInsets.all(18),
+                              child: Text(
+                                'No recommendations are available yet. Open Recipe Discovery or pull down to try again.',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                    ),
                   )
                 : ListView.separated(
                     scrollDirection: Axis.horizontal,
