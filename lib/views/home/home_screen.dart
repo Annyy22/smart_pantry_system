@@ -23,47 +23,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String? _lastProfilePreferenceKey;
-  bool _preferenceRefreshScheduled = false;
-
-  String _profilePreferenceKey(Profile? profile) {
-    if (profile == null) return '';
-    return [
-      profile.preferredCuisines,
-      profile.preferredMealTypes,
-      profile.allergies,
-      profile.dietaryRestrictions,
-      profile.dietaryLifestyle,
-      profile.goals,
-      profile.healthGoal,
-      profile.spiceLevel,
-      profile.oilLevel,
-      profile.saltLevel,
-      profile.maxPrepTime,
-    ].join('|');
-  }
-
-  void _refreshWhenPreferencesChange(String key, RecipeViewModel recipes) {
-    if (key.isEmpty) return;
-    if (_lastProfilePreferenceKey == null) {
-      _lastProfilePreferenceKey = key;
-      return;
-    }
-    if (_lastProfilePreferenceKey == key || _preferenceRefreshScheduled) return;
-    _lastProfilePreferenceKey = key;
-    _preferenceRefreshScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      _preferenceRefreshScheduled = false;
-      if (mounted) {
-        await recipes.refreshRecommendations(
-          refreshCatalogue: true,
-          varySuggestions: true,
-        );
-      }
-    });
-  }
-
-  Future<void> _openRecipe(BuildContext context, Recipe recipe) {
+  String?   Future<void> _openRecipe(BuildContext context, Recipe recipe) {
     final recipeVm = context.read<RecipeViewModel>();
     final libraryVm = context.read<RecipeLibraryViewModel>();
     final pantryVm = context.read<PantryViewModel>();
@@ -105,7 +65,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final pantry = context.watch<PantryViewModel>();
     final recipes = context.watch<RecipeViewModel>();
     final profile = context.watch<ProfileViewModel>().profile;
-    _refreshWhenPreferencesChange(_profilePreferenceKey(profile), recipes);
     final shopping = context.watch<ShoppingViewModel>();
     final health = context.watch<HealthViewModel>();
     final expiringCount = pantry.items
