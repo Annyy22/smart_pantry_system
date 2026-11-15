@@ -67,35 +67,31 @@ Future<void> openSurpriseRecipe(BuildContext context) async {
 }
 
 void _openRecipeDetails(BuildContext context, Recipe recipe) {
-  // Defer route insertion until the tap/viewport frame has completed. This
-  // prevents the SliverGrid from being mounted/updated while Navigator starts
-  // replacing the current route's element tree.
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!context.mounted) return;
+  // Capture the existing view models before pushing the route. Navigate
+  // synchronously from the tap callback instead of scheduling a second
+  // callback against a SliverGrid element that may already be rebuilding.
+  final recipeVm = context.read<RecipeViewModel>();
+  final libraryVm = context.read<RecipeLibraryViewModel>();
+  final pantryVm = context.read<PantryViewModel>();
+  final shoppingVm = context.read<ShoppingViewModel>();
+  final cookingHistoryVm = context.read<CookingHistoryViewModel>();
+  final recentHistoryVm = context.read<RecentRecipeHistoryViewModel>();
 
-    final recipeVm = context.read<RecipeViewModel>();
-    final libraryVm = context.read<RecipeLibraryViewModel>();
-    final pantryVm = context.read<PantryViewModel>();
-    final shoppingVm = context.read<ShoppingViewModel>();
-    final cookingHistoryVm = context.read<CookingHistoryViewModel>();
-    final recentHistoryVm = context.read<RecentRecipeHistoryViewModel>();
-
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => MultiProvider(
-          providers: [
-            ChangeNotifierProvider.value(value: recipeVm),
-            ChangeNotifierProvider.value(value: libraryVm),
-            ChangeNotifierProvider.value(value: pantryVm),
-            ChangeNotifierProvider.value(value: shoppingVm),
-            ChangeNotifierProvider.value(value: cookingHistoryVm),
-            ChangeNotifierProvider.value(value: recentHistoryVm),
-          ],
-          child: RecipeDetailScreen(recipe: recipe),
-        ),
+  Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (_) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: recipeVm),
+          ChangeNotifierProvider.value(value: libraryVm),
+          ChangeNotifierProvider.value(value: pantryVm),
+          ChangeNotifierProvider.value(value: shoppingVm),
+          ChangeNotifierProvider.value(value: cookingHistoryVm),
+          ChangeNotifierProvider.value(value: recentHistoryVm),
+        ],
+        child: RecipeDetailScreen(recipe: recipe),
       ),
-    );
-  });
+    ),
+  );
 }
 
 class RecipesScreen extends StatefulWidget {
@@ -600,15 +596,26 @@ class _RecipesScreenState extends State<RecipesScreen> {
               sliver: SliverGrid(
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 500,
-                  mainAxisExtent: 330,
+                  mainAxisExtent: 380,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (context, index) => _RecipeTile(
+                    key: ValueKey<String>(recipes[index].id),
                     recipe: recipes[index],
                     insight: vm.insightFor(recipes[index]),
                   ),
+                  // Recommendation refreshes can reorder the grid. Preserve
+                  // each recipe tile by its stable database ID so Flutter
+                  // does not attach an old element to a different recipe.
+                  findChildIndexCallback: (key) {
+                    if (key is! ValueKey<String>) return null;
+                    final index = recipes.indexWhere(
+                      (recipe) => recipe.id == key.value,
+                    );
+                    return index < 0 ? null : index;
+                  },
                   childCount: recipes.length,
                 ),
               ),
