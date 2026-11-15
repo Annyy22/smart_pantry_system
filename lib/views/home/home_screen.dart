@@ -300,6 +300,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     itemBuilder: (context, index) {
                       final recipe = recommendations[index];
                       return _RecipeCard(
+                        key: ValueKey<String>(recipe.id),
                         recipe: recipe,
                         insight: recipes.insightFor(recipe),
                         onTap: () => _openRecipe(context, recipe),
