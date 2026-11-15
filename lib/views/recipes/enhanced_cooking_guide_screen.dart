@@ -159,7 +159,6 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
               lowStockThreshold: item.lowStockThreshold,
               source: item.source,
             ),
-            isNew: false,
           );
         }
         updatedRecords++;
