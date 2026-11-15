@@ -969,12 +969,36 @@ class _RecommendationContextChips extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (matchedIngredients > 0)
-            Text(
-              '$matchedIngredients/$totalIngredients ingredients',
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: AppColors.ink,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.green.withOpacity(.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.green.withOpacity(.35),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.kitchen_outlined,
+                      size: 13,
+                      color: AppColors.green,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '$matchedIngredients/$totalIngredients',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.green,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           if (indicators.isNotEmpty) ...[
