@@ -386,16 +386,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                           const SizedBox(width: 5),
                                           Expanded(
                                             child: Text(
-                                              'In pantry: ${quantityLabel(pantryMatch.pantryQuantity)} ${pantryMatch.pantryUnit} · Recipe needs ${quantityLabel(pantryMatch.recipeQuantity * _scale)} ${pantryMatch.recipeUnit}',
+                                              'In pantry: ${quantityLabel(pantryMatch.pantryQuantity)} ${pantryMatch.pantryUnit}',
                                               style: const TextStyle(fontSize: 11, color: AppColors.green, fontWeight: FontWeight.w700),
                                             ),
                                           ),
-                                          if (pantryMatch.quantitySufficient != null)
-                                            Icon(
-                                              pantryMatch.quantitySufficient! ? Icons.check_circle : Icons.info_outline,
-                                              size: 14,
-                                              color: AppColors.green,
-                                            ),
                                         ],
                                       ),
                                     ),
