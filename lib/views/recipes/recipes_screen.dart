@@ -857,7 +857,10 @@ class _RecipeTile extends StatelessWidget {
                       ),
                     ),
                   if (insight != null)
-                    _RecommendationContextChips(insight: insight!),
+                    _RecommendationContextChips(
+                      insight: insight!,
+                      totalIngredients: recipe.ingredients.length,
+                    ),
                   const SizedBox(height: 3),
                   Row(
                     children: [
@@ -896,9 +899,13 @@ class _RecipeTile extends StatelessWidget {
 }
 
 class _RecommendationContextChips extends StatelessWidget {
-  const _RecommendationContextChips({required this.insight});
+  const _RecommendationContextChips({
+    required this.insight,
+    required this.totalIngredients,
+  });
 
   final RecommendationInsight insight;
+  final int totalIngredients;
 
   Widget _indicator(IconData icon, String tooltip, Color color) => Tooltip(
         message: tooltip,
@@ -913,27 +920,6 @@ class _RecommendationContextChips extends StatelessWidget {
           child: Icon(icon, size: 15, color: color),
         ),
       );
-
-  Widget _quantityIndicator(PantryIngredientMatch match) {
-    final pantryAmount = '${quantityLabel(match.pantryQuantity)} ${match.pantryUnit}'.trim();
-    return Tooltip(
-      message: '${match.name}: $pantryAmount available in your pantry.',
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppColors.cream,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.ink.withOpacity(.14)),
-        ),
-        child: Text(
-          '${match.name}: $pantryAmount',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700),
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -972,8 +958,8 @@ class _RecommendationContextChips extends StatelessWidget {
       if (hasAny(['preferred cuisine', 'preferred meal type', 'cooking preference', 'spice preference', 'oil preference', 'salt preference']))
         _indicator(Icons.tune, 'Profile preference match', AppColors.primary),
     ];
-    final pantryMatches = insight.pantryMatches;
-    if (indicators.isEmpty && pantryMatches.isEmpty) {
+    final matchedIngredients = insight.pantryMatches.length;
+    if (indicators.isEmpty && matchedIngredients == 0) {
       return const SizedBox.shrink();
     }
 
@@ -982,32 +968,17 @@ class _RecommendationContextChips extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (pantryMatches.isNotEmpty) ...[
-            Row(
-              children: [
-                const Icon(Icons.kitchen_outlined,
-                    size: 13, color: AppColors.green),
-                const SizedBox(width: 5),
-                Text(
-                  'AVAILABLE IN YOUR PANTRY (${pantryMatches.length})',
-                  style: const TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: .5,
-                    color: AppColors.green,
-                  ),
-                ),
-              ],
+          if (matchedIngredients > 0)
+            Text(
+              '$matchedIngredients/$totalIngredients ingredients',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+              ),
             ),
-            const SizedBox(height: 5),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: pantryMatches.map(_quantityIndicator).toList(),
-            ),
-          ],
           if (indicators.isNotEmpty) ...[
-            if (pantryMatches.isNotEmpty) const SizedBox(height: 7),
+            if (matchedIngredients > 0) const SizedBox(height: 7),
             Wrap(spacing: 6, runSpacing: 5, children: indicators),
           ],
         ],
