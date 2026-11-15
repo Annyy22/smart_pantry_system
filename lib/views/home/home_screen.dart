@@ -64,7 +64,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final pantry = context.watch<PantryViewModel>();
     final recipes = context.watch<RecipeViewModel>();
-    final profile = context.watch<ProfileViewModel>().profile;
     final shopping = context.watch<ShoppingViewModel>();
     final health = context.watch<HealthViewModel>();
     final expiringCount = pantry.items
