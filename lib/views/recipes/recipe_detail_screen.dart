@@ -160,17 +160,32 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   Future<void> _startCooking() async {
     if (_recipe.instructions.isEmpty) return;
 
-    // Keep the detail route mounted while the cooking guide is on top. Do not
-    // retain or look up an Element/GlobalKey across the route transition:
-    // Flutter may deactivate that subtree while the Navigator is rebuilding.
-    await Navigator.push<bool>(
+    // Capture the feature-scoped view models before pushing the route. Some
+    // recipe details are opened through nested navigators whose new route does
+    // not inherit the feature providers reliably unless they are forwarded.
+    final pantry = context.read<PantryViewModel>();
+    final cookingHistory = context.read<CookingHistoryViewModel>();
+
+    // Keep the detail route mounted while the cooking guide is on top.
+    final completed = await Navigator.push<bool>(
       context,
       MaterialPageRoute<bool>(
-        builder: (_) => EnhancedCookingGuideScreen(recipe: _recipe),
+        builder: (_) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider<PantryViewModel>.value(value: pantry),
+            ChangeNotifierProvider<CookingHistoryViewModel>.value(
+              value: cookingHistory,
+            ),
+          ],
+          child: EnhancedCookingGuideScreen(recipe: _recipe),
+        ),
       ),
     );
 
     if (!mounted) return;
+    if (completed == true) {
+      await cookingHistory.load();
+    }
     try {
       await context.read<PantryViewModel>().load(forceRefresh: true);
       if (!mounted) return;
