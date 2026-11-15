@@ -990,7 +990,7 @@ class SmartPantryRepository {
         'user_id': _userId,
         'recipe_id': recipeId,
         'selected_servings': servings,
-        'status': 'completed',
+        'status': 'confirmed',
         'confirmed_at': DateTime.now().toIso8601String(),
       });
     } catch (_) {
@@ -1105,7 +1105,7 @@ class SmartPantryRepository {
       'user_id': _userId,
       'recipe_id': recipeId,
       'selected_servings': servings,
-      'status': 'completed',
+      'status': 'confirmed',
       'confirmed_at': DateTime.now().toUtc().toIso8601String(),
     });
   }
