@@ -25,16 +25,65 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   DateTime? _lastResumeRefresh;
   bool _refreshing = false;
   bool _refreshAgain = false;
+  bool _recipeRefreshScheduled = false;
+  ProfileViewModel? _observedProfileViewModel;
+  String? _lastProfilePreferenceKey;
 
-  void _navigate(int index) {
-    setState(() => _index = index);
-    if (index == 2) {
-      // Recalculate with the latest saved profile, pantry and live weather
-      // every time the user opens the Recipes tab.
+  String _profilePreferenceKey(Profile? profile) {
+    if (profile == null) return '';
+    return [
+      profile.preferredCuisines,
+      profile.preferredMealTypes,
+      profile.allergies,
+      profile.dietaryRestrictions,
+      profile.dietaryLifestyle,
+      profile.goals,
+      profile.healthGoal,
+      profile.spiceLevel,
+      profile.oilLevel,
+      profile.saltLevel,
+      profile.maxPrepTime,
+    ].join('|');
+  }
+
+  void _scheduleRecipeRefresh() {
+    if (_recipeRefreshScheduled || !mounted) return;
+    _recipeRefreshScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _recipeRefreshScheduled = false;
+      if (!mounted) return;
       unawaited(context.read<RecipeViewModel>().refreshRecommendations(
         refreshCatalogue: true,
         varySuggestions: true,
       ));
+    });
+  }
+
+  void _onProfileChanged() {
+    final key = _profilePreferenceKey(_observedProfileViewModel?.profile);
+    if (key.isEmpty || key == _lastProfilePreferenceKey) return;
+    _lastProfilePreferenceKey = key;
+    _scheduleRecipeRefresh();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final profileVm = context.read<ProfileViewModel>();
+    if (!identical(profileVm, _observedProfileViewModel)) {
+      _observedProfileViewModel?.removeListener(_onProfileChanged);
+      _observedProfileViewModel = profileVm;
+      _lastProfilePreferenceKey = _profilePreferenceKey(profileVm.profile);
+      profileVm.addListener(_onProfileChanged);
+    }
+  }
+
+  void _navigate(int index) {
+    if (index == _index) return;
+    setState(() => _index = index);
+    if (index == 2) {
+      // Defer provider updates until the tab/viewport transition has finished.
+      _scheduleRecipeRefresh();
     }
   }
 
@@ -85,6 +134,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _observedProfileViewModel?.removeListener(_onProfileChanged);
     super.dispose();
   }
 
