@@ -89,6 +89,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
 
   Future<void> _deductPantryIngredients() async {
     final pantry = context.read<PantryViewModel>();
+    final repository = context.read<SmartPantryRepository>();
     await pantry.load(forceRefresh: true);
 
     var updatedRecords = 0;
@@ -117,7 +118,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       // all matching stock records for this ingredient.
       if (totalAvailable + 0.000001 < requiredAmount) {
         for (final item in matchingItems) {
-          await pantry.delete(item.id);
+          await repository.deletePantryItem(item.id);
           updatedRecords++;
         }
         continue;
@@ -141,7 +142,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
         } else {
           final remainingQuantity =
               left / UnitConverter.toBase(1, item.unit);
-          await pantry.save(
+          await repository.updatePantryItem(
             PantryItem(
               id: item.id,
               userId: item.userId,
