@@ -941,7 +941,6 @@ class _RecommendationContextChips extends StatelessWidget {
     bool hasAny(List<String> phrases) =>
         reasons.any((reason) => phrases.any(reason.contains));
     final indicators = <Widget>[
-      ...insight.pantryMatches.map(_quantityIndicator),
       if (hasAny(['expiring soon']))
         _indicator(Icons.warning_amber_rounded, 'Uses pantry ingredients that are expiring soon', AppColors.amber),
       if (hasAny(['rainy weather']))
@@ -973,10 +972,46 @@ class _RecommendationContextChips extends StatelessWidget {
       if (hasAny(['preferred cuisine', 'preferred meal type', 'cooking preference', 'spice preference', 'oil preference', 'salt preference']))
         _indicator(Icons.tune, 'Profile preference match', AppColors.primary),
     ];
-    if (indicators.isEmpty) return const SizedBox.shrink();
+    final pantryMatches = insight.pantryMatches;
+    if (indicators.isEmpty && pantryMatches.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
     return Padding(
-      padding: const EdgeInsets.only(top: 7, bottom: 5),
-      child: Wrap(spacing: 6, runSpacing: 5, children: indicators),
+      padding: const EdgeInsets.only(top: 8, bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (pantryMatches.isNotEmpty) ...[
+            Row(
+              children: [
+                const Icon(Icons.kitchen_outlined,
+                    size: 13, color: AppColors.green),
+                const SizedBox(width: 5),
+                Text(
+                  'AVAILABLE IN YOUR PANTRY (${pantryMatches.length})',
+                  style: const TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: .5,
+                    color: AppColors.green,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: pantryMatches.map(_quantityIndicator).toList(),
+            ),
+          ],
+          if (indicators.isNotEmpty) ...[
+            if (pantryMatches.isNotEmpty) const SizedBox(height: 7),
+            Wrap(spacing: 6, runSpacing: 5, children: indicators),
+          ],
+        ],
+      ),
     );
   }
 }
