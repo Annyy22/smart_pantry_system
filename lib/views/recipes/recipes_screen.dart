@@ -974,10 +974,8 @@ class _RecommendationContextChips extends StatelessWidget {
     bool hasAny(List<String> phrases) =>
         reasons.any((reason) => phrases.any(reason.contains));
     final indicators = <Widget>[
-      _pantryIndicator(),
       if (hasAny(['expiring soon']))
         _indicator(Icons.warning_amber_rounded, 'Uses pantry ingredients that are expiring soon', AppColors.amber),
-      ...insight.pantryMatches.take(2).map(_quantityIndicator),
       if (hasAny(['rainy weather']))
         _indicator(Icons.umbrella_outlined, 'Rainy-day food match', AppColors.primary),
       if (hasAny(['hot weather', 'sunny weather', 'humid weather']))
