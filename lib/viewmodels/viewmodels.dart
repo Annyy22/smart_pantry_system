@@ -852,12 +852,22 @@ class CookingHistoryViewModel extends LoadableViewModel {
   final SmartPantryRepository _repository;
   List<CookingHistoryEntry> entries = [];
 
+  /// Recipe IDs the signed-in user has completed at least once.
+  /// This is derived from the user's persistent cooking_history records.
+  final Set<String> cookedRecipeIds = {};
+
+  bool isCooked(String recipeId) => cookedRecipeIds.contains(recipeId);
+
   Future<bool> recordCompleted(Recipe recipe) async {
     final ok = await command(() => _repository.recordCookingHistory(
           recipe.id,
           recipe.baseServings <= 0 ? 1 : recipe.baseServings,
         ));
-    if (ok) await load();
+    if (ok) {
+      cookedRecipeIds.add(recipe.id);
+      notifyListeners();
+      await load();
+    }
     return ok;
   }
 
@@ -865,6 +875,9 @@ class CookingHistoryViewModel extends LoadableViewModel {
     final loaded = await guard(_repository.getCookingHistory);
     if (loaded != null) {
       entries = loaded;
+      cookedRecipeIds
+        ..clear()
+        ..addAll(loaded.map((entry) => entry.recipeId));
       notifyListeners();
     }
   }
