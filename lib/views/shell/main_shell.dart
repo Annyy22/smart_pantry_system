@@ -23,6 +23,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _index = 0;
+  late final List<Widget> _screens;
   DateTime? _lastResumeRefresh;
   bool _refreshing = false;
   bool _refreshAgain = false;
@@ -130,6 +131,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Keep one stable widget instance for each tab for the lifetime of the
+    // shell. Recreating this list in build() needlessly replaces every tab's
+    // widget configuration whenever the selected tab changes.
+    _screens = [
+      HomeScreen(onNavigate: _navigate),
+      const PantryScreen(),
+      const RecipesScreen(),
+      const HealthScreen(showAppBar: false),
+      MeScreen(onBrowseRecipes: () => _navigate(2)),
+    ];
   }
 
   @override
@@ -168,13 +179,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final screens = [
-      HomeScreen(onNavigate: _navigate),
-      const PantryScreen(),
-      const RecipesScreen(),
-      const HealthScreen(showAppBar: false),
-      MeScreen(onBrowseRecipes: () => _navigate(2)),
-    ];
     return Scaffold(
       appBar: AppBar(
         title: _index == 3
@@ -228,7 +232,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       // and discards page state; IndexedStack avoids that teardown/rebuild path.
       body: IndexedStack(
         index: _index,
-        children: screens,
+        children: _screens,
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
