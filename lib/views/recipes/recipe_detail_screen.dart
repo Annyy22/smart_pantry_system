@@ -83,21 +83,30 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   Future<void> _likeRecipe() async {
     if (_liking) return;
     final library = context.read<RecipeLibraryViewModel>();
-    _liking = true;
-    final success =
-        library.isLiked(_recipe.id) || await library.toggleLiked(_recipe.id);
-    _liking = false;
+    final wasLiked = library.isLiked(_recipe.id);
+    setState(() => _liking = true);
+    final success = await library.toggleLiked(_recipe.id);
     if (!mounted) return;
+    setState(() => _liking = false);
     if (!success) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Could not like this recipe. Please try again.')));
+        content: Text('Could not update this recipe like. Please try again.'),
+      ));
       return;
     }
-    setState(() => _showHeart = true);
-    _heartTimer?.cancel();
-    _heartTimer = Timer(const Duration(milliseconds: 800), () {
-      if (mounted) setState(() => _showHeart = false);
-    });
+
+    // Show the heart animation only when the user likes the recipe.
+    // Tapping again immediately unlikes it and restores the outline icon.
+    if (!wasLiked) {
+      setState(() => _showHeart = true);
+      _heartTimer?.cancel();
+      _heartTimer = Timer(const Duration(milliseconds: 800), () {
+        if (mounted) setState(() => _showHeart = false);
+      });
+    } else {
+      _heartTimer?.cancel();
+      setState(() => _showHeart = false);
+    }
   }
 
   Future<void> _saveRecipe() async {
