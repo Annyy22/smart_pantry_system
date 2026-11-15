@@ -428,11 +428,17 @@ class SmartPantryRepository {
 
   Future<void> deletePantryItem(String id) async {
     await _executeWithAuthRetry(() async {
-      await _client
+      final deletedRows = await _client
           .from('pantry_items')
           .delete()
           .eq('id', id)
-          .eq('user_id', _userId);
+          .eq('user_id', _userId)
+          .select('id');
+      if (deletedRows.isEmpty) {
+        throw StateError(
+          'Pantry item $id was not deleted. It may no longer exist or may not belong to the signed-in user.',
+        );
+      }
       if (_cachedPantryItems != null) {
         _cachedPantryItems =
             _cachedPantryItems!.where((item) => item.id != id).toList();
