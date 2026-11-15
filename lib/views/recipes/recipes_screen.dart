@@ -916,14 +916,8 @@ class _RecommendationContextChips extends StatelessWidget {
 
   Widget _quantityIndicator(PantryIngredientMatch match) {
     final pantryAmount = '${quantityLabel(match.pantryQuantity)} ${match.pantryUnit}'.trim();
-    final recipeAmount = '${quantityLabel(match.recipeQuantity)} ${match.recipeUnit}'.trim();
-    final status = match.quantitySufficient == null
-        ? 'Quantity comparison unavailable for different units'
-        : match.quantitySufficient!
-            ? 'Enough in pantry'
-            : 'More needed';
     return Tooltip(
-      message: '${match.name}: pantry $pantryAmount; recipe needs $recipeAmount. $status.',
+      message: '${match.name}: $pantryAmount available in your pantry.',
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
         decoration: BoxDecoration(
@@ -932,7 +926,7 @@ class _RecommendationContextChips extends StatelessWidget {
           border: Border.all(color: AppColors.ink.withOpacity(.14)),
         ),
         child: Text(
-          '${match.name}: $pantryAmount / $recipeAmount',
+          '${match.name}: $pantryAmount',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700),
@@ -974,6 +968,7 @@ class _RecommendationContextChips extends StatelessWidget {
     bool hasAny(List<String> phrases) =>
         reasons.any((reason) => phrases.any(reason.contains));
     final indicators = <Widget>[
+      ...insight.pantryMatches.take(2).map(_quantityIndicator),
       if (hasAny(['expiring soon']))
         _indicator(Icons.warning_amber_rounded, 'Uses pantry ingredients that are expiring soon', AppColors.amber),
       if (hasAny(['rainy weather']))
