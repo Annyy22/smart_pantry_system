@@ -94,11 +94,22 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     for (final ingredient in _recipe.ingredients) {
       if (ingredient.quantity <= 0) continue;
       var remainingToUse = UnitConverter.toBase(ingredient.quantity, ingredient.unit);
-      final matches = pantry.items.where((item) =>
-          item.quantity > 0 &&
-          IngredientNameMatcher.matches(item.name, ingredient.name) &&
-          UnitConverter.isCompatible(item.unit, ingredient.unit)).toList();
+      final matches = pantry.items.where((item) {
+        if (!IngredientNameMatcher.matches(item.name, ingredient.name)) {
+          return false;
+        }
+        // Clean up empty stock records for this ingredient as part of a
+        // confirmed cooking completion, even though there is nothing left
+        // to deduct from them.
+        return item.quantity <= 0 ||
+            UnitConverter.isCompatible(item.unit, ingredient.unit);
+      }).toList();
       for (final item in matches) {
+        if (item.quantity <= 0) {
+          await pantry.delete(item.id);
+          deducted++;
+          continue;
+        }
         if (remainingToUse <= 0) break;
         final pantryAmount = UnitConverter.toBase(item.quantity, item.unit);
         final used = pantryAmount < remainingToUse ? pantryAmount : remainingToUse;
