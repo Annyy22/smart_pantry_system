@@ -90,33 +90,31 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   Future<void> _deductPantryIngredients() async {
     final pantry = context.read<PantryViewModel>();
     final repository = context.read<SmartPantryRepository>();
+
+    // Always read the latest signed-in user's rows from Supabase before
+    // calculating deductions. Units are intentionally ignored: the user's
+    // requested rule is to subtract the recipe quantity from pantry quantity.
     await pantry.load(forceRefresh: true);
 
     var updatedRecords = 0;
     for (final ingredient in _recipe.ingredients) {
-      if (ingredient.quantity <= 0) continue;
+      final requiredQuantity = ingredient.quantity;
+      if (requiredQuantity <= 0) continue;
 
-      final requiredAmount =
-          UnitConverter.toBase(ingredient.quantity, ingredient.unit);
-      if (requiredAmount <= 0) continue;
-
-      // Only records for this ingredient with compatible units can satisfy
-      // the recipe requirement. Missing ingredients are intentionally ignored.
       final matchingItems = pantry.items.where((item) =>
           IngredientNameMatcher.matches(item.name, ingredient.name) &&
-          item.quantity >= 0 &&
-          UnitConverter.isCompatible(item.unit, ingredient.unit)).toList();
+          item.quantity >= 0).toList();
 
+      // A recipe ingredient absent from this user's Pantry is ignored.
       if (matchingItems.isEmpty) continue;
 
-      final totalAvailable = matchingItems.fold<double>(
+      final availableQuantity = matchingItems.fold<double>(
         0,
-        (sum, item) => sum + UnitConverter.toBase(item.quantity, item.unit),
+        (total, item) => total + item.quantity,
       );
 
-      // If the user has some stock but not enough for the recipe, consume
-      // all matching stock records for this ingredient.
-      if (totalAvailable + 0.000001 < requiredAmount) {
+      // If the user has some stock but not enough, remove all matching rows.
+      if (availableQuantity + 0.000001 < requiredQuantity) {
         for (final item in matchingItems) {
           await repository.deletePantryItem(item.id);
           updatedRecords++;
@@ -124,24 +122,20 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
         continue;
       }
 
-      // There is enough stock overall: deduct exactly the recipe requirement,
-      // distributing the deduction across matching pantry records.
-      var remainingToUse = requiredAmount;
+      // Otherwise deduct the requested quantity across matching rows.
+      var remainingToDeduct = requiredQuantity;
       for (final item in matchingItems) {
-        if (remainingToUse <= 0.000001) break;
+        if (remainingToDeduct <= 0.000001) break;
 
-        final pantryAmount = UnitConverter.toBase(item.quantity, item.unit);
-        final used = pantryAmount < remainingToUse
-            ? pantryAmount
-            : remainingToUse;
-        final left = pantryAmount - used;
-        remainingToUse -= used;
+        final used = item.quantity < remainingToDeduct
+            ? item.quantity
+            : remainingToDeduct;
+        final left = item.quantity - used;
+        remainingToDeduct -= used;
 
         if (left <= 0.000001) {
           await repository.deletePantryItem(item.id);
         } else {
-          final remainingQuantity =
-              left / UnitConverter.toBase(1, item.unit);
           await repository.updatePantryItem(
             PantryItem(
               id: item.id,
@@ -149,7 +143,7 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
               pantryId: item.pantryId,
               ingredientId: item.ingredientId,
               name: item.name,
-              quantity: remainingQuantity,
+              quantity: left,
               unit: item.unit,
               purchaseDate: item.purchaseDate,
               expiryDate: item.expiryDate,
@@ -165,15 +159,15 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
       }
     }
 
-    // Re-fetch from Supabase after all mutations so the Pantry screen and
-    // recommendation engine use the persisted quantities, not stale cache.
+    // Confirm the result by fetching the persisted Supabase rows again.
     await pantry.load(forceRefresh: true);
 
-    if (mounted && updatedRecords > 0) {
+    if (mounted) {
+      final message = updatedRecords > 0
+          ? 'Pantry updated: $updatedRecords item record(s) deducted or removed.'
+          : 'No matching pantry ingredients were found to deduct.';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Your pantry has been updated for this recipe.'),
-        ),
+        SnackBar(content: Text(message)),
       );
     }
   }
