@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -549,16 +550,20 @@ class RecipeViewModel extends LoadableViewModel {
       return matchesText && matchesDifficulty && matchesTime;
     }).toList();
 
+    // Deduplicate by recipe.id to prevent duplicate keys in SliverGrid/ListView
+    final seenIds = <String>{};
+    final uniqueFiltered = filtered.where((r) => seenIds.add(r.id)).toList();
+
     // Rotate only the highest-priority suggestion pool, keeping the priority
     // ranking inside that pool and leaving the remaining catalogue afterwards.
     // This lets users discover different top recommendations between visits.
-    final poolSize = filtered.length < 20 ? filtered.length : 20;
-    if (poolSize < 2 || _recommendationOffset == 0) return filtered;
+    final poolSize = uniqueFiltered.length < 20 ? uniqueFiltered.length : 20;
+    if (poolSize < 2 || _recommendationOffset == 0) return uniqueFiltered;
     final offset = _recommendationOffset % poolSize;
     return [
-      ...filtered.take(poolSize).skip(offset),
-      ...filtered.take(poolSize).take(offset),
-      ...filtered.skip(poolSize),
+      ...uniqueFiltered.take(poolSize).skip(offset),
+      ...uniqueFiltered.take(poolSize).take(offset),
+      ...uniqueFiltered.skip(poolSize),
     ];
   }
 
@@ -606,8 +611,19 @@ class RecipeViewModel extends LoadableViewModel {
   List<Recipe> get homeRecommendations {
     final pool = rankedRecipes.take(20).toList();
     if (pool.isEmpty) return [];
-    return List.generate(pool.length < 5 ? pool.length : 5,
-        (index) => pool[(_recommendationOffset + index) % pool.length]);
+    final seenIds = <String>{};
+    final uniquePool = pool.where((r) => seenIds.add(r.id)).toList();
+    if (uniquePool.isEmpty) return [];
+
+    final targetCount = math.min(5, uniquePool.length);
+    final result = <Recipe>[];
+    for (var i = 0; i < uniquePool.length && result.length < targetCount; i++) {
+      final item = uniquePool[(_recommendationOffset + i) % uniquePool.length];
+      if (!result.contains(item)) {
+        result.add(item);
+      }
+    }
+    return result;
   }
 
   void _rotateRecommendations() {

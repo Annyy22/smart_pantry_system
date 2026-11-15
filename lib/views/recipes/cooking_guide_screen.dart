@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -682,22 +683,23 @@ class CookingActionPainter extends CustomPainter {
       );
       canvas.restore();
 
-      final label = TextPainter(
-        text: TextSpan(
-          text: visible[i],
-          style: const TextStyle(
-            color: Color(0xFF51463D),
-            fontSize: 8.5,
-            fontWeight: FontWeight.w800,
-          ),
+      final labelW = size.width / (visible.length + .35);
+      final builder = ui.ParagraphBuilder(
+        ui.ParagraphStyle(
+          textAlign: ui.TextAlign.center,
+          fontSize: 8.5,
+          fontWeight: ui.FontWeight.w800,
+          maxLines: 1,
+          ellipsis: '…',
         ),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-        ellipsis: '…',
-      )..layout(maxWidth: size.width / (visible.length + .35));
-      label.paint(
-        canvas,
-        Offset(center.dx - label.width / 2, center.dy + size.height * .062),
+      )..pushStyle(ui.TextStyle(color: const Color(0xFF51463D)))
+       ..addText(visible[i]);
+
+      final paragraph = builder.build()
+        ..layout(ui.ParagraphConstraints(width: labelW));
+      canvas.drawParagraph(
+        paragraph,
+        Offset(center.dx - labelW / 2, center.dy + size.height * .062),
       );
     }
   }

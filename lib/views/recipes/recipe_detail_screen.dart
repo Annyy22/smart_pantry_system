@@ -233,7 +233,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
                   child: GestureDetector(
-                    key: const ValueKey('recipe-detail-hero'),
                     onDoubleTap: _likeRecipe,
                     child: Stack(
                       alignment: Alignment.center,

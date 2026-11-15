@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../data/models/models.dart';
 import '../../viewmodels/viewmodels.dart';
 import '../health/health_screen.dart';
 import '../home/home_screen.dart';

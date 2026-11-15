@@ -23,7 +23,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String?   Future<void> _openRecipe(BuildContext context, Recipe recipe) {
+  Future<void> _openRecipe(BuildContext context, Recipe recipe) {
     final recipeVm = context.read<RecipeViewModel>();
     final libraryVm = context.read<RecipeLibraryViewModel>();
     final pantryVm = context.read<PantryViewModel>();
@@ -282,7 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     itemBuilder: (context, index) {
                       final recipe = recommendations[index];
                       return _RecipeCard(
-                        key: ValueKey<String>(recipe.id),
+                        key: ValueKey<String>('home-recipe-${recipe.id}-$index'),
                         recipe: recipe,
                         insight: recipes.insightFor(recipe),
                         onTap: () => _openRecipe(context, recipe),

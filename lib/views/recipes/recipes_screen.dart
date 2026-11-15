@@ -104,7 +104,7 @@ class RecipesScreen extends StatefulWidget {
 class _RecipesScreenState extends State<RecipesScreen> {
   String _category = 'All';
   bool _isScanningIngredient = false;
-  String?   List<Recipe> _filtered(RecipeViewModel vm) {
+  List<Recipe> _filtered(RecipeViewModel vm) {
     if (_category == 'All') return vm.visibleRecipes;
     final filter = _category.toLowerCase();
     return vm.visibleRecipes.where((recipe) {
@@ -565,7 +565,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (context, index) => _RecipeTile(
-                    key: ValueKey<String>(recipes[index].id),
+                    key: ValueKey<String>('recipe-tile-${recipes[index].id}'),
                     recipe: recipes[index],
                     insight: vm.insightFor(recipes[index]),
                   ),
@@ -573,9 +573,10 @@ class _RecipesScreenState extends State<RecipesScreen> {
                   // each recipe tile by its stable database ID so Flutter
                   // does not attach an old element to a different recipe.
                   findChildIndexCallback: (key) {
-                    if (key is! ValueKey<String>) return null;
+                    if (key is! ValueKey<String> || !key.value.startsWith('recipe-tile-')) return null;
+                    final id = key.value.substring(12);
                     final index = recipes.indexWhere(
-                      (recipe) => recipe.id == key.value,
+                      (recipe) => recipe.id == id,
                     );
                     return index < 0 ? null : index;
                   },
