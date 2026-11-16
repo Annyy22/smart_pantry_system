@@ -429,167 +429,15 @@ class _PantryScreenState extends State<PantryScreen> {
     BuildContext context,
     List<RecognizedPantryIngredient> detected,
     String imageName,
-  ) async {
-    final selected = detected.map((item) => item.name).toSet();
-    final quantityControllers = detected
-        .map((item) => TextEditingController(
-              text: quantityLabel(item.estimatedQuantity ?? 1),
-            ))
-        .toList();
-    final unitControllers = detected
-        .map((item) => TextEditingController(text: item.unit ?? 'piece'))
-        .toList();
-    try {
-      return await showModalBottomSheet<List<RecognizedPantryIngredient>>(
+  ) {
+    return showModalBottomSheet<List<RecognizedPantryIngredient>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Review scanned items',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'AI found ${detected.length} ${detected.length == 1 ? 'item' : 'items'}. Remove anything that is not correct.',
-                style: const TextStyle(color: AppColors.muted),
-              ),
-              const SizedBox(height: 12),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.48,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: detected.asMap().entries
-                        .map(
-                          (entry) {
-                            final index = entry.key;
-                            final item = entry.value;
-                            return Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            child: CheckboxListTile(
-                              value: selected.contains(item.name),
-                              onChanged: (value) {
-                                setState(() {
-                                  if (value == true) {
-                                    selected.add(item.name);
-                                  } else {
-                                    selected.remove(item.name);
-                                  }
-                                });
-                              },
-                              secondary: IngredientThumbnail(
-                                name: item.name,
-                                size: 44,
-                                borderRadius: 14,
-                              ),
-                              title: Text(
-                                item.name,
-                                style: const TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              subtitle: Padding(
-                                padding: const EdgeInsets.only(top: 8, right: 8),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (item.packageInfo?.isNotEmpty == true)
-                                      Text(item.packageInfo!, style: const TextStyle(fontSize: 11)),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: TextField(
-                                            controller: quantityControllers[index],
-                                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                            decoration: const InputDecoration(
-                                              labelText: 'Quantity',
-                                              isDense: true,
-                                              suffixText: 'amount',
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        SizedBox(
-                                          width: 86,
-                                          child: TextField(
-                                            controller: unitControllers[index],
-                                            decoration: const InputDecoration(
-                                              labelText: 'Unit',
-                                              isDense: true,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              controlAffinity: ListTileControlAffinity.trailing,
-                            ),
-                          );
-                          },
-                        )
-                        .toList(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: selected.isEmpty
-                      ? null
-                      : () => Navigator.pop(
-                          context,
-                          detected.asMap().entries
-                              .where((entry) => selected.contains(entry.value.name))
-                              .map((entry) {
-                                final index = entry.key;
-                                final item = entry.value;
-                                return RecognizedPantryIngredient(
-                                  name: item.name,
-                                  estimatedQuantity: double.tryParse(
-                                        quantityControllers[index].text.trim(),
-                                      ) ??
-                                      item.estimatedQuantity ??
-                                      1,
-                                  unit: unitControllers[index].text.trim().isEmpty
-                                      ? item.unit ?? 'piece'
-                                      : unitControllers[index].text.trim(),
-                                  category: item.category,
-                                  packageInfo: item.packageInfo,
-                                );
-                              }).toList(),
-                        ),
-                  icon: const Icon(Icons.add),
-                  label: Text(
-                    'Add ${selected.length} ${selected.length == 1 ? 'item' : 'items'} to Pantry',
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
-              ),
-            ],
-          ),
-        ),
-      ),
-      );
-    } finally {
-      for (final controller in [...quantityControllers, ...unitControllers]) {
-        controller.dispose();
-      }
-    }
+      builder: (_) => _ScanReviewSheet(detected: detected),
+    );
   }
-
 
   Future<void> _autoDetectMissingExpiry(BuildContext context) async {
     final vm = context.read<PantryViewModel>();
@@ -1718,4 +1566,231 @@ class _ReviewRow extends StatelessWidget {
           ],
         ),
       );
+}
+
+
+/// Owns the scan-review text controllers for the lifetime of the modal route.
+/// Keeping them in this State prevents the route's exit animation from
+/// listening to controllers that have already been disposed by the caller.
+class _ScanReviewSheet extends StatefulWidget {
+  const _ScanReviewSheet({required this.detected});
+
+  final List<RecognizedPantryIngredient> detected;
+
+  @override
+  State<_ScanReviewSheet> createState() => _ScanReviewSheetState();
+}
+
+class _ScanReviewSheetState extends State<_ScanReviewSheet> {
+  late final List<TextEditingController> _nameControllers;
+  late final List<TextEditingController> _quantityControllers;
+  late final List<TextEditingController> _unitControllers;
+  late final Set<int> _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameControllers = widget.detected
+        .map((item) => TextEditingController(text: item.name))
+        .toList();
+    _quantityControllers = widget.detected
+        .map((item) => TextEditingController(
+              text: item.estimatedQuantity == null
+                  ? ''
+                  : quantityLabel(item.estimatedQuantity!),
+            ))
+        .toList();
+    _unitControllers = widget.detected
+        .map((item) => TextEditingController(text: item.unit ?? 'piece'))
+        .toList();
+    _selected = Set<int>.from(
+      List<int>.generate(widget.detected.length, (index) => index),
+    );
+  }
+
+  @override
+  void dispose() {
+    for (final controller in [
+      ..._nameControllers,
+      ..._quantityControllers,
+      ..._unitControllers,
+    ]) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  void _submit() {
+    final results = <RecognizedPantryIngredient>[];
+    for (final index in _selected) {
+      final original = widget.detected[index];
+      final name = _nameControllers[index].text.trim();
+      final quantityText = _quantityControllers[index].text.trim();
+      final quantity = double.tryParse(quantityText);
+      final unit = _unitControllers[index].text.trim();
+      if (name.isEmpty || quantity == null || quantity <= 0 || unit.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Enter a valid ingredient name, quantity and unit for every selected item.'),
+          ),
+        );
+        return;
+      }
+      results.add(
+        RecognizedPantryIngredient(
+          name: name,
+          estimatedQuantity: quantity,
+          unit: unit,
+          category: original.category,
+          packageInfo: original.packageInfo,
+        ),
+      );
+    }
+    Navigator.of(context).pop(results);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + bottomInset),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Review scanned items',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'AI identified ${widget.detected.length} ${widget.detected.length == 1 ? 'item' : 'items'}. Edit the name, quantity and unit before adding.',
+              style: const TextStyle(color: AppColors.muted),
+            ),
+            const SizedBox(height: 12),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.52,
+              ),
+              child: ListView.separated(
+                shrinkWrap: true,
+                itemCount: widget.detected.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, index) {
+                  final item = widget.detected[index];
+                  return Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              Checkbox(
+                                value: _selected.contains(index),
+                                onChanged: (checked) {
+                                  setState(() {
+                                    if (checked == true) {
+                                      _selected.add(index);
+                                    } else {
+                                      _selected.remove(index);
+                                    }
+                                  });
+                                },
+                              ),
+                              IngredientThumbnail(
+                                name: item.name,
+                                size: 36,
+                                borderRadius: 10,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  item.packageInfo?.isNotEmpty == true
+                                      ? item.packageInfo!
+                                      : 'Detected ingredient',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.muted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                flex: 5,
+                                child: TextField(
+                                  controller: _nameControllers[index],
+                                  textCapitalization: TextCapitalization.words,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Name',
+                                    isDense: true,
+                                    border: OutlineInputBorder(),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                flex: 2,
+                                child: TextField(
+                                  controller: _quantityControllers[index],
+                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  decoration: const InputDecoration(
+                                    labelText: 'Qty',
+                                    isDense: true,
+                                    border: OutlineInputBorder(),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                flex: 3,
+                                child: TextField(
+                                  controller: _unitControllers[index],
+                                  textCapitalization: TextCapitalization.words,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Unit',
+                                    isDense: true,
+                                    border: OutlineInputBorder(),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _selected.isEmpty ? null : _submit,
+                icon: const Icon(Icons.add),
+                label: Text(
+                  'Add ${_selected.length} ${_selected.length == 1 ? 'item' : 'items'} to Pantry',
+                ),
+              ),
+            ),
+            Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
