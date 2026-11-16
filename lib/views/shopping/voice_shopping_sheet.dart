@@ -178,104 +178,131 @@ class _VoiceShoppingSheetState extends State<VoiceShoppingSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.viewInsetsOf(context).bottom + 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text('Voice Shopping',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
-              ),
-              IconButton(
-                tooltip: 'How to use voice shopping',
-                visualDensity: VisualDensity.compact,
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (dialogContext) => AlertDialog(
-                    title: const Text('How to use'),
-                    content: const Text('1. Press and hold the microphone.\\n2. Say the items and quantities.\\n3. Release, correct the text if needed, then send. Items go straight to your shopping list.'),
-                    actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Got it'))],
-                  ),
+    final media = MediaQuery.of(context);
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 180),
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: media.size.height * 0.88),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Voice Shopping',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'How to use voice shopping',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (dialogContext) => AlertDialog(
+                          title: const Text('How to use'),
+                          content: const Text(
+                            '1. Press and hold the microphone.\\n'
+                            '2. Say food names and quantities in English.\\n'
+                            '3. Release, review the words, then send them to your shopping list.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(dialogContext),
+                              child: const Text('Got it'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      icon: const Icon(Icons.help_outline_rounded),
+                    ),
+                  ],
                 ),
-                icon: const Icon(Icons.help_outline_rounded),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: TextField(
+                const SizedBox(height: 8),
+                TextField(
                   controller: _transcriptController,
                   enabled: !_processing && !_listening,
                   minLines: 1,
                   maxLines: 3,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
-                    hintText: 'Review and edit what you said…',
-                    helperText: 'Correct any words or quantities before sending.',
+                    hintText: 'Your recognized words will appear here',
+                    helperText: 'You can correct the words or quantities before sending.',
                     border: OutlineInputBorder(),
+                    isDense: true,
                     filled: true,
                     fillColor: AppColors.cream,
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                height: 56,
-                child: FilledButton(
-                  onPressed: _processing || _listening || _transcriptController.text.trim().isEmpty
-                      ? null
-                      : () => _sendToShoppingList(_transcriptController.text),
-                  child: const Icon(Icons.send_rounded),
+                const SizedBox(height: 12),
+                Center(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onLongPressStart: _available && !_processing
+                        ? (_) => _startListening()
+                        : null,
+                    onLongPressEnd: _available && !_processing
+                        ? (_) => _stopListening()
+                        : null,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(
+                        color: _listening ? AppColors.primary : AppColors.cream,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.primary, width: 2),
+                      ),
+                      child: Icon(
+                        _listening ? Icons.graphic_eq_rounded : Icons.mic_rounded,
+                        size: 34,
+                        color: _listening ? Colors.white : AppColors.primary,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Center(
-            child: GestureDetector(
-              onLongPressStart: (_) => _startListening(),
-              onLongPressEnd: (_) => _stopListening(),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 88,
-                height: 88,
-                decoration: BoxDecoration(
-                  color: _listening ? AppColors.primary : AppColors.cream,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.primary, width: 2),
+                const SizedBox(height: 6),
+                Center(
+                  child: Text(
+                    _listening
+                        ? 'Listening… release when you finish'
+                        : _available
+                            ? 'Press and hold to talk'
+                            : 'Microphone unavailable',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                  ),
                 ),
-                child: Icon(
-                  _listening ? Icons.graphic_eq_rounded : Icons.mic_rounded,
-                  size: 38,
-                  color: _listening ? Colors.white : AppColors.primary,
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _processing || _listening || _transcriptController.text.trim().isEmpty
+                        ? null
+                        : () => _sendToShoppingList(_transcriptController.text),
+                    icon: const Icon(Icons.send_rounded, size: 18),
+                    label: const Text('Add to Shopping List'),
+                  ),
                 ),
-              ),
+                if (_processing) ...[
+                  const SizedBox(height: 10),
+                  const LinearProgressIndicator(),
+                ],
+                if (_status.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(_status, style: const TextStyle(fontSize: 12)),
+                ],
+              ],
             ),
           ),
-          const SizedBox(height: 8),
-          Center(
-            child: Text(
-              _listening ? 'Listening… release when you finish' : 'Press and hold to talk',
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-          ),
-          if (_processing) const Padding(
-            padding: EdgeInsets.only(top: 12),
-            child: LinearProgressIndicator(),
-          ),
-          if (_status.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(_status, style: const TextStyle(fontSize: 13)),
-          ],
-        ],
+        ),
       ),
     );
   }
