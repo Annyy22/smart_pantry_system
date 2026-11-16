@@ -19,17 +19,26 @@ that is clearly visible. Include fresh produce, fruit, meat, seafood, eggs,
 dairy, grains, noodles, herbs, spices, sauces and packaged food when their
 contents or labels are visually identifiable.
 
-For EACH ingredient, estimate its visible quantity rather than defaulting to 1:
-- Count separate visible pieces/items (for example, 3 bananas = quantity 3,
-  2 bell peppers = quantity 2, 2 oranges = quantity 2, and 8 visible eggs = quantity 8).
-- For loose small foods, estimate the visible count when individual pieces can
-  reasonably be distinguished. For a bunch, pack, bottle or carton, use that
-  package unit when it is clearly visible.
-- Use a sensible unit such as piece, egg, bunch, bottle, pack, carton, g or kg.
-- If items overlap, are partly hidden, or a reliable count is not possible,
-  set estimated_quantity and unit to null instead of guessing. Never silently
-  replace a visible group with quantity 1.
-- Keep quantity numeric and greater than zero when supplied.
+For EACH ingredient, actively estimate the quantity visible in the photo. Quantity detection is a required part of this task:
+- Count every separately visible item, not just the ingredient type. Examples:
+  3 tomatoes = 3 pieces; 2 onions = 2 pieces; 5 bananas = 5 pieces;
+  6 eggs = 6 eggs; 4 chicken drumsticks = 4 pieces.
+- Inspect the whole image and count repeated objects carefully. Do not report
+  quantity 1 merely because there is one ingredient name or one group.
+- For loose foods, count individual pieces when distinguishable. For small
+  loose foods that cannot be counted, use g only when a defensible visual
+  estimate is possible; otherwise return null.
+- For a clearly visible bunch, bag, pack, bottle, carton or can, count packages
+  and use the matching unit (bunch, bag, pack, bottle, carton or can). If a
+  readable net-weight/volume label is visible, use that stated amount and unit.
+- Do not invent package sizes, weights, volumes, or contents from appearance.
+  Do not infer the number of items hidden inside an opaque package.
+- If exactly one separate item is clearly visible, quantity may be 1. If several
+  are visible, return their actual count. If overlap or occlusion prevents a
+  reliable count, set estimated_quantity and unit to null rather than guessing.
+- Quantity must be a positive number when supplied. Use a unit that matches
+  the counted amount (piece, egg, bunch, bag, pack, bottle, carton, can, g, kg,
+  ml or L).
 
 Do not guess hidden ingredients, kitchen tools, plates, packaging materials,
 or non-food objects. Use common English ingredient names, singular where
