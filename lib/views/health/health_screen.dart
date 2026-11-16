@@ -24,11 +24,14 @@ class _HealthScreenState extends State<HealthScreen> {
   List<DateTime> _previousDays(List<HealthRecord> records) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
+    final firstVisibleDay = today.subtract(const Duration(days: 6));
     final days = <DateTime>{};
     for (final record in records) {
       final local = record.recordedAt.toLocal();
       final day = DateTime(local.year, local.month, local.day);
-      if (day.isBefore(today)) days.add(day);
+      if (!day.isBefore(firstVisibleDay) && day.isBefore(today)) {
+        days.add(day);
+      }
     }
     return days.toList()..sort((a, b) => b.compareTo(a));
   }
@@ -119,9 +122,17 @@ class _HealthScreenState extends State<HealthScreen> {
     final connected =
         context.watch<ProfileViewModel>().profile?.healthConnectEnabled ?? false;
 
-    final records = _filtered(vm.records);
+    // Show a rolling seven-calendar-day window (today plus the previous
+    // six days). Older records remain stored and are not deleted.
+    final firstVisibleDay = DateUtils.dateOnly(DateTime.now())
+        .subtract(const Duration(days: 6));
+    final historyWindow = vm.records.where((record) {
+      final day = DateUtils.dateOnly(record.recordedAt.toLocal());
+      return !day.isBefore(firstVisibleDay);
+    }).toList(growable: false);
+    final records = _filtered(historyWindow);
     final grouped = _groupByDay(records);
-    final previousDays = _previousDays(vm.records);
+    final previousDays = _previousDays(historyWindow);
     final selectedPreviousDay = _selectedHistoryDay != null &&
             previousDays.contains(_selectedHistoryDay)
         ? _selectedHistoryDay!
@@ -630,7 +641,6 @@ class _HealthRecordTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final local = record.recordedAt.toLocal();
     return Card(
       child: ListTile(
         leading: CircleAvatar(
@@ -651,8 +661,7 @@ class _HealthRecordTile extends StatelessWidget {
             ),
           ],
         ),
-        subtitle: Text(DateFormat('d MMM yyyy').format(local)),
-        isThreeLine: true,
+        isThreeLine: false,
 
       ),
     );
