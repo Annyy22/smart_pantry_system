@@ -375,20 +375,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                               : 'Next',
                     ),
                   ),
-                  if (_step < 2)
-                    TextButton(
-                      onPressed: vm.isLoading ? null : () => _skip(profile),
-                      child: const Text('Skip for now'),
+                  TextButton(
+                    onPressed: vm.isLoading ? null : () => _skip(profile),
+                    child: const Text('Skip for now'),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 5),
+                    child: Text(
+                      'You can complete or change your profile preferences later in Profile settings.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.muted, fontSize: 12),
                     ),
-                  if (_step == 2)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 5),
-                      child: Text(
-                        'Changes can be made later in Profile settings.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: AppColors.muted, fontSize: 12),
-                      ),
-                    ),
+                  ),
                 ],
               ),
             ),
