@@ -1651,44 +1651,69 @@ class _ScanReviewSheetState extends State<_ScanReviewSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + bottomInset),
+    final media = MediaQuery.of(context);
+    final bottomInset = media.viewInsets.bottom;
+    final availableHeight = media.size.height - media.padding.top - media.padding.bottom;
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(bottom: bottomInset),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Review scanned items',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'AI identified ${widget.detected.length} ${widget.detected.length == 1 ? 'item' : 'items'}. Edit the name, quantity and unit before adding.',
-              style: const TextStyle(color: AppColors.muted),
-            ),
-            const SizedBox(height: 12),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * 0.52,
-              ),
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemCount: widget.detected.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
-                itemBuilder: (context, index) {
-                  final item = widget.detected[index];
-                  return Card(
-                    margin: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              Checkbox(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: availableHeight * 0.88),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Review scanned items',
+                        style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    Text(
+                      '${widget.detected.length} detected',
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Check the detected quantity and edit any field before saving.',
+                  style: TextStyle(color: AppColors.muted, fontSize: 11),
+                ),
+                const SizedBox(height: 10),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    itemCount: widget.detected.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 6),
+                    itemBuilder: (context, index) {
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: AppColors.paper,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.ink.withValues(alpha: .14)),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 34,
+                              child: Checkbox(
+                                visualDensity: VisualDensity.compact,
+                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                 value: _selected.contains(index),
                                 onChanged: (checked) {
                                   setState(() {
@@ -1700,95 +1725,81 @@ class _ScanReviewSheetState extends State<_ScanReviewSheet> {
                                   });
                                 },
                               ),
-                              IngredientThumbnail(
-                                name: item.name,
-                                size: 36,
-                                borderRadius: 10,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  item.packageInfo?.isNotEmpty == true
-                                      ? item.packageInfo!
-                                      : 'Detected ingredient',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.muted,
-                                    fontSize: 12,
-                                  ),
+                            ),
+                            Expanded(
+                              flex: 5,
+                              child: TextField(
+                                controller: _nameControllers[index],
+                                textCapitalization: TextCapitalization.words,
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                decoration: const InputDecoration(
+                                  labelText: 'Name',
+                                  labelStyle: TextStyle(fontSize: 11),
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                  border: OutlineInputBorder(),
                                 ),
                               ),
-                            ],
-                          ),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                flex: 5,
-                                child: TextField(
-                                  controller: _nameControllers[index],
-                                  textCapitalization: TextCapitalization.words,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Name',
-                                    isDense: true,
-                                    border: OutlineInputBorder(),
-                                  ),
+                            ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              flex: 2,
+                              child: TextField(
+                                controller: _quantityControllers[index],
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                style: const TextStyle(fontSize: 13),
+                                textAlign: TextAlign.center,
+                                decoration: const InputDecoration(
+                                  labelText: 'Qty',
+                                  labelStyle: TextStyle(fontSize: 11),
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                                  border: OutlineInputBorder(),
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                flex: 2,
-                                child: TextField(
-                                  controller: _quantityControllers[index],
-                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                  decoration: const InputDecoration(
-                                    labelText: 'Qty',
-                                    isDense: true,
-                                    border: OutlineInputBorder(),
-                                  ),
+                            ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              flex: 3,
+                              child: TextField(
+                                controller: _unitControllers[index],
+                                textCapitalization: TextCapitalization.words,
+                                style: const TextStyle(fontSize: 12),
+                                decoration: const InputDecoration(
+                                  labelText: 'Unit',
+                                  labelStyle: TextStyle(fontSize: 11),
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                                  border: OutlineInputBorder(),
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                flex: 3,
-                                child: TextField(
-                                  controller: _unitControllers[index],
-                                  textCapitalization: TextCapitalization.words,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Unit',
-                                    isDense: true,
-                                    border: OutlineInputBorder(),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _selected.isEmpty ? null : _submit,
-                icon: const Icon(Icons.add),
-                label: Text(
-                  'Add ${_selected.length} ${_selected.length == 1 ? 'item' : 'items'} to Pantry',
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
-              ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _selected.isEmpty ? null : _submit,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(
+                      'Add ${_selected.length} ${_selected.length == 1 ? 'item' : 'items'} to Pantry',
+                    ),
+                  ),
+                ),
+                Center(
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+              ],
             ),
-            Center(
-              child: TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
