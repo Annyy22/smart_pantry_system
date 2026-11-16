@@ -184,11 +184,12 @@ Deno.serve(async (req) => {
       return reply({ error: 'Photo is too large. Choose a smaller image.', code: 'IMAGE_TOO_LARGE' }, 413);
     }
 
-    // Keep recognition within the mobile request budget: one known-good Gemini
-    // model attempt, then a bounded OpenAI fallback instead of serially waiting
-    // on several Gemini model IDs that may all be unavailable.
+    // Try the configured Gemini model first, then the current stable Flash
+    // model if the configured model is unavailable or temporarily rate-limited.
+    // Keep the total provider wait bounded for the mobile client.
     const preferredModel = Deno.env.get('GEMINI_VISION_MODEL') || 'gemini-3.6-flash';
-    const attemptedModels: string[] = [preferredModel];
+    const geminiModels = [...new Set([preferredModel, 'gemini-3.8-flash'])];
+    const attemptedModels: string[] = [];
     let model = preferredModel;
     let response: Response | null = null;
     let lastNetworkError = '';
@@ -196,68 +197,78 @@ Deno.serve(async (req) => {
     let lastProviderStatus = 0;
 
     if (apiKey) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 25_000);
-      try {
-        response = await fetch(
-          'https://generativelanguage.googleapis.com/v1beta/models/' +
-            encodeURIComponent(preferredModel) + ':generateContent',
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-            signal: controller.signal,
-            body: JSON.stringify({
-              contents: [{
-                role: 'user',
-                parts: [
-                  { text: prompt },
-                  { inline_data: { mime_type: mime, data: image } },
-                ],
-              }],
-              generationConfig: {
-                temperature: 0.1,
-                responseMimeType: 'application/json',
-                responseJsonSchema: {
-                  type: 'object',
-                  properties: {
-                    ingredients: { type: 'array', items: { type: 'string' } },
-                    ingredient_details: {
-                      type: 'array',
-                      items: {
-                        type: 'object',
-                        properties: {
-                          name: { type: 'string' },
-                          category: { type: ['string', 'null'] },
-                          estimated_quantity: { type: ['number', 'null'] },
-                          unit: { type: ['string', 'null'] },
-                          package_info: { type: ['string', 'null'] },
+      for (const candidateModel of geminiModels) {
+        attemptedModels.push(candidateModel);
+        model = candidateModel;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 16_000);
+        try {
+          const candidateResponse = await fetch(
+            'https://generativelanguage.googleapis.com/v1beta/models/' +
+              encodeURIComponent(candidateModel) + ':generateContent',
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+              signal: controller.signal,
+              body: JSON.stringify({
+                contents: [{
+                  role: 'user',
+                  parts: [
+                    { text: prompt },
+                    { inline_data: { mime_type: mime, data: image } },
+                  ],
+                }],
+                generationConfig: {
+                  temperature: 0.1,
+                  responseMimeType: 'application/json',
+                  responseJsonSchema: {
+                    type: 'object',
+                    properties: {
+                      ingredients: { type: 'array', items: { type: 'string' } },
+                      ingredient_details: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          properties: {
+                            name: { type: 'string' },
+                            category: { type: ['string', 'null'] },
+                            estimated_quantity: { type: ['number', 'null'] },
+                            unit: { type: ['string', 'null'] },
+                            package_info: { type: ['string', 'null'] },
+                          },
+                          required: ['name', 'category', 'estimated_quantity', 'unit', 'package_info'],
                         },
-                        required: ['name', 'category', 'estimated_quantity', 'unit', 'package_info'],
                       },
+                      confidence: { type: 'number' },
                     },
-                    confidence: { type: 'number' },
+                    required: ['ingredients', 'ingredient_details', 'confidence'],
+                    propertyOrdering: ['ingredients', 'ingredient_details', 'confidence'],
                   },
-                  required: ['ingredients', 'ingredient_details', 'confidence'],
-                  propertyOrdering: ['ingredients', 'ingredient_details', 'confidence'],
+                  maxOutputTokens: 1024,
                 },
-                maxOutputTokens: 1024,
-              },
-            }),
-          },
-        );
-        if (!response.ok) {
-          lastProviderStatus = response.status;
-          lastProviderDetail = (await response.clone().text()).slice(0, 800);
+              }),
+            },
+          );
+          if (candidateResponse.ok) {
+            response = candidateResponse;
+            break;
+          }
+          lastProviderStatus = candidateResponse.status;
+          lastProviderDetail = (await candidateResponse.clone().text()).slice(0, 800);
+          response = candidateResponse;
+          const canTryAnotherGeminiModel = candidateResponse.status === 404 ||
+            candidateResponse.status === 429 || candidateResponse.status >= 500;
+          if (!canTryAnotherGeminiModel) break;
+        } catch (error) {
+          lastNetworkError = error instanceof Error ? error.message : String(error);
+          response = null;
+          console.warn('[recognize-ingredients] Gemini model request failed', {
+            model: candidateModel,
+            detail: lastNetworkError.slice(0, 180),
+          });
+        } finally {
+          clearTimeout(timer);
         }
-      } catch (error) {
-        lastNetworkError = error instanceof Error ? error.message : String(error);
-        response = null;
-        console.warn('[recognize-ingredients] Gemini request failed; checking OpenAI fallback', {
-          model: preferredModel,
-          detail: lastNetworkError.slice(0, 180),
-        });
-      } finally {
-        clearTimeout(timer);
       }
     }
 
@@ -348,20 +359,30 @@ Deno.serve(async (req) => {
             console.error('[recognize-ingredients] OpenAI fallback HTTP', fallbackResponse.status, detail);
             return reply({
               error: creditsExhausted
-                ? 'The OpenAI fallback API has no available credits. Restore API billing or wait for Gemini recognition to become available.'
+                ? !apiKey
+                  ? 'Gemini recognition is not configured and the OpenAI fallback has no credits. Add a valid GEMINI_API_KEY in Supabase Edge Function Secrets.'
+                  : geminiStatus === 429
+                  ? 'Gemini is rate-limited and the OpenAI fallback has no credits. Check Gemini API quota or billing, then try again.'
+                  : 'Gemini recognition is temporarily unavailable and the OpenAI fallback has no credits. Check the Gemini API key, model access and quota.'
                 : fallbackResponse.status === 401 || fallbackResponse.status === 403
                 ? 'OpenAI fallback authentication failed. Check the OPENAI_API_KEY secret.'
                 : fallbackResponse.status === 429
                 ? 'Both recognition providers are rate-limited. Please wait and try again.'
                 : 'Gemini and OpenAI recognition services are currently unavailable.',
               code: creditsExhausted
-                ? 'OPENAI_CREDITS_EXHAUSTED'
+                ? !apiKey
+                  ? 'MISSING_VISION_PROVIDER_KEYS'
+                  : geminiStatus === 429
+                  ? 'GEMINI_QUOTA_EXCEEDED'
+                  : 'GEMINI_PROVIDER_UNAVAILABLE'
                 : fallbackResponse.status === 401 || fallbackResponse.status === 403
                 ? 'OPENAI_AUTH_FAILED'
                 : fallbackResponse.status === 429
                 ? 'VISION_PROVIDERS_RATE_LIMITED'
                 : 'VISION_PROVIDERS_UNAVAILABLE',
-              retryable: !creditsExhausted && (fallbackResponse.status === 429 || fallbackResponse.status >= 500),
+              retryable: creditsExhausted
+                ? Boolean(apiKey) && geminiStatus !== 429
+                : fallbackResponse.status === 429 || fallbackResponse.status >= 500,
               geminiStatus: geminiStatus || undefined,
               openAiStatus: fallbackResponse.status,
               detail,
