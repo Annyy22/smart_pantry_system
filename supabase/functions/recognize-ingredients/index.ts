@@ -197,7 +197,7 @@ Deno.serve(async (req) => {
     // model if the configured model is unavailable or temporarily rate-limited.
     // Keep the total provider wait bounded for the mobile client.
     const preferredModel = Deno.env.get('GEMINI_VISION_MODEL') || 'gemini-3.6-flash';
-    const geminiModels = [...new Set([preferredModel, 'gemini-3.8-flash'])];
+    const geminiModels = [...new Set([preferredModel, 'gemini-3.5-flash-lite', 'gemini-3.8-flash'])];
     const attemptedModels: string[] = [];
     let model = preferredModel;
     let response: Response | null = null;
@@ -210,7 +210,7 @@ Deno.serve(async (req) => {
         attemptedModels.push(candidateModel);
         model = candidateModel;
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 16_000);
+        const timer = setTimeout(() => controller.abort(), 22_000);
         try {
           const candidateResponse = await fetch(
             'https://generativelanguage.googleapis.com/v1beta/models/' +
