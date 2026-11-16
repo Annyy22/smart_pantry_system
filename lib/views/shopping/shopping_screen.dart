@@ -289,9 +289,9 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
           child: FilledButton.tonalIcon(
             onPressed: () => _openVoiceShopping(context),
             icon: const Icon(Icons.mic_none_rounded),
-            label: const Text('Voice'),
+            label: const Text('Hold to talk'),
             style: FilledButton.styleFrom(
-              minimumSize: const Size(112, 56),
+              minimumSize: const Size(128, 56),
               shape: const StadiumBorder(),
             ),
           ),
