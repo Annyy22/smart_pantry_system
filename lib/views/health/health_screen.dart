@@ -651,9 +651,7 @@ class _HealthRecordTile extends StatelessWidget {
             ),
           ],
         ),
-        subtitle: Text(
-          '${DateFormat('d MMM yyyy').format(local)}\n${record.source == 'health_connect' ? 'Health Connect' : 'Manual entry'}',
-        ),
+        subtitle: Text(DateFormat('d MMM yyyy').format(local)),
         isThreeLine: true,
 
       ),
