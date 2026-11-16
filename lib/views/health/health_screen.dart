@@ -18,6 +18,33 @@ class HealthScreen extends StatefulWidget {
 
 class _HealthScreenState extends State<HealthScreen> {
   String _filter = 'all';
+  bool _showPreviousRecords = false;
+  DateTime? _selectedHistoryDay;
+
+  List<DateTime> _previousDays(List<HealthRecord> records) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final days = <DateTime>{};
+    for (final record in records) {
+      final local = record.recordedAt.toLocal();
+      final day = DateTime(local.year, local.month, local.day);
+      if (day.isBefore(today)) days.add(day);
+    }
+    return days.toList()..sort((a, b) => b.compareTo(a));
+  }
+
+  HealthRecord? _recordForDay(List<HealthRecord> records, String type, DateTime day) {
+    for (final record in records) {
+      final local = record.recordedAt.toLocal();
+      if (record.type == type &&
+          local.year == day.year &&
+          local.month == day.month &&
+          local.day == day.day) {
+        return record;
+      }
+    }
+    return null;
+  }
 
   Future<void> _setConnection(BuildContext context, bool enabled) async {
     final vm = context.read<HealthViewModel>();
@@ -94,10 +121,26 @@ class _HealthScreenState extends State<HealthScreen> {
 
     final records = _filtered(vm.records);
     final grouped = _groupByDay(records);
-    final steps = vm.latestToday('steps');
-    final burn = vm.latestToday('calories_burned');
-    final heart = vm.latestToday('heart_rate');
-    final sleep = vm.latestToday('sleep');
+    final previousDays = _previousDays(vm.records);
+    final selectedPreviousDay = _selectedHistoryDay != null &&
+            previousDays.contains(_selectedHistoryDay)
+        ? _selectedHistoryDay!
+        : (previousDays.isEmpty ? null : previousDays.first);
+    final summaryDay = _showPreviousRecords && selectedPreviousDay != null
+        ? selectedPreviousDay
+        : DateUtils.dateOnly(DateTime.now());
+    final steps = _showPreviousRecords
+        ? _recordForDay(vm.records, 'steps', summaryDay)
+        : vm.latestToday('steps');
+    final burn = _showPreviousRecords
+        ? _recordForDay(vm.records, 'calories_burned', summaryDay)
+        : vm.latestToday('calories_burned');
+    final heart = _showPreviousRecords
+        ? _recordForDay(vm.records, 'heart_rate', summaryDay)
+        : vm.latestToday('heart_rate');
+    final sleep = _showPreviousRecords
+        ? _recordForDay(vm.records, 'sleep', summaryDay)
+        : vm.latestToday('sleep');
 
     return Scaffold(
       appBar: widget.showAppBar
@@ -128,45 +171,67 @@ class _HealthScreenState extends State<HealthScreen> {
                 onDisconnect: () => _setConnection(context, false),
               ),
               const SizedBox(height: 18),
-              const SectionTitle('Today'),
-              const SizedBox(height: 4),
-              const SizedBox(height: 10),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 1.65,
+              Wrap(
+                spacing: 8,
                 children: [
-                  _MetricCard(
-                    icon: Icons.directions_walk,
-                    label: 'Steps',
-                    record: steps,
-                    accent: AppColors.amber,
+                  ChoiceChip(
+                    label: const Text('Today'),
+                    selected: !_showPreviousRecords,
+                    onSelected: (_) => setState(() => _showPreviousRecords = false),
                   ),
-                  _MetricCard(
-                    icon: Icons.local_fire_department,
-                    label: 'Daily Burn',
-                    record: burn,
-                    accent: AppColors.primary,
-                  ),
-                  _MetricCard(
-                    icon: Icons.favorite,
-                    label: 'Heart Rate',
-                    record: heart,
-                    accent: AppColors.red,
-                  ),
-                  _MetricCard(
-                    icon: Icons.bedtime,
-                    label: 'Sleep',
-                    record: sleep,
-                    accent: AppColors.green,
+                  ChoiceChip(
+                    label: const Text('Previous Records'),
+                    selected: _showPreviousRecords,
+                    onSelected: (_) => setState(() {
+                      _showPreviousRecords = true;
+                      _selectedHistoryDay = previousDays.isEmpty ? null : previousDays.first;
+                    }),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
-              _SevenDayTrend(records: vm.records),
+              const SizedBox(height: 14),
+              if (_showPreviousRecords) ...[
+                const SectionTitle('Previous Health Summary'),
+                const SizedBox(height: 10),
+                if (previousDays.isEmpty)
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Text('No previous health summaries are available yet. Your saved daily records will appear here.'),
+                    ),
+                  )
+                else ...[
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: previousDays.map((day) {
+                        final selected = day == summaryDay;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(DateFormat('d MMM yyyy').format(day)),
+                            selected: selected,
+                            onSelected: (_) => setState(() => _selectedHistoryDay = day),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    DateFormat('EEEE, d MMMM yyyy').format(summaryDay),
+                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted),
+                  ),
+                  const SizedBox(height: 10),
+                  _HealthSummaryGrid(steps: steps, burn: burn, heart: heart, sleep: sleep),
+                ],
+              ] else ...[
+                const SectionTitle('Today'),
+                const SizedBox(height: 10),
+                _HealthSummaryGrid(steps: steps, burn: burn, heart: heart, sleep: sleep),
+                const SizedBox(height: 18),
+                _SevenDayTrend(records: vm.records),
+              ],
               const SizedBox(height: 22),
               Row(
                 children: [
@@ -367,6 +432,56 @@ class _ConnectedCard extends StatelessWidget {
       );
 }
 
+class _HealthSummaryGrid extends StatelessWidget {
+  const _HealthSummaryGrid({
+    required this.steps,
+    required this.burn,
+    required this.heart,
+    required this.sleep,
+  });
+
+  final HealthRecord? steps;
+  final HealthRecord? burn;
+  final HealthRecord? heart;
+  final HealthRecord? sleep;
+
+  @override
+  Widget build(BuildContext context) => GridView.count(
+        crossAxisCount: 2,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 1.65,
+        children: [
+          _MetricCard(
+            icon: Icons.directions_walk,
+            label: 'Steps',
+            record: steps,
+            accent: AppColors.amber,
+          ),
+          _MetricCard(
+            icon: Icons.local_fire_department,
+            label: 'Daily Burn',
+            record: burn,
+            accent: AppColors.primary,
+          ),
+          _MetricCard(
+            icon: Icons.favorite,
+            label: 'Heart Rate',
+            record: heart,
+            accent: AppColors.red,
+          ),
+          _MetricCard(
+            icon: Icons.bedtime,
+            label: 'Sleep',
+            record: sleep,
+            accent: AppColors.green,
+          ),
+        ],
+      );
+}
+
 class _MetricCard extends StatelessWidget {
   const _MetricCard({
     required this.icon,
@@ -516,17 +631,6 @@ class _HealthRecordTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final local = record.recordedAt.toLocal();
-    final rawSources = record.metadata['source_names'];
-    final sourceNames = rawSources is List
-        ? rawSources.map((value) => value.toString()).where((value) => value.isNotEmpty).toList()
-        : <String>[];
-    final sourceDetail = sourceNames.isEmpty
-        ? ''
-        : ' • From: ${sourceNames.join(', ')}';
-    final sampleCount = record.metadata['sample_count'];
-    final sampleDetail = sampleCount is num && sampleCount > 0
-        ? ' • ${sampleCount} samples'
-        : '';
     return Card(
       child: ListTile(
         leading: CircleAvatar(
@@ -548,7 +652,7 @@ class _HealthRecordTile extends StatelessWidget {
           ],
         ),
         subtitle: Text(
-          '${DateFormat('d MMM yyyy').format(local)}\n${record.source == 'health_connect' ? 'Health Connect' : 'Manual entry'}$sourceDetail$sampleDetail',
+          '${DateFormat('d MMM yyyy').format(local)}\n${record.source == 'health_connect' ? 'Health Connect' : 'Manual entry'}',
         ),
         isThreeLine: true,
 
