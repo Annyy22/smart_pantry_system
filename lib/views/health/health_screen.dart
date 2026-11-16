@@ -23,13 +23,13 @@ class _HealthScreenState extends State<HealthScreen> {
 
   List<DateTime> _previousDays(List<HealthRecord> records) {
     final now = DateTime.now();
+    final cutoff = now.subtract(const Duration(days: 7));
     final today = DateTime(now.year, now.month, now.day);
-    final firstVisibleDay = today.subtract(const Duration(days: 6));
     final days = <DateTime>{};
     for (final record in records) {
       final local = record.recordedAt.toLocal();
       final day = DateTime(local.year, local.month, local.day);
-      if (!day.isBefore(firstVisibleDay) && day.isBefore(today)) {
+      if (record.recordedAt.isAfter(cutoff) && day.isBefore(today)) {
         days.add(day);
       }
     }
@@ -122,14 +122,13 @@ class _HealthScreenState extends State<HealthScreen> {
     final connected =
         context.watch<ProfileViewModel>().profile?.healthConnectEnabled ?? false;
 
-    // Show a rolling seven-calendar-day window (today plus the previous
-    // six days). Older records remain stored and are not deleted.
-    final firstVisibleDay = DateUtils.dateOnly(DateTime.now())
-        .subtract(const Duration(days: 6));
-    final historyWindow = vm.records.where((record) {
-      final day = DateUtils.dateOnly(record.recordedAt.toLocal());
-      return !day.isBefore(firstVisibleDay);
-    }).toList(growable: false);
+    // Show only the most recent 168 hours. Older records remain stored but
+    // are excluded from every visible health-history section.
+    final historyCutoff = DateTime.now().subtract(const Duration(days: 7));
+    final historyWindow = vm.records
+        .where((record) => record.recordedAt.isAfter(historyCutoff))
+        .toList(growable: false)
+      ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
     final records = _filtered(historyWindow);
     final grouped = _groupByDay(records);
     final previousDays = _previousDays(historyWindow);
@@ -177,7 +176,7 @@ class _HealthScreenState extends State<HealthScreen> {
             else ...[
               _ConnectedCard(
                 loading: vm.isLoading,
-                lastRecord: vm.records.isEmpty ? null : vm.records.first,
+                lastRecord: historyWindow.isEmpty ? null : historyWindow.first,
                 onSync: () => _sync(context),
                 onDisconnect: () => _setConnection(context, false),
               ),
@@ -241,14 +240,14 @@ class _HealthScreenState extends State<HealthScreen> {
                 const SizedBox(height: 10),
                 _HealthSummaryGrid(steps: steps, burn: burn, heart: heart, sleep: sleep),
                 const SizedBox(height: 18),
-                _SevenDayTrend(records: vm.records),
+                _SevenDayTrend(records: historyWindow),
               ],
               const SizedBox(height: 22),
               Row(
                 children: [
                   const Expanded(child: SectionTitle('Health History')),
                   Text(
-                    '${vm.records.length} records',
+                    '${records.length} records',
                     style: const TextStyle(
                       color: AppColors.muted,
                       fontWeight: FontWeight.w700,
