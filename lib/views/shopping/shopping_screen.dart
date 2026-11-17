@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -62,6 +63,105 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
         child: const VoiceShoppingSheet(),
       ),
     );
+  }
+
+  Future<void> _addFromPhoto(BuildContext context) async {
+    final image = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 80,
+      requestFullMetadata: false,
+    );
+    if (image == null || !context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final bytes = await image.readAsBytes();
+      if (bytes.isEmpty) throw Exception('The photo is empty. Please try again.');
+      if (bytes.length > 8 * 1024 * 1024) {
+        throw Exception('The photo is too large. Please take another photo.');
+      }
+      final mimeType = image.mimeType ??
+          switch (image.name.split('.').last.toLowerCase()) {
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            'heic' || 'heif' => 'image/heic',
+            _ => 'image/jpeg',
+          };
+      final pantry = context.read<PantryViewModel>();
+      final detected = await pantry.recognize(bytes, mimeType);
+      if (!context.mounted) return;
+      if (detected == null || detected.isEmpty) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(pantry.error ?? 'No food ingredients were recognised.')),
+        );
+        return;
+      }
+
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Add detected ingredients?'),
+          content: SizedBox(
+            width: 360,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Review the ingredients and estimated quantities:'),
+                  const SizedBox(height: 10),
+                  ...detected.map((item) {
+                    final quantity = item.estimatedQuantity ?? 1;
+                    final amount = quantity == quantity.roundToDouble()
+                        ? quantity.toInt().toString()
+                        : quantity.toString();
+                    return ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.restaurant_outlined),
+                      title: Text(item.name),
+                      subtitle: Text('$amount ${item.unit?.trim().isNotEmpty == true ? item.unit : 'item'}'),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Add to list'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+
+      final shopping = context.read<ShoppingViewModel>();
+      var added = 0;
+      for (final item in detected) {
+        final quantity = item.estimatedQuantity ?? 1;
+        final unit = item.unit?.trim().isNotEmpty == true ? item.unit!.trim() : 'item';
+        if (await shopping.add(item.name, quantity, unit)) added++;
+      }
+      if (context.mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('$added ${added == 1 ? 'ingredient' : 'ingredients'} added to Shopping List.')),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('Could not add ingredients from photo: $error')),
+        );
+      }
+    }
   }
 
   Future<void> _reviewPurchasedItems(BuildContext context) async {
@@ -304,6 +404,16 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
             onPressed: () => _openEditor(context),
             icon: const Icon(Icons.add),
             label: const Text('Add item'),
+          ),
+        ),
+        Positioned(
+          right: 158,
+          bottom: 22,
+          child: FloatingActionButton.small(
+            heroTag: 'shopping-photo-add',
+            tooltip: 'Add from photo',
+            onPressed: () => _addFromPhoto(context),
+            child: const Icon(Icons.camera_alt_outlined),
           ),
         ),
       ],
