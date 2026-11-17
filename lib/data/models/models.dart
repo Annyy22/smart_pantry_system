@@ -123,7 +123,8 @@ bool _bool(dynamic value, {bool defaultValue = false}) {
 
 String _string(dynamic value, {String defaultValue = ''}) {
   if (value == null) return defaultValue;
-  return value.toString();
+  final str = value.toString().trim();
+  return str.isEmpty ? defaultValue : str;
 }
 
 DateTime? _date(dynamic value) {
@@ -288,13 +289,13 @@ class Profile {
         'disliked_foods': dislikedFoods,
         'allergies': allergies,
         'dietary_restrictions': dietaryRestrictions,
-        'dietary_lifestyle': dietaryLifestyle,
+        'dietary_lifestyle': dietaryLifestyle.trim().isEmpty ? 'omnivore' : dietaryLifestyle,
         'preferred_cuisines': preferredCuisines,
         'preferred_meal_types': preferredMealTypes,
-        'health_goal': healthGoal,
-        'spice_level': spiceLevel,
-        'oil_level': oilLevel,
-        'salt_level': saltLevel,
+        'health_goal': healthGoal.trim().isEmpty ? 'maintenance' : healthGoal,
+        'spice_level': spiceLevel.trim().isEmpty ? 'medium' : spiceLevel,
+        'oil_level': oilLevel.trim().isEmpty ? 'medium' : oilLevel,
+        'salt_level': saltLevel.trim().isEmpty ? 'medium' : saltLevel,
         'expiry_warning_days': expiryWarningDays,
         'notification_enabled': notificationEnabled,
         'health_connect_enabled': healthConnectEnabled,
