@@ -1383,30 +1383,47 @@ class _ShoppingItemEditorState extends State<_ShoppingItemEditor> {
               ],
             ),
             const SizedBox(height: 18),
-            TextFormField(
-              controller: _name,
-              decoration: const InputDecoration(labelText: 'Item name'),
-              validator: (v) => v?.trim().isEmpty == true ? 'Required' : null,
-            ),
-            const SizedBox(height: 12),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
+                  flex: 5,
+                  child: TextFormField(
+                    controller: _name,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Ingredient name',
+                      isDense: true,
+                    ),
+                    validator: (v) =>
+                        v?.trim().isEmpty == true ? 'Required' : null,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
                   child: TextFormField(
                     controller: _quantity,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    decoration: const InputDecoration(labelText: 'Quantity'),
+                    decoration: const InputDecoration(
+                      labelText: 'Qty',
+                      isDense: true,
+                    ),
                     validator: (v) =>
                         (double.tryParse(v ?? '') ?? 0) <= 0 ? 'Invalid' : null,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
+                  flex: 2,
                   child: TextFormField(
                     controller: _unit,
-                    decoration: const InputDecoration(labelText: 'Unit'),
+                    decoration: const InputDecoration(
+                      labelText: 'Unit',
+                      isDense: true,
+                    ),
                     validator: (v) =>
                         v?.trim().isEmpty == true ? 'Required' : null,
                   ),
