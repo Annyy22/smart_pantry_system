@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -888,22 +887,6 @@ class _PantryTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: AppColors.muted, fontSize: 12),
                       ),
-                      if (item.purchaseDate != null)
-                        Text(
-                          'Purchased ${DateFormat('d MMM yyyy').format(item.purchaseDate!.toLocal())}',
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 10,
-                          ),
-                        ),
-                      if (item.expiryDate != null)
-                        Text(
-                          'Expires ${DateFormat('d MMM yyyy').format(item.expiryDate!.toLocal())}',
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 10,
-                          ),
-                        ),
                       const SizedBox(height: 4),
                       Text(
                         label,
