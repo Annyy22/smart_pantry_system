@@ -89,7 +89,6 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
             'heic' || 'heif' => 'image/heic',
             _ => 'image/jpeg',
           };
-      final pantry = context.read<PantryViewModel>();
       var loadingVisible = true;
       showDialog<void>(
         context: context,
@@ -121,32 +120,13 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
 
       final shopping = context.read<ShoppingViewModel>();
       var added = 0;
-      var pantryAdded = 0;
       for (final draft in reviewed) {
         final quantity = double.parse(draft.quantity);
         if (await shopping.add(draft.name, quantity, draft.unit)) added++;
-        if (draft.addToPantry) {
-          final saved = await pantry.save(
-            PantryItem(
-              id: 'new',
-              name: draft.name,
-              quantity: quantity,
-              unit: draft.unit,
-              purchaseDate: DateTime.now(),
-              source: 'ai_scan',
-              remark: 'AI scan from shopping-list photo. Verify the package expiry date.',
-            ),
-            isNew: true,
-          );
-          if (saved) pantryAdded++;
-        }
-      }
-      if (pantryAdded > 0 && context.mounted) {
-        context.read<RecipeViewModel>().refreshRecommendations();
       }
       if (context.mounted) {
         messenger.showSnackBar(
-          SnackBar(content: Text('$added ${added == 1 ? 'ingredient' : 'ingredients'} added to Shopping List.${pantryAdded > 0 ? ' $pantryAdded also added to Pantry.' : ''}')),
+          SnackBar(content: Text('$added ${added == 1 ? 'ingredient' : 'ingredients'} added to Shopping List.')),
         );
       }
     } catch (error) {
@@ -451,13 +431,11 @@ class _ShoppingPhotoDraft {
     required this.name,
     required this.quantity,
     required this.unit,
-    required this.addToPantry,
   });
 
   String name;
   String quantity;
   String unit;
-  bool addToPantry;
 }
 
 class _ShoppingPhotoReviewDialog extends StatefulWidget {
@@ -474,7 +452,6 @@ class _ShoppingPhotoReviewDialogState extends State<_ShoppingPhotoReviewDialog> 
   late final List<TextEditingController> _quantities;
   late final List<TextEditingController> _units;
   late final List<bool> _selected;
-  late final List<bool> _toPantry;
 
   @override
   void initState() {
@@ -487,7 +464,6 @@ class _ShoppingPhotoReviewDialogState extends State<_ShoppingPhotoReviewDialog> 
       text: e.unit?.trim().isNotEmpty == true ? e.unit!.trim() : 'item',
     )).toList();
     _selected = List<bool>.filled(widget.detected.length, true);
-    _toPantry = List<bool>.filled(widget.detected.length, false);
   }
 
   @override
@@ -515,7 +491,6 @@ class _ShoppingPhotoReviewDialogState extends State<_ShoppingPhotoReviewDialog> 
         name: name,
         quantity: quantity.toString(),
         unit: unit,
-        addToPantry: _toPantry[i],
       ));
     }
     if (drafts.isEmpty) {
@@ -538,7 +513,7 @@ class _ShoppingPhotoReviewDialogState extends State<_ShoppingPhotoReviewDialog> 
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Select the ingredients to add to your Shopping List. You can also choose which selected items to add to Pantry.',
+                const Text('Select the ingredients to add to your Shopping List.',
                     style: TextStyle(color: AppColors.muted, fontSize: 12)),
                 const SizedBox(height: 8),
                 Align(
@@ -608,15 +583,6 @@ class _ShoppingPhotoReviewDialogState extends State<_ShoppingPhotoReviewDialog> 
                               ),
                             ),
                           ],
-                        ),
-                        CheckboxListTile(
-                          contentPadding: const EdgeInsets.only(left: 36),
-                          dense: true,
-                          visualDensity: VisualDensity.compact,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          value: _toPantry[i],
-                          onChanged: (value) => setState(() => _toPantry[i] = value ?? false),
-                          title: const Text('Also add this item to Pantry', style: TextStyle(fontSize: 12)),
                         ),
                         const Divider(height: 1),
                       ],
