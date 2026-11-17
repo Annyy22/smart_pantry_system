@@ -190,8 +190,14 @@ class Profile {
     final preferences = rawPreferences is Map
         ? Map<String, dynamic>.from(rawPreferences)
         : <String, dynamic>{};
+    // Retain an explicit nested value if the two stored flags disagree.
+    // This prevents an incomplete profile marked false in preferences from
+    // being treated as complete solely because the top-level column is true.
     if (json['onboarding_completed'] != null) {
-      preferences['onboarding_completed'] = json['onboarding_completed'];
+      preferences.putIfAbsent(
+        'onboarding_completed',
+        () => json['onboarding_completed'],
+      );
     }
     return Profile(
       id: _string(json['id']),
