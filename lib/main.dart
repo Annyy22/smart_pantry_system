@@ -155,7 +155,10 @@ class _SignedInGateState extends State<_SignedInGate> {
   Future<bool> _checkOnboarding() async {
     final repo = context.read<SmartPantryRepository>();
     try {
-      final profile = await repo.getProfile();
+      // Always read the signed-in user's profile from Supabase. The
+      // repository is app-scoped and may otherwise hold a profile cached
+      // from a previous account session.
+      final profile = await repo.getProfile(forceRefresh: true);
       return profile.onboardingCompleted;
     } catch (_) {
       return repo.isOnboardingComplete();
