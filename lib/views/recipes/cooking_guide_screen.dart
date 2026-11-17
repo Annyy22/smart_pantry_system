@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -22,6 +23,8 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   int _step = 0;
+  Timer? _stepTimer;
+  int _remainingSeconds = 0;
 
   CulinaryStepPlan _planForStep(int index) => CulinaryTutorialDirector.plan(
     recipe: widget.recipe,
@@ -39,15 +42,38 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
     )..repeat();
   }
 
+  void _startStepTimer(int minutes) {
+    _stepTimer?.cancel();
+    setState(() => _remainingSeconds = minutes * 60);
+    _stepTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_remainingSeconds <= 1) {
+        timer.cancel();
+        setState(() => _remainingSeconds = 0);
+        if (_step < widget.recipe.instructions.length - 1) {
+          _goTo(_step + 1);
+        }
+        return;
+      }
+      setState(() => _remainingSeconds--);
+    });
+  }
+
   @override
   void dispose() {
+    _stepTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
   void _goTo(int index) {
     if (widget.recipe.instructions.isEmpty) return;
+    _stepTimer?.cancel();
     setState(() {
+      _remainingSeconds = 0;
       _step = index.clamp(0, widget.recipe.instructions.length - 1).toInt();
     });
     _controller
@@ -96,6 +122,32 @@ class _CookingGuideScreenState extends State<CookingGuideScreen>
                         ),
                       ),
                       const Spacer(),
+                      PopupMenuButton<int>(
+                        tooltip: 'Set step timer',
+                        onSelected: _startStepTimer,
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(value: 1, child: Text('1 minute')),
+                          PopupMenuItem(value: 5, child: Text('5 minutes')),
+                          PopupMenuItem(value: 10, child: Text('10 minutes')),
+                          PopupMenuItem(value: 20, child: Text('20 minutes')),
+                        ],
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.timer_outlined, size: 20),
+                              const SizedBox(width: 5),
+                              Text(
+                                _remainingSeconds > 0
+                                    ? '${(_remainingSeconds ~/ 60).toString().padLeft(2, '0')}:${(_remainingSeconds % 60).toString().padLeft(2, '0')}'
+                                    : 'Timer',
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                       IconButton(
                         tooltip: 'Replay animation',
                         onPressed: () {
