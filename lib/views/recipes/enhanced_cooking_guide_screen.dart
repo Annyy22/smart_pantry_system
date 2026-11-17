@@ -30,6 +30,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   bool _isRefreshing = false;
   Timer? _stepTimer;
   int _remainingSeconds = 0;
+  // Each cooking step keeps its own selected timer duration (in minutes).
+  final Map<int, int> _stepDurations = <int, int>{};
 
   @override
   void initState() {
@@ -38,7 +40,13 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   }
 
   void _startStepTimer(int minutes) {
+    _stepDurations[_step] = minutes;
+    _runCurrentStepTimer(minutes);
+  }
+
+  void _runCurrentStepTimer(int minutes) {
     _stepTimer?.cancel();
+    if (!mounted) return;
     setState(() => _remainingSeconds = minutes * 60);
     _stepTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
@@ -89,10 +97,18 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   void _goTo(int index) {
     if (_recipe.instructions.isEmpty) return;
     _stepTimer?.cancel();
+    final nextStep = index.clamp(0, _recipe.instructions.length - 1).toInt();
     setState(() {
       _remainingSeconds = 0;
-      _step = index.clamp(0, _recipe.instructions.length - 1).toInt();
+      _step = nextStep;
     });
+
+    // Each step has an independent countdown. Re-entering a configured step
+    // restarts that step's own duration instead of reusing another step's time.
+    final savedMinutes = _stepDurations[nextStep];
+    if (savedMinutes != null) {
+      _runCurrentStepTimer(savedMinutes);
+    }
   }
 
   bool _stepMentionsIngredient(String instruction, String rawName) {
