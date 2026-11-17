@@ -473,6 +473,7 @@ class _ShoppingPhotoReviewDialogState extends State<_ShoppingPhotoReviewDialog> 
   late final List<TextEditingController> _names;
   late final List<TextEditingController> _quantities;
   late final List<TextEditingController> _units;
+  late final List<bool> _selected;
   late final List<bool> _toPantry;
 
   @override
@@ -485,6 +486,7 @@ class _ShoppingPhotoReviewDialogState extends State<_ShoppingPhotoReviewDialog> 
     _units = widget.detected.map((e) => TextEditingController(
       text: e.unit?.trim().isNotEmpty == true ? e.unit!.trim() : 'item',
     )).toList();
+    _selected = List<bool>.filled(widget.detected.length, true);
     _toPantry = List<bool>.filled(widget.detected.length, false);
   }
 
@@ -499,6 +501,7 @@ class _ShoppingPhotoReviewDialogState extends State<_ShoppingPhotoReviewDialog> 
   void _submit() {
     final drafts = <_ShoppingPhotoDraft>[];
     for (var i = 0; i < widget.detected.length; i++) {
+      if (!_selected[i]) continue;
       final name = _names[i].text.trim();
       final quantity = double.tryParse(_quantities[i].text.trim());
       final unit = _units[i].text.trim();
@@ -515,6 +518,12 @@ class _ShoppingPhotoReviewDialogState extends State<_ShoppingPhotoReviewDialog> 
         addToPantry: _toPantry[i],
       ));
     }
+    if (drafts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Select at least one ingredient.')),
+      );
+      return;
+    }
     Navigator.pop(context, drafts);
   }
 
@@ -529,46 +538,81 @@ class _ShoppingPhotoReviewDialogState extends State<_ShoppingPhotoReviewDialog> 
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Edit the name and quantity. Choose which items should also be added to Pantry.',
+                const Text('Select the ingredients to add to your Shopping List. You can also choose which selected items to add to Pantry.',
                     style: TextStyle(color: AppColors.muted, fontSize: 12)),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () => setState(() {
+                      final selectAll = !_selected.every((selected) => selected);
+                      for (var i = 0; i < _selected.length; i++) {
+                        _selected[i] = selectAll;
+                      }
+                    }),
+                    icon: Icon(
+                      _selected.every((selected) => selected)
+                          ? Icons.deselect
+                          : Icons.select_all,
+                    ),
+                    label: Text(
+                      _selected.every((selected) => selected)
+                          ? 'Clear all'
+                          : 'Select all',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
                 for (var i = 0; i < widget.detected.length; i++)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.only(bottom: 8),
                     child: Column(
                       children: [
                         Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
+                            SizedBox(
+                              width: 36,
+                              child: Checkbox(
+                                value: _selected[i],
+                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                onChanged: (value) => setState(
+                                  () => _selected[i] = value ?? false,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
                             Expanded(
                               flex: 5,
                               child: TextField(
                                 controller: _names[i],
                                 textCapitalization: TextCapitalization.words,
-                                decoration: const InputDecoration(labelText: 'Ingredient name', isDense: true),
+                                decoration: const InputDecoration(labelText: 'Ingredient name', isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10)),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
                             Expanded(
                               flex: 2,
                               child: TextField(
                                 controller: _quantities[i],
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                decoration: const InputDecoration(labelText: 'Qty', isDense: true),
+                                decoration: const InputDecoration(labelText: 'Qty', isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10)),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
                             Expanded(
                               flex: 2,
                               child: TextField(
                                 controller: _units[i],
-                                decoration: const InputDecoration(labelText: 'Unit', isDense: true),
+                                decoration: const InputDecoration(labelText: 'Unit', isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10)),
                               ),
                             ),
                           ],
                         ),
                         CheckboxListTile(
-                          contentPadding: EdgeInsets.zero,
+                          contentPadding: const EdgeInsets.only(left: 36),
                           dense: true,
+                          visualDensity: VisualDensity.compact,
                           controlAffinity: ListTileControlAffinity.leading,
                           value: _toPantry[i],
                           onChanged: (value) => setState(() => _toPantry[i] = value ?? false),
