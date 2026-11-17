@@ -252,7 +252,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 110),
+              padding: const EdgeInsets.only(bottom: 20),
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
@@ -426,7 +426,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         ],
       ),
       bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+        minimum: const EdgeInsets.fromLTRB(18, 4, 18, 8),
         child: SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
