@@ -76,6 +76,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
     if (image == null || !context.mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
+    final pantry = context.read<PantryViewModel>();
     try {
       final bytes = await image.readAsBytes();
       if (bytes.isEmpty) throw Exception('The photo is empty. Please try again.');
