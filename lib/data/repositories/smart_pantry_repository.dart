@@ -168,16 +168,21 @@ class SmartPantryRepository {
 
   Future<bool> isOnboardingComplete() async {
     try {
-      if (_cachedProfile != null) {
-        return _cachedProfile!.onboardingCompleted;
-      }
+      // Do not use the app-wide profile cache here: it may belong to a
+      // different account after sign-out/sign-in. Prefer an explicit nested
+      // value when present, otherwise fall back to the dedicated column.
       final row = await _client
           .from('profiles')
-          .select('onboarding_completed')
+          .select('onboarding_completed, preferences')
           .eq('id', _userId)
           .maybeSingle();
       if (row == null) return false;
-      return (row['onboarding_completed'] ?? false) as bool;
+      final preferences = row['preferences'];
+      if (preferences is Map &&
+          preferences.containsKey('onboarding_completed')) {
+        return preferences['onboarding_completed'] == true;
+      }
+      return row['onboarding_completed'] == true;
     } catch (_) {
       return false;
     }
