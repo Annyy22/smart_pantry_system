@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -1125,16 +1126,10 @@ class _PantryItemFormState extends State<PantryItemForm> {
       initialDate: initial,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 3650)),
+      helpText: expiry ? 'Select expiry date' : 'Select purchase date',
     );
     if (date == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-      helpText: expiry ? 'Choose expiry time' : 'Choose purchase time',
-    );
-    if (time == null) return;
-    final value =
-        DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    final value = DateTime(date.year, date.month, date.day);
     setState(() {
       if (expiry) {
         // A manually selected package expiry date is authoritative.
@@ -1199,14 +1194,14 @@ class _PantryItemFormState extends State<PantryItemForm> {
                   label: 'Purchased',
                   value: item.purchaseDate == null
                       ? 'Not set'
-                      : DateFormat('d MMM yyyy, h:mm a')
+                      : DateFormat('d MMM yyyy')
                           .format(item.purchaseDate!.toLocal()),
                 ),
                 _ReviewRow(
                   label: 'Expiry',
                   value: item.expiryDate == null
                       ? 'Not set'
-                      : DateFormat('d MMM yyyy, h:mm a')
+                      : DateFormat('d MMM yyyy')
                           .format(item.expiryDate!.toLocal()),
                 ),
               ],
@@ -1362,7 +1357,7 @@ class _PantryItemFormState extends State<PantryItemForm> {
               ),
               const SizedBox(height: 14),
               _DateTimeField(
-                label: 'Purchase date & time',
+                label: 'Purchase date',
                 value: _purchaseDate,
                 icon: Icons.shopping_bag_outlined,
                 onTap: () => _chooseDateTime(false),
@@ -1507,7 +1502,7 @@ class _DateTimeField extends StatelessWidget {
                   Text(
                     value == null
                         ? 'Not set'
-                        : DateFormat('d MMM yyyy, h:mm a')
+                        : DateFormat('d MMM yyyy')
                             .format(value!.toLocal()),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
