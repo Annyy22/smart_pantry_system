@@ -1,4 +1,6 @@
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -26,6 +28,8 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
   int _step = 0;
   late Recipe _recipe;
   bool _isRefreshing = false;
+  Timer? _stepTimer;
+  int _remainingSeconds = 0;
 
   @override
   void initState() {
@@ -33,8 +37,29 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
     _recipe = widget.recipe;
   }
 
+  void _startStepTimer(int minutes) {
+    _stepTimer?.cancel();
+    setState(() => _remainingSeconds = minutes * 60);
+    _stepTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_remainingSeconds <= 1) {
+        timer.cancel();
+        setState(() => _remainingSeconds = 0);
+        if (_step < _recipe.instructions.length - 1) {
+          _goTo(_step + 1);
+        }
+        return;
+      }
+      setState(() => _remainingSeconds--);
+    });
+  }
+
   @override
   void dispose() {
+    _stepTimer?.cancel();
     super.dispose();
   }
 
@@ -63,7 +88,9 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
 
   void _goTo(int index) {
     if (_recipe.instructions.isEmpty) return;
+    _stepTimer?.cancel();
     setState(() {
+      _remainingSeconds = 0;
       _step = index.clamp(0, _recipe.instructions.length - 1).toInt();
     });
   }
@@ -251,6 +278,32 @@ class _EnhancedCookingGuideScreenState extends State<EnhancedCookingGuideScreen>
           style: const TextStyle(color: Color(0xFF43251F), fontWeight: FontWeight.w900),
         ),
         actions: [
+          PopupMenuButton<int>(
+            tooltip: 'Set step timer',
+            onSelected: _startStepTimer,
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 1, child: Text('1 minute')),
+              PopupMenuItem(value: 5, child: Text('5 minutes')),
+              PopupMenuItem(value: 10, child: Text('10 minutes')),
+              PopupMenuItem(value: 20, child: Text('20 minutes')),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.timer_outlined),
+                  const SizedBox(width: 4),
+                  Text(
+                    _remainingSeconds > 0
+                        ? '${(_remainingSeconds ~/ 60).toString().padLeft(2, '0')}:${(_remainingSeconds % 60).toString().padLeft(2, '0')}'
+                        : 'Timer',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+          ),
           IconButton(
             tooltip: 'Refresh recipe from Supabase',
             onPressed: _isRefreshing ? null : _refreshRecipeFromSupabase,
