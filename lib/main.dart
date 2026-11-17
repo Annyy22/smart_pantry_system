@@ -158,7 +158,7 @@ class _SignedInGateState extends State<_SignedInGate> {
       // Always read the signed-in user's profile from Supabase. The
       // repository is app-scoped and may otherwise hold a profile cached
       // from a previous account session.
-      final profile = await repo.getProfile(forceRefresh: true);
+      final profile = await repo.getProfile(true);
       return profile.onboardingCompleted;
     } catch (_) {
       return repo.isOnboardingComplete();
