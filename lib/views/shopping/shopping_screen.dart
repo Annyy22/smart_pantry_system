@@ -146,7 +146,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
       }
       if (context.mounted) {
         messenger.showSnackBar(
-          SnackBar(content: Text('$added ${added == 1 ? 'ingredient' : 'ingredients'} added to Shopping List.')),
+          SnackBar(content: Text('$added ${added == 1 ? 'ingredient' : 'ingredients'} added to Shopping List.${pantryAdded > 0 ? ' $pantryAdded also added to Pantry.' : ''}')),
         );
       }
     } catch (error) {
