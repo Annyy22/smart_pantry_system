@@ -587,6 +587,7 @@ class _ShoppingPhotoReviewDialogState extends State<_ShoppingPhotoReviewDialog> 
           FilledButton(onPressed: _submit, child: const Text('Add selected items')),
         ],
       );
+}
 
 class _ShoppingEmptyState extends StatelessWidget {
   const _ShoppingEmptyState();
