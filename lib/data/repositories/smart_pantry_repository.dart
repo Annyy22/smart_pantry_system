@@ -93,6 +93,12 @@ class SmartPantryRepository {
             'id': _userId,
             'display_name': metadata['display_name'] ?? '',
             'username': metadata['display_name'] ?? '',
+            'onboarding_completed': false,
+            'preferences': {
+              'goals': <String>[],
+              'daily_meal_reminders': true,
+              'onboarding_completed': false,
+            },
           })
           .select()
           .single();
@@ -179,6 +185,12 @@ class SmartPantryRepository {
 
   Future<Profile> completeOnboarding(Profile profile) async {
     final values = profile.toJson();
+    final preferences = Map<String, dynamic>.from(
+      values['preferences'] as Map<String, dynamic>? ?? const {},
+    );
+    // Keep both persisted onboarding flags synchronized after setup or skip.
+    preferences['onboarding_completed'] = true;
+    values['preferences'] = preferences;
     values['onboarding_completed'] = true;
     final result = await _client
         .from('profiles')
