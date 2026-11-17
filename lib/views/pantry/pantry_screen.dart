@@ -364,7 +364,21 @@ class _PantryScreenState extends State<PantryScreen> {
             _ => 'image/jpeg',
           };
 
-      final recognized = await vm.recognize(bytes, mimeType);
+      var loadingVisible = true;
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const _PantryPhotoProcessingDialog(),
+      );
+      List<RecognizedPantryIngredient>? recognized;
+      try {
+        recognized = await vm.recognize(bytes, mimeType);
+      } finally {
+        if (mounted && loadingVisible) {
+          Navigator.of(context, rootNavigator: true).pop();
+          loadingVisible = false;
+        }
+      }
       if (!mounted) return;
       if (recognized == null || recognized.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1550,6 +1564,33 @@ class _ReviewRow extends StatelessWidget {
 /// Owns the scan-review text controllers for the lifetime of the modal route.
 /// Keeping them in this State prevents the route's exit animation from
 /// listening to controllers that have already been disposed by the caller.
+class _PantryPhotoProcessingDialog extends StatelessWidget {
+  const _PantryPhotoProcessingDialog();
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+        backgroundColor: AppColors.paper,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 28, vertical: 26),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(width: 42, height: 42, child: CircularProgressIndicator(strokeWidth: 3)),
+              SizedBox(height: 18),
+              Text('Scanning pantry items…',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              SizedBox(height: 6),
+              Text('Please wait while Smart Pantry identifies the ingredients in your photo.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.muted, fontSize: 12)),
+            ],
+          ),
+        ),
+      );
+}
+
 class _ScanReviewSheet extends StatefulWidget {
   const _ScanReviewSheet({required this.detected});
 

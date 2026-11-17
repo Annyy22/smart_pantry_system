@@ -90,7 +90,21 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
             _ => 'image/jpeg',
           };
       final pantry = context.read<PantryViewModel>();
-      final detected = await pantry.recognize(bytes, mimeType);
+      var loadingVisible = true;
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const _PhotoProcessingDialog(),
+      );
+      List<RecognizedPantryIngredient>? detected;
+      try {
+        detected = await pantry.recognize(bytes, mimeType);
+      } finally {
+        if (context.mounted && loadingVisible) {
+          Navigator.of(context, rootNavigator: true).pop();
+          loadingVisible = false;
+        }
+      }
       if (!context.mounted) return;
       if (detected == null || detected.isEmpty) {
         messenger.showSnackBar(
@@ -99,60 +113,40 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
         return;
       }
 
-      final confirmed = await showDialog<bool>(
+      final reviewed = await showDialog<List<_ShoppingPhotoDraft>>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Add detected ingredients?'),
-          content: SizedBox(
-            width: 360,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Review the ingredients and estimated quantities:'),
-                  const SizedBox(height: 10),
-                  ...detected.map((item) {
-                    final quantity = item.estimatedQuantity ?? 1;
-                    final amount = quantity == quantity.roundToDouble()
-                        ? quantity.toInt().toString()
-                        : quantity.toString();
-                    return ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.restaurant_outlined),
-                      title: Text(item.name),
-                      subtitle: Text('$amount ${item.unit?.trim().isNotEmpty == true ? item.unit : 'item'}'),
-                    );
-                  }),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Add to list'),
-            ),
-          ],
-        ),
+        builder: (_) => _ShoppingPhotoReviewDialog(detected: detected!),
       );
-      if (confirmed != true || !context.mounted) return;
+      if (reviewed == null || reviewed.isEmpty || !context.mounted) return;
 
       final shopping = context.read<ShoppingViewModel>();
       var added = 0;
-      for (final item in detected) {
-        final quantity = item.estimatedQuantity ?? 1;
-        final unit = item.unit?.trim().isNotEmpty == true ? item.unit!.trim() : 'item';
-        if (await shopping.add(item.name, quantity, unit)) added++;
+      var pantryAdded = 0;
+      for (final draft in reviewed) {
+        final quantity = double.parse(draft.quantity);
+        if (await shopping.add(draft.name, quantity, draft.unit)) added++;
+        if (draft.addToPantry) {
+          final saved = await pantry.save(
+            PantryItem(
+              id: 'new',
+              name: draft.name,
+              quantity: quantity,
+              unit: draft.unit,
+              purchaseDate: DateTime.now(),
+              source: 'ai_scan',
+              remark: 'AI scan from shopping-list photo. Verify the package expiry date.',
+            ),
+            isNew: true,
+          );
+          if (saved) pantryAdded++;
+        }
+      }
+      if (pantryAdded > 0 && context.mounted) {
+        context.read<RecipeViewModel>().refreshRecommendations();
       }
       if (context.mounted) {
         messenger.showSnackBar(
-          SnackBar(content: Text('$added ${added == 1 ? 'ingredient' : 'ingredients'} added to Shopping List.')),
+          SnackBar(content: Text('$added ${added == 1 ? 'ingredient' : 'ingredients'} added to Shopping List.${pantryAdded > 0 ? ' $pantryAdded also added to Pantry.' : ''}')),
         );
       }
     } catch (error) {
@@ -420,6 +414,179 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
     );
   }
 }
+
+class _PhotoProcessingDialog extends StatelessWidget {
+  const _PhotoProcessingDialog();
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+        backgroundColor: AppColors.paper,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 28, vertical: 26),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 42,
+                height: 42,
+                child: CircularProgressIndicator(strokeWidth: 3),
+              ),
+              SizedBox(height: 18),
+              Text('Identifying ingredients…',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              SizedBox(height: 6),
+              Text('Please wait while Smart Pantry processes your photo.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.muted, fontSize: 12)),
+            ],
+          ),
+        ),
+      );
+}
+
+class _ShoppingPhotoDraft {
+  _ShoppingPhotoDraft({
+    required this.name,
+    required this.quantity,
+    required this.unit,
+    required this.addToPantry,
+  });
+
+  String name;
+  String quantity;
+  String unit;
+  bool addToPantry;
+}
+
+class _ShoppingPhotoReviewDialog extends StatefulWidget {
+  const _ShoppingPhotoReviewDialog({required this.detected});
+  final List<RecognizedPantryIngredient> detected;
+
+  @override
+  State<_ShoppingPhotoReviewDialog> createState() =>
+      _ShoppingPhotoReviewDialogState();
+}
+
+class _ShoppingPhotoReviewDialogState extends State<_ShoppingPhotoReviewDialog> {
+  late final List<TextEditingController> _names;
+  late final List<TextEditingController> _quantities;
+  late final List<TextEditingController> _units;
+  late final List<bool> _toPantry;
+
+  @override
+  void initState() {
+    super.initState();
+    _names = widget.detected.map((e) => TextEditingController(text: e.name)).toList();
+    _quantities = widget.detected.map((e) => TextEditingController(
+      text: (e.estimatedQuantity ?? 1).toString(),
+    )).toList();
+    _units = widget.detected.map((e) => TextEditingController(
+      text: e.unit?.trim().isNotEmpty == true ? e.unit!.trim() : 'item',
+    )).toList();
+    _toPantry = List<bool>.filled(widget.detected.length, false);
+  }
+
+  @override
+  void dispose() {
+    for (final c in [..._names, ..._quantities, ..._units]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _submit() {
+    final drafts = <_ShoppingPhotoDraft>[];
+    for (var i = 0; i < widget.detected.length; i++) {
+      final name = _names[i].text.trim();
+      final quantity = double.tryParse(_quantities[i].text.trim());
+      final unit = _units[i].text.trim();
+      if (name.isEmpty || quantity == null || quantity <= 0 || unit.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Enter a valid name, quantity and unit.')),
+        );
+        return;
+      }
+      drafts.add(_ShoppingPhotoDraft(
+        name: name,
+        quantity: quantity.toString(),
+        unit: unit,
+        addToPantry: _toPantry[i],
+      ));
+    }
+    Navigator.pop(context, drafts);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        backgroundColor: AppColors.paper,
+        surfaceTintColor: Colors.transparent,
+        title: const Text('Review detected ingredients'),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Edit the name and quantity. Choose which items should also be added to Pantry.',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                const SizedBox(height: 12),
+                for (var i = 0; i < widget.detected.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: TextField(
+                                controller: _names[i],
+                                textCapitalization: TextCapitalization.words,
+                                decoration: const InputDecoration(labelText: 'Ingredient name', isDense: true),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 2,
+                              child: TextField(
+                                controller: _quantities[i],
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                decoration: const InputDecoration(labelText: 'Qty', isDense: true),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 2,
+                              child: TextField(
+                                controller: _units[i],
+                                decoration: const InputDecoration(labelText: 'Unit', isDense: true),
+                              ),
+                            ),
+                          ],
+                        ),
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          value: _toPantry[i],
+                          onChanged: (value) => setState(() => _toPantry[i] = value ?? false),
+                          title: const Text('Also add this item to Pantry', style: TextStyle(fontSize: 12)),
+                        ),
+                        const Divider(height: 1),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: _submit, child: const Text('Add selected items')),
+        ],
+      );
 
 class _ShoppingEmptyState extends StatelessWidget {
   const _ShoppingEmptyState();
