@@ -504,100 +504,190 @@ class _ShoppingPhotoReviewDialogState extends State<_ShoppingPhotoReviewDialog> 
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        backgroundColor: AppColors.paper,
-        surfaceTintColor: Colors.transparent,
-        title: const Text('Review detected ingredients'),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('Select the ingredients to add to your Shopping List.',
-                    style: TextStyle(color: AppColors.muted, fontSize: 12)),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: () => setState(() {
-                      final selectAll = !_selected.every((selected) => selected);
-                      for (var i = 0; i < _selected.length; i++) {
-                        _selected[i] = selectAll;
-                      }
-                    }),
-                    icon: Icon(
-                      _selected.every((selected) => selected)
-                          ? Icons.deselect
-                          : Icons.select_all,
+  Widget build(BuildContext context) {
+    final screenSize = MediaQuery.sizeOf(context);
+    final compact = screenSize.width < 400;
+
+    return Dialog(
+      backgroundColor: AppColors.paper,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 520,
+          maxHeight: screenSize.height * 0.82,
+        ),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            compact ? 14 : 20,
+            16,
+            compact ? 14 : 20,
+            12,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Review detected ingredients',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                    label: Text(
-                      _selected.every((selected) => selected)
-                          ? 'Clear all'
-                          : 'Select all',
-                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Select the ingredients to add to your Shopping List.',
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => setState(() {
+                    final selectAll =
+                        !_selected.every((selected) => selected);
+                    for (var i = 0; i < _selected.length; i++) {
+                      _selected[i] = selectAll;
+                    }
+                  }),
+                  icon: Icon(
+                    _selected.every((selected) => selected)
+                        ? Icons.deselect
+                        : Icons.select_all,
+                  ),
+                  label: Text(
+                    _selected.every((selected) => selected)
+                        ? 'Clear all'
+                        : 'Select all',
                   ),
                 ),
-                const SizedBox(height: 4),
-                for (var i = 0; i < widget.detected.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Column(
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            SizedBox(
-                              width: 36,
-                              child: Checkbox(
-                                value: _selected[i],
-                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                onChanged: (value) => setState(
-                                  () => _selected[i] = value ?? false,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              flex: 5,
-                              child: TextField(
-                                controller: _names[i],
-                                textCapitalization: TextCapitalization.words,
-                                decoration: const InputDecoration(labelText: 'Ingredient name', isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10)),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              flex: 2,
-                              child: TextField(
-                                controller: _quantities[i],
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                decoration: const InputDecoration(labelText: 'Qty', isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10)),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              flex: 2,
-                              child: TextField(
-                                controller: _units[i],
-                                decoration: const InputDecoration(labelText: 'Unit', isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 10)),
-                              ),
-                            ),
-                          ],
+              ),
+              const SizedBox(height: 4),
+              Expanded(
+                child: ListView.separated(
+                  padding: EdgeInsets.zero,
+                  itemCount: widget.detected.length,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  separatorBuilder: (_, __) => const Divider(height: 12),
+                  itemBuilder: (context, i) => Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 32,
+                        child: Checkbox(
+                          value: _selected[i],
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          onChanged: (value) => setState(
+                            () => _selected[i] = value ?? false,
+                          ),
                         ),
-                        const Divider(height: 1),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        flex: 5,
+                        child: TextField(
+                          controller: _names[i],
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.next,
+                          style: const TextStyle(fontSize: 13),
+                          decoration: InputDecoration(
+                            labelText: compact ? 'Name' : 'Ingredient name',
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 10,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        flex: 2,
+                        child: TextField(
+                          controller: _quantities[i],
+                          keyboardType:
+                              const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          textInputAction: TextInputAction.next,
+                          style: const TextStyle(fontSize: 13),
+                          decoration: const InputDecoration(
+                            labelText: 'Qty',
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 10,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        flex: 2,
+                        child: TextField(
+                          controller: _units[i],
+                          textInputAction: TextInputAction.done,
+                          style: const TextStyle(fontSize: 13),
+                          decoration: const InputDecoration(
+                            labelText: 'Unit',
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 10,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-              ],
-            ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SafeArea(
+                top: false,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 2,
+                      child: FilledButton(
+                        onPressed: _submit,
+                        child: const Text(
+                          'Add selected items',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: _submit, child: const Text('Add selected items')),
-        ],
-      );
+      ),
+    );
+  }
 }
 
 class _ShoppingEmptyState extends StatelessWidget {
