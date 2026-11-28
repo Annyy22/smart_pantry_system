@@ -494,10 +494,6 @@ class SmartPantryRepository {
     if (bytes.isEmpty) {
       throw const FormatException('The selected photo is empty. Choose another photo.');
     }
-
-    // Gemini image analysis can take longer than a normal database request,
-    // especially on a cold Edge Function start. Eight seconds caused valid
-    // photos to be reported as "no food detected" when the request timed out.
     final response = await _executeWithAuthRetry(
       () => _client.functions.invoke(
         'recognize-ingredients',
