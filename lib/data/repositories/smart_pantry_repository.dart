@@ -168,9 +168,6 @@ class SmartPantryRepository {
 
   Future<bool> isOnboardingComplete() async {
     try {
-      // Do not use the app-wide profile cache here: it may belong to a
-      // different account after sign-out/sign-in. Prefer an explicit nested
-      // value when present, otherwise fall back to the dedicated column.
       final row = await _client
           .from('profiles')
           .select('onboarding_completed, preferences')
