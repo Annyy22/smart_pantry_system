@@ -165,6 +165,24 @@ class SmartPantryRepository {
     _cachedProfile = updated;
     return updated;
   }
+  
+  Future<Profile> completeOnboarding(Profile profile) async {
+    final values = profile.toJson();
+    final preferences = Map<String, dynamic>.from(
+      values['preferences'] as Map<String, dynamic>? ?? const {},
+    );
+    preferences['onboarding_completed'] = true;
+    values['preferences'] = preferences;
+    values['onboarding_completed'] = true;
+    final result = await _client
+        .from('profiles')
+        .upsert(values)
+        .select()
+        .single();
+    final updated = Profile.fromJson(result);
+    _cachedProfile = updated;
+    return updated;
+  }
 
   Future<bool> isOnboardingComplete() async {
     try {
@@ -185,24 +203,6 @@ class SmartPantryRepository {
     }
   }
 
-  Future<Profile> completeOnboarding(Profile profile) async {
-    final values = profile.toJson();
-    final preferences = Map<String, dynamic>.from(
-      values['preferences'] as Map<String, dynamic>? ?? const {},
-    );
-    // Keep both persisted onboarding flags synchronized after setup or skip.
-    preferences['onboarding_completed'] = true;
-    values['preferences'] = preferences;
-    values['onboarding_completed'] = true;
-    final result = await _client
-        .from('profiles')
-        .upsert(values)
-        .select()
-        .single();
-    final updated = Profile.fromJson(result);
-    _cachedProfile = updated;
-    return updated;
-  }
 
   Future<String> ensureDefaultPantry() async {
     try {
