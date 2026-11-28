@@ -78,9 +78,6 @@ class HealthConnectService {
   Future<bool> requestAccess() async {
     if (!_isSupportedPlatform) return false;
     await _ensureConfigured();
-
-    // Always submit the complete permission request. This lets a user grant
-    // metrics that were skipped or denied during an earlier partial request.
     final requested = await _health.requestAuthorization(
       _types,
       permissions: _permissions,
