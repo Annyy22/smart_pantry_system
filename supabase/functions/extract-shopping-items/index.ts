@@ -135,9 +135,7 @@ Deno.serve(async (req) => {
       .map((row: { name?: unknown }) => typeof row.name === 'string' ? normalize(row.name) : '')
       .filter((name: string) => name.length > 1))].slice(0, 2500);
     if (allowedNames.length === 0) return reply({ items: [], reason: 'empty_ingredient_catalogue' });
-
-    // Gemini is optional for simple voice shopping requests. A missing or unavailable
-    // provider must not block exact catalogue matches from being added.
+    
     if (!geminiKey) {
       const fallbackItems = extractFromTranscript(transcript, allowedNames);
       if (fallbackItems.length > 0) {
